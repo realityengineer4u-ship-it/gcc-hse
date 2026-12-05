@@ -1069,10 +1069,9 @@ function notifyHTML(r) {
   const msg = role ? `${r.no} · ${f.title} · ${projName(r.proj)} is waiting for your signature as ${ROLES[role]}: ${url}` : `${r.no} · ${f.title} is now “${stLabel(r)[0]}”${r.log.at(-1)?.n ? ' — ' + r.log.at(-1).n : ''}: ${url}`;
   return `<div class="band"><h3>${role ? 'Tell the next signer' : 'Tell the originator'} on WhatsApp</h3><div class="bar">${who.map(([id, m]) => `<a class="ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(String(m.mobile || '').replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">${esc(m.name || 'User')}${m.mobile ? '' : ' (no mobile saved)'}</a>`).join('')}</div></div>`;
 }
-function docExport(r) { const f = FORM[r.form], tmp = document.createElement('div'); tmp.innerHTML = formHTML(f, r.data, true);
-  $$('input,select,textarea', tmp).forEach(e => { const s = document.createElement('span'); s.textContent = e.value || ''; e.replaceWith(s); });
-  return `<html><head><meta charset="utf-8"><style>body{font:11pt Arial;background:#fff;color:#000}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3px;font-size:9pt;vertical-align:top;color:#000}fieldset{border:1px solid #333;margin:8px 0}legend{font-weight:bold}.fld{margin:3px 0}.fld label{font-weight:bold;display:block;font-size:9pt}</style></head><body>
-  <h2>${esc(f.title)} — ${esc(r.no || '')}</h2><p>${esc(f.no)} · Project: ${esc(projName(r.proj))}</p><p><b>Unsigned working copy.</b> The signed record is the PDF from GCC HSE Hub.</p>${tmp.innerHTML}</body></html>`; }
+function docExport(r) { const f = FORM[r.form];   // the company layout, left unsigned: names, signatures and dates are blank for wet signing
+  return `<html><head><meta charset="utf-8"><style>body{margin:24px;background:#fff}${OF_CSS}</style></head><body><div class="of">${ofHeaderHTML(f, location.origin + location.pathname.replace(/[^/]*$/, '') + 'gcc-logo.png')}
+  <p class="ofn" style="margin:6px 0"><b>Unsigned working copy.</b> The signed record is the PDF from GCC HSE Hub.</p>${officialHTML(r, false)}</div></body></html>`; }
 async function download(filename, data, type) {
   const dl = window.claude?.use ? await claude.use('downloads').catch(() => null) : null;
   const blob = data instanceof Blob ? data : new Blob([data], { type });
@@ -1844,21 +1843,25 @@ STAMPS.sent = ['SENT', 'go'];
 /* ---------- signed PDF: the record as one fixed document — form, signatures with their images, QR to check it live ---------- */
 function loadPdfLib() { return window.html2pdf ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function downloadPDF(r) {
-  const f = FORM[r.form], d = r.data || {}, [l] = stLabel(r);
+  const f = FORM[r.form], [l] = stLabel(r), land = OF_LAND.has(r.form), W = land ? 297 : 210, H = land ? 210 : 297, m = 8;
   toast('Preparing the PDF…');
   try { await loadPdfLib(); } catch { toast('The PDF tool could not load — check the connection and try again', 1); return; }
-  const box = document.createElement('div'); box.className = 'pdfsheet';
-  box.innerHTML = `<div class="ph"><div><div class="fno">GCC Contracting · ${esc(f.no)}</div><h1>${esc(f.title)}</h1><p class="big">${esc(r.no || '')}</p>
-     <table class="kv"><tr><td>Project</td><td>${esc(r.proj)} · ${esc(projName(r.proj))}</td></tr>${d.location || d.area ? `<tr><td>Location</td><td>${esc(d.location || d.area)}</td></tr>` : ''}${d.date ? `<tr><td>Date / time</td><td>${esc(fmtD(d.date))} ${esc(d.from || '')}${d.to ? '–' + esc(d.to) : ''}</td></tr>` : ''}<tr><td>Status</td><td>${esc(l)}</td></tr><tr><td>Issued</td><td>${esc(fmtDT(Date.now()))}</td></tr></table></div>
-     <div class="qrbox"><div class="pq"></div><small>Scan to check live status</small></div></div>
-     ${formHTML(f, d, true)}
-     <h3>Signatures</h3><table class="plog"><tbody>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? ' “' + esc(x.n) + '”' : ''}</td><td>${esc(nm(x.u))} · ${esc(ROLES[x.role] || '')}${okSig(x.sig) ? `<br><img class="sigimg" alt="" src="${x.sig}">` : ''}</td></tr>`).join('')}</tbody></table>
-     <p class="sub">Signed electronically in GCC HSE Hub. This PDF is a fixed copy; the QR code shows the live status of the record.</p>`;
-  $$('.stack,.yn,.mx', box).forEach(e => e.classList.remove('stack', 'yn', 'mx'));   // the paper copy keeps full tables whatever the phone's width
-  const wrap = document.createElement('div'); wrap.className = 'pdfwrap'; wrap.appendChild(box); document.body.appendChild(wrap); qrInto($('.pq', box), verifyUrl(r.id));   // kept out of sight, but laid out, so it can be photographed
-  try { await new Promise(res => setTimeout(res, 200));
-    const blob = await html2pdf().set({ margin: 9, image: { type: 'jpeg', quality: 0.93 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, logging: false }   /* scroll 0: otherwise a scrolled page photographs blank */, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.fld', 'h3', '.ph'] } }).from(box).outputPdf('blob');
-    await download(`${r.no || 'record'} ${f.title}.pdf`, blob, 'application/pdf'); toast('PDF ready');
+  ofStyle();
+  const wrap = document.createElement('div'); wrap.className = 'pdfwrap';   // kept out of sight, but laid out, so it can be photographed
+  const head = document.createElement('div'); head.className = 'of'; head.innerHTML = ofHeaderHTML(f, 'gcc-logo.png');
+  const box = document.createElement('div'); box.className = 'of';
+  box.innerHTML = officialHTML(r, true) + `<table class="blk"><tr><td class="ofn">Signed electronically in GCC HSE Hub. Status when issued: <b>${esc(l)}</b> · issued ${esc(fmtDT(Date.now()))}.<br>This PDF is a fixed copy. Scan the code to see the live status of this record.</td><td class="c" style="width:96px"><div class="pq"></div></td></tr></table>`;
+  wrap.append(head, box); document.body.appendChild(wrap); qrInto($('.pq', box), verifyUrl(r.id));
+  try {
+    const q = $('.pq img', box); if (q) { q.style.width = q.style.height = '80px'; } const qc = $('.pq canvas', box); if (qc) qc.style.width = qc.style.height = '80px';
+    await Promise.all($$('img', wrap).map(im => im.complete ? 0 : new Promise(res => { im.onload = im.onerror = res; }))); await new Promise(res => setTimeout(res, 150));
+    const shot = { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, logging: false }, page = { unit: 'mm', format: 'a4', orientation: land ? 'landscape' : 'portrait' };   // scroll 0: otherwise a scrolled page photographs blank
+    // the header is photographed once and stamped on every page, like the header of the Word forms
+    const hc = await html2pdf().set({ margin: m, html2canvas: shot, jsPDF: page }).from(head).toCanvas().get('canvas'), hh = (W - 2 * m) * hc.height / hc.width;
+    const pdf = await html2pdf().set({ margin: [m + hh + 2, m, m + 6, m], image: { type: 'jpeg', quality: 0.93 }, html2canvas: shot, jsPDF: page, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] } }).from(box).toPdf().get('pdf');
+    const n = pdf.internal.getNumberOfPages(), himg = hc.toDataURL('image/jpeg', 0.95);
+    for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.addImage(himg, 'JPEG', m, m, W - 2 * m, hh); pdf.setFontSize(8); pdf.setTextColor(70); pdf.text('Page ' + i + ' of ' + n, W / 2, H - 4.5, { align: 'center' }); pdf.text(String(r.no || ''), m, H - 4.5); }
+    await download(`${r.no || 'record'} ${f.title}.pdf`, pdf.output('blob'), 'application/pdf'); toast('PDF ready');
   } catch (e) { toast('The PDF could not be made: ' + (e.message || e), 1); }
   wrap.remove();
 }
@@ -1905,6 +1908,70 @@ function showRoute(f, d, plan, go, keepDraft) {
   $('#rt_ok').onclick = async () => { $('#rt_ok').disabled = true; closeRoute(); await go(); };
   $('#rt_rep').onclick = () => { keepDraft && keepDraft(); S.reportPrefill = 'Route for ' + f.title + ' on ' + d.proj + ': ' + rows.filter(x => x.n).map(x => x.t + ' = ' + x.n).join('; ') + '. What is wrong: '; closeRoute(); location.hash = 'report'; };
 }
+
+/* ---------- the company's own form layout: header with logo / title / form no. · rev · issue date, ruled tables with grey label cells,
+              tick boxes, checklist columns, review-and-authorization block. Used for the signed PDF and the Word copy. ---------- */
+const OF_TITLE = { F004: 'Health & Safety Risk Assessment', F005: 'Environmental Aspect & Impact Assessment', F006: 'VIP / Authorities Inspectors / Visitor’s HSE Induction', F007: 'Driver / Supplier HSE Induction',
+  F009: 'Housekeeping Checklist', F010: 'Excavation Permit - Checklist', F015: 'Lifting Operation Assessment Form', F017: 'Concrete Pump & Extension Pipeline Inspection Checklist', F018: 'Weekly Inspection Checklist — Temporary Light' };
+const OF_LAND = new Set(['F004', 'F005', 'F017', 'F018', 'F019']);   // the forms the company prints landscape
+const OF_REV = 'Rev 00', OF_ISSUE = 'Issue Date: 25/02/2025';
+const OF_CSS = `.of{font:11px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#fff;direction:ltr;text-align:left}.of table{border-collapse:collapse;width:100%;table-layout:fixed;margin:0}
+.of td,.of th{border:1px solid #000;padding:3px 5px;vertical-align:top;font-size:11px;font-family:Arial,Helvetica,sans-serif;color:#000;overflow-wrap:anywhere;word-wrap:break-word}
+.of th,.of .lb{background:#d9d9d9;font-weight:bold;text-align:left}.of .lb{text-transform:uppercase}.of .sec td{background:#bfbfbf;font-weight:bold;text-transform:uppercase;font-size:12px}
+.of .hd td{vertical-align:middle;text-align:center;padding:4px}.of .hd img{height:38px}.of .hd .ti{font-size:17px;font-weight:bold;text-transform:uppercase}.of .hd .dc{font-size:10px;text-align:left;padding:0}
+.of .hd .dc div{padding:3px 6px;border-bottom:1px solid #000}.of .hd .dc div:last-child{border-bottom:0}.of .c{text-align:center}
+.of .bx{display:inline-block;width:10px;height:10px;border:1px solid #000;margin:0 4px 0 0;vertical-align:-1px;text-align:center;font-size:10px;line-height:10px}
+.of .op{display:inline-block;margin:1px 14px 1px 0;white-space:nowrap}.of .sg{height:46px}.of .sg img{height:40px}.of .sub2 td{background:#e2efd9;font-weight:bold}.of .ofn{font-size:10px}.of .blk{margin-top:8px}.of .v{min-height:15px}`;
+const ofBox = on => `<span class="bx">${on ? '&#10003;' : ''}</span>`;
+const ofTxt = v => esc(v ?? '').replace(/\n/g, '<br>');
+const ofHeaderHTML = (f, logo) => `<table class="hd"><colgroup><col style="width:18%"><col style="width:57%"><col style="width:25%"></colgroup><tr><td>${logo ? `<img src="${logo}" alt="GCC">` : '<b style="font-size:22px">GCC</b>'}</td><td class="ti">${esc(OF_TITLE[f.id] || f.title)}</td><td class="dc"><div>Form # ${esc(f.no)}</div><div>${OF_REV}</div><div>${OF_ISSUE}</div></td></tr></table>`;
+function officialHTML(r, signed) {
+  const f = FORM[r.form], d = r.data || {}, fl = flowOf(f, r), out = [];
+  const COLS = '<colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>';
+  let open = false, pend = null;
+  const start = () => { if (!open) { out.push('<table class="blk">' + COLS); open = true; } };
+  const flush = () => { if (pend) { start(); out.push(`<tr>${pend}<td class="lb"></td><td></td></tr>`); pend = null; } };
+  const end = () => { flush(); if (open) { out.push('</table>'); open = false; } };
+  const pair = (label, html) => { const c = `<td class="lb">${esc(label)}</td><td><div class="v">${html}</div></td>`; if (pend) { start(); out.push(`<tr>${pend}${c}</tr>`); pend = null; } else pend = c; };
+  const wide = (label, html) => { flush(); start(); out.push(label ? `<tr><td class="lb">${esc(label)}</td><td colspan="3"><div class="v">${html}</div></td></tr>` : `<tr><td colspan="4" class="ofn">${html}</td></tr>`); };
+  // who and where
+  pair(f.ptw ? 'Permit to work no.' : 'Form no.', esc(r.no || 'Draft')); pair('Project', esc(r.proj) + ' — ' + esc(projName(r.proj)));
+  for (const s of f.sec) {
+    flush(); start(); out.push(`<tr class="sec"><td colspan="4">${esc(s.h)}</td></tr>`);
+    for (const [k, label, t, o = {}] of s.f) { const v = d[k];
+      if (t === 'info') wide('', o.txt ? esc(o.txt) : '<ol style="margin:2px 0 2px 16px;padding:0">' + o.list.map(x => `<li>${esc(x)}</li>`).join('') + '</ol>');
+      else if (t === 'ta') wide(label, ofTxt(v));
+      else if (t === 'chk') wide(label, o.o.map(op => `<span class="op">${ofBox((v || []).includes(op))}${esc(op)}</span>`).join(''));
+      else if (t === 'yesno') pair(label, ['Yes', 'No'].map(op => `<span class="op">${ofBox(v === op)}${op}</span>`).join(''));
+      else if (t === 'calc') { const val = calc(o.fx, d); pair(label, val === '' ? '' : nf(val)); }
+      else if (t === 'grid') { end(); const rows = (v && v.length ? v : (o.fixed ? o.fixed.map(n => ({ cat: n })) : Array.from({ length: o.rows || 1 }, () => ({}))));
+        out.push(`<table class="blk"><colgroup><col style="width:30px">${o.cols.map(() => '<col>').join('')}</colgroup><tr><th colspan="${o.cols.length + 1}">${esc(label)}</th></tr><tr><th class="c">#</th>${o.cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr>${rows.map((row, i) => `<tr><td class="c">${i + 1}</td>${o.cols.map(c => { let x = row[c[0]];
+          if (c[2] === 'calc') { x = calc(c[3].fx, Object.fromEntries(o.cols.filter(q => q[2] !== 'calc').map(q => [q[0], row[q[0]]]))); x = x === '' ? '' : nf(x, c[3].dp ?? 0); }
+          return `<td>${c[2] === 'd' ? esc(fmtD(x)) : ofTxt(x)}</td>`; }).join('')}</tr>`).join('')}</table>`); }
+      else if (t === 'yn') { end(); const ops = o.g.flatMap((g, gi) => g.map(op => [gi, op])), span = 2 + ops.length + (o.flag ? 1 : 0) + (o.rem ? 1 : 0); let n = 0;
+        out.push(`<table class="blk"><colgroup><col style="width:38px"><col>${ops.map(() => '<col style="width:46px">').join('')}${o.flag ? '<col style="width:84px">' : ''}${o.rem ? '<col style="width:22%">' : ''}</colgroup><tr><th colspan="${span}">${esc(label)}</th></tr><tr><th class="c">S. N.</th><th>Description</th>${ops.map(([, op]) => `<th class="c">${esc(op)}</th>`).join('')}${o.flag ? `<th class="c">${esc(o.flag)}</th>` : ''}${o.rem ? '<th>Remarks</th>' : ''}</tr>${o.items.map((it, i) => {
+          if (it[0] === '#') return `<tr class="sub2"><td colspan="${span}">${esc(it.slice(1))}</td></tr>`; n++; const a = v?.[i] || {};
+          return `<tr><td class="c">${n}</td><td>${esc(it)}</td>${ops.map(([gi, op]) => `<td class="c">${a.g?.[gi] === op ? '&#10003;' : ''}</td>`).join('')}${o.flag ? `<td class="c">${a.flag ? '&#10003;' : ''}</td>` : ''}${o.rem ? `<td>${ofTxt(a.rem)}</td>` : ''}</tr>`; }).join('')}</table>`); }
+      else if (t === 'mx') { end();
+        out.push(`<table class="blk"><colgroup><col style="width:38px"><col style="width:34%">${o.cols.map(() => '<col>').join('')}</colgroup><tr><th colspan="${o.cols.length + 2}">${esc(label)}</th></tr><tr><th class="c">S. N.</th><th>Items to be checked</th>${o.cols.map(c => `<th class="c">${esc(c)}</th>`).join('')}</tr>${o.items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it)}</td>${o.cols.map(c => `<td class="c">${v?.[i]?.[c] === '✓' ? '&#10003;' : v?.[i]?.[c] === '✗' ? '&#10007;' : ''}</td>`).join('')}</tr>`).join('')}</table>`); }
+      else pair(label, t === 'd' ? esc(fmtD(v)) : ofTxt(v));
+    }
+  }
+  end();
+  // review and authorization, in the order of the chain
+  const sigRow = (stage, x, who) => `<tr><td>${esc(stage)}</td><td>${signed && x ? esc(nm(x.u)) + '<br><span class="ofn">' + esc(ROLES[x.role] || S.members[x.u]?.job || '') + '</span>' : signed && who ? '<span class="ofn">' + esc(who) + '</span>' : ''}</td><td class="sg c">${signed && x ? (okSig(x.sig) ? `<img src="${x.sig}" alt="">` : '<span class="ofn">Signed electronically</span>') : ''}</td><td>${signed && x ? esc(fmtDT(x.at)) : ''}</td></tr>`;
+  const last = (a, t) => [...r.log].reverse().find(x => x.a === a && (t == null || x.t === t)), pending = u => u ? 'Pending — ' + nm(u) : 'Pending';
+  out.push(`<table class="blk"><colgroup><col style="width:40%"><col style="width:24%"><col style="width:20%"><col style="width:16%"></colgroup><tr class="sec"><td colspan="4">Review and authorization</td></tr><tr><th>Stage</th><th>Name / position</th><th>Signature</th><th>Date &amp; time</th></tr>`);
+  out.push(sigRow('Raised by — performing authority / originator', last('Submitted'), ''));
+  fl.steps.forEach(st => out.push(sigRow(st.t, last('Approved', st.t), pending(st.u))));
+  if (fl.close) { const cr = [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')), res = r.close?.result;
+    out.push(`<tr class="sec"><td colspan="4">Close out</td></tr><tr><td colspan="4"><span class="op">${ofBox(signed && res === 'complete')}The work is complete</span><span class="op">${ofBox(signed && res === 'incomplete')}The work is incomplete and left in the following condition:</span> ${signed && res === 'incomplete' ? ofTxt(r.close.reason) : ''}</td></tr>`);
+    out.push(sigRow('Close-out requested — performing authority', cr, ''));
+    fl.close.forEach(st => out.push(sigRow(st.t, r.status === 'closed' || r.status === 'closing' ? last('Close-out signed', st.t) : null, pending(st.u)))); }
+  out.push('</table>');
+  return out.join('');
+}
+function ofStyle() { if (!$('#ofcss')) { const st = document.createElement('style'); st.id = 'ofcss'; st.textContent = OF_CSS; document.head.appendChild(st); } }
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
 boot();
