@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GCC HSE Hub</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c2126"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GCC HSE"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -102,7 +102,7 @@ body.out,body.editing{padding-bottom:0}body.editing #nav,body.kb #nav{display:no
 /* ---------- page heads, stats, lanes, cards ---------- */
 .head{display:flex;flex-wrap:wrap;gap:14px 40px;align-items:flex-end;justify-content:space-between}.head>div:first-child{flex:1 1 420px}
 .lede{color:var(--mute);max-width:70ch;margin:.2em 0}.fno{font-size:15px;color:var(--yd);letter-spacing:.02em}
-.note{background:var(--rvb);color:var(--rv);border-inline-start:4px solid currentColor;padding:8px 12px;border-radius:8px;max-width:80ch;font-size:15px}.note.bad{background:var(--badb);color:var(--bad)}
+.note{background:var(--rvb);color:var(--rv);border-inline-start:4px solid currentColor;padding:8px 12px;border-radius:8px;max-width:80ch;font-size:15px}.note.bad{background:var(--badb);color:var(--bad)}.note.good{background:var(--okb);color:var(--ok)}.note[hidden]{display:none}
 .stats{display:flex;gap:10px;flex-wrap:wrap}.stats>*{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;min-width:110px;text-align:start;color:inherit}
 .stats button{cursor:pointer}.stats button.on{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--y)}
 .stats b{display:block;font-size:34px;line-height:1}.stats span{font-size:13px;color:var(--mute);line-height:1.2;display:block;margin-top:2px}.stats .warn{border-color:var(--bad)}.stats .warn b{color:var(--bad)}
@@ -112,7 +112,7 @@ body.out,body.editing{padding-bottom:0}body.editing #nav,body.kb #nav{display:no
 .card[data-st=act]{--s:var(--ok)}.card[data-st=rev]{--s:var(--y)}.card[data-st=ret]{--s:var(--bad)}.card[data-st=done],.card[data-st=draft]{--s:var(--dn)}
 a.card:active{background:var(--dnb)}@media (hover:hover){a.card:hover{border-color:var(--ink);border-inline-start-color:var(--s,var(--ink))}}
 .card b{font-size:17px;line-height:1.25}.cardh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
-.fcard{--s:var(--y)}.fcard .chain{font-size:12.5px;color:var(--mute)}.fcard .btn{align-self:flex-start;margin-top:6px}.card.dim{opacity:.6;--s:var(--line)}.fcard[hidden]{display:none}
+.fcard{--s:var(--y)}.fcard .chain{font-size:12.5px;color:var(--mute)}.fcard .btn{align-self:flex-start;margin-top:6px}.card.dim{opacity:.6;--s:var(--line)}.card[hidden]{display:none!important}
 .pcard details{margin-top:8px}.pcard .chks{margin:4px 0 8px}.pcard input[data-projs]{margin-bottom:8px}.acard.od{--s:var(--bad)}.acard textarea{width:100%;margin-top:6px}
 .cat{border-bottom:2px solid var(--ink);padding-bottom:2px;margin-top:1.2em}.legend{font-size:13px;color:var(--mute);margin-top:24px}
 .pill{display:inline-block;font-size:15px;line-height:1.35;padding:1px 10px;border-radius:6px;vertical-align:middle;border:1px solid currentColor}
@@ -266,6 +266,75 @@ body.out #offbar,body.editing #offbar{bottom:0;padding-bottom:calc(5px + var(--s
   .band.paper{max-width:none}
   legend{font-size:20px}
 }
+
+/* ============ motion & graphics ============ */
+:root{--hz:repeating-linear-gradient(-45deg,var(--y) 0 12px,#1c2126 12px 24px);--ease:cubic-bezier(.2,.8,.2,1)}
+html{touch-action:pan-x pan-y}                       /* no pinch or double-tap zoom: it behaves like an installed app */
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(26px)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgb(255 198 26/.55)}100%{box-shadow:0 0 0 12px rgb(255 198 26/0)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes swing{from{transform:rotate(-3.2deg)}to{transform:rotate(3.2deg)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.dr{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s var(--ease) forwards;animation-delay:var(--d,0s)}
+/* screen changes: tabs fade up, detail screens slide in; lists arrive one after another */
+#v.enter{animation:none}
+body.detail #v.enter{animation:slidein .3s var(--ease)}
+#v.enter .head,#v.enter .lane,#v.enter .card,#v.enter .stats>*,#v.enter .kpi,#v.enter fieldset,#v.enter .brow,#v.enter .fcat,#v.enter .remind,#v.enter .appband,#v.enter .flow li,#v.enter .actions,#v.enter .topics>div{animation:up .46s var(--ease) both;animation-delay:calc(min(var(--i,0),14)*38ms)}
+#v.enter :nth-child(2){--i:1}#v.enter :nth-child(3){--i:2}#v.enter :nth-child(4){--i:3}#v.enter :nth-child(5){--i:4}#v.enter :nth-child(6){--i:5}#v.enter :nth-child(7){--i:6}#v.enter :nth-child(8){--i:7}#v.enter :nth-child(9){--i:8}#v.enter :nth-child(10){--i:9}#v.enter :nth-child(11){--i:10}#v.enter :nth-child(n+12){--i:11}
+#v.enter .bf{transform-origin:left;animation:growx .8s var(--ease) both;animation-delay:calc(min(var(--i,0),14)*38ms + .15s)}[dir=rtl] #v.enter .bf{transform-origin:right}
+#v.enter .ln{stroke-dasharray:1;animation:draw 1.1s .25s var(--ease) both}
+#v.enter .dot{transform-box:fill-box;transform-origin:center;animation:pop .35s 1.1s both}
+/* brand tick draws itself on load */
+.brand svg path,.nbrand svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:tickd .7s .25s var(--ease) forwards}
+@keyframes tickd{to{stroke-dashoffset:0}}
+/* tab bar */
+#nav .on svg{animation:pop .32s var(--ease)}
+#nav .fab svg{transition:transform .18s var(--ease)}#nav .fab:active svg{transform:scale(.9) rotate(90deg)}
+@media (max-width:899px){#nav .fab svg{animation:ring 2.6s 1.2s 2}}
+/* live status */
+.flow li.cur::before{animation:ring 1.6s infinite}
+.pill.st-rev{position:relative}
+.bell b{animation:pop .4s var(--ease)}
+/* form & record icons */
+.fi{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:light-dark(#fff3c4,#3a3010);color:light-dark(#5c4300,#ffd451)}.fi svg{width:24px;height:24px}
+.card.ic{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;row-gap:3px;align-items:start}.card.ic>.fi{grid-row:1/span 5}.card.ic>:not(.fi){grid-column:2}
+.card.ic[data-st=act] .fi{background:var(--okb);color:var(--ok)}.card.ic[data-st=ret] .fi{background:var(--badb);color:var(--bad)}.card.ic[data-st=done] .fi,.card.ic[data-st=draft] .fi,.card.dim .fi{background:var(--dnb);color:var(--dn)}
+a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)}
+.btn,.ghost{transition:transform .12s var(--ease),filter .12s}.btn:active,.ghost:active{transform:scale(.97)}
+/* empty states */
+.art{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px 6px}.art svg{width:120px;height:92px;animation:bob 3.6s ease-in-out infinite}.art .empty{margin:0}
+/* sign-in scene */
+.authtop{position:relative;border-bottom:0;padding-bottom:0;overflow:hidden}
+.authtop::after{content:"";display:block;height:10px;margin:0 -24px;background:var(--hz)}
+.site{display:block;width:100%;height:auto;max-height:150px;margin-top:12px;fill:none;stroke:#f4f2ec;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.site .y{stroke:var(--y)}.site .sun{fill:var(--y);stroke:none;transform-box:fill-box;transform-origin:center;animation:pop .7s .2s var(--ease) both}
+.site .sw{transform-origin:186px 14px;animation:swing 3.4s ease-in-out infinite alternate}
+.site .fl{opacity:0;animation:fadeup .5s var(--ease) forwards;animation-delay:var(--d,0s)}
+.authtop h1{animation:up .5s .05s var(--ease) both}.authtop p{animation:up .5s .15s var(--ease) both}.authcard>*{animation:up .5s var(--ease) both;animation-delay:calc(.2s + min(var(--i,0),8)*45ms)}
+.authcard>:nth-child(2){--i:1}.authcard>:nth-child(3){--i:2}.authcard>:nth-child(4){--i:3}.authcard>:nth-child(5){--i:4}.authcard>:nth-child(n+6){--i:5}
+/* first load */
+.boot{min-height:70dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--mute)}
+.boot svg{width:84px;height:84px}.boot svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:tickd 1.1s var(--ease) infinite alternate}
+.skel{width:min(420px,86vw);height:62px;border-radius:var(--r);background:linear-gradient(90deg,var(--dnb) 25%,var(--paper) 50%,var(--dnb) 75%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+/* the stamp: submit / approve / close land like a rubber stamp on the permit */
+#stamp{position:fixed;inset:0;z-index:11;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgb(0 0 0/.34),rgb(0 0 0/.1) 60%,transparent 75%);animation:stfade 1.5s forwards}
+#stamp .st{--c:#0b6b3d;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:78vw;padding:12px 22px 10px;border:5px solid var(--c);outline:2px solid var(--c);outline-offset:4px;border-radius:14px;color:var(--c);background:rgb(255 255 255/.94);transform:rotate(-9deg);animation:stland .55s cubic-bezier(.2,1.5,.4,1) both;box-shadow:0 18px 50px #0006}
+#stamp b{font:700 clamp(32px,9.5vw,60px)/1 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.06em}#stamp span{font:600 15px Barlow,sans-serif;letter-spacing:.04em}
+#stamp svg{width:46px;height:46px;margin-bottom:2px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stamp.k-bad .st{--c:#a8221b}#stamp.k-go .st{--c:#1c2126;background:rgb(255 198 26/.97)}
+@keyframes stland{0%{opacity:0;transform:rotate(-9deg) scale(2.6)}60%{opacity:1}100%{transform:rotate(-9deg) scale(1)}}
+@keyframes stfade{0%,72%{opacity:1}100%{opacity:0}}
+/* QR verify result */
+.vbox svg{display:block;width:74px;height:74px;margin:0 auto 6px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.vbox{animation:pop .45s var(--ease)}
+#offbar{background:var(--bad)}
+@media (prefers-reduced-motion:reduce){.dr,.brand svg path,.nbrand svg path,.boot svg path{stroke-dashoffset:0}.site .fl{opacity:1}}
 [dir=rtl] fieldset,[dir=rtl] .printsheet,[dir=rtl] .paper{direction:ltr;text-align:left}
 @media print{header,#nav,.noprint,#toast,#offbar,.ntp,#sheet{display:none!important}body{background:#fff;color:#000;padding:0!important}.band{padding:0!important;margin:0!important}.printsheet{border:0}}
 </style></head><body>
@@ -287,7 +356,7 @@ body.out #offbar,body.editing #offbar{bottom:0;padding-bottom:calc(5px + var(--s
 <a href="#admin" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Settings</span><b class="nb" hidden></b></a>
 <button id="more" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span><b class="nb" hidden></b></button>
 </nav>
-<main id="v"><div class="band"><p class="empty">Loading the permit board…</p></div></main>
+<main id="v"><div class="boot"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="empty">Loading the permit board…</p><div class="skel"></div><div class="skel"></div></div></main>
 <div id="sheet" hidden><div class="shbg" data-close></div><div class="shp" role="dialog" aria-modal="true" aria-label="Menu"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l]),.mx td:not([data-l]),.wke td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -533,6 +602,8 @@ const S = { live: false, db: null, user: null, me: null, myName: 'You', admin: f
   records: [], members: {}, cfg: { projects: [], flows: {} }, weekly: [], names: {}, draft: null, editing: null,
   proj: '', wk: null, metric: 2, mcol: 'w', upl: null, loaded: { rec: false } };
 const DEF_PROJECTS = [];
+// Arriving from a password-reset email: Supabase puts the result in the URL hash, so read it before the client starts and clears it.
+const ARRIVE = (() => { const p = new URLSearchParams(location.hash.slice(1)); return { recovery: p.get('type') === 'recovery', error: p.get('error_description') || p.get('error') || '' }; })();
 
 /* ================= store adapter (Supabase) ================= */
 const loaders = {};
@@ -649,6 +720,7 @@ async function act(r, type, note, extra = {}) {
   else if (type === 'cancel') { log('Cancelled'); x.status = 'cancelled'; }
   x.upd = Date.now(); delete x.id;
   try { await Store.put('records', r.id, x); toast(type === 'submit' ? 'Submitted — ' + x.no : 'Saved');
+    stamp(x.status === 'closed' && type !== 'closeReq' ? 'closed' : type === 'approve' && x.status === 'active' ? 'active' : type, x.no);
     if (navigator.onLine) { notifyRecord(r.id, x);
       if (['findings', 'recorded', 'approved', 'active'].includes(x.status) && ['submit', 'approve'].includes(type)) { const n = await raiseActionsFrom(r.id, x); if (n) toast(n + ' corrective action(s) raised from the No / ✗ items'); } }
   } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); }
@@ -759,10 +831,11 @@ function chrome(h, inApp) { const b = document.body.classList, detail = inApp &&
   $('#ttl').textContent = !detail ? '' : h.startsWith('new-') ? (FORM[h.slice(4)]?.no || '') : h.startsWith('print-') ? 'Print' : rec ? (rec.no || FORM[rec.form].no) : '';
   if (!h.startsWith('rec-')) S.recKey = null; }
 function render() { const h = route(), v = $('#v'); if (!v) return;
-  document.body.classList.toggle('auth', !S.session && !h.startsWith('verify-'));
+  document.body.classList.toggle('auth', (!S.session || !!S.recovery) && !h.startsWith('verify-'));
   if (h.startsWith('verify-')) { document.body.classList.add('out'); chrome(h, false); return S.sb ? viewVerify(v, h.slice(7)) : null; } S.verifyShown = null;
-  const gated = !S.session || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated); chrome(h, !gated);
+  const gated = !S.session || !!S.recovery || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated); chrome(h, !gated);
   if (!S.session) return viewLogin(v);
+  if (S.recovery) return viewNewPw(v);
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
@@ -793,7 +866,7 @@ function renderTop() {
 }
 const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (S.admin || r.mgr === S.me || !member().projects?.length || myProjects().includes(r.proj)));
 function card(r) { const f = FORM[r.form], [l, c] = stLabel(r), d = r.data || {};
-  return `<a class="card" data-st="${c.slice(3)}" href="#rec-${esc(r.id)}"><div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projName(r.proj))} · ${esc(nm(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
+  return `<a class="card ic" data-st="${c.slice(3)}" href="#rec-${esc(r.id)}">${ficon(r.form)}<div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projName(r.proj))} · ${esc(nm(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
 function viewInbox(v) {
   const rs = visible(), fl = r => flowOf(FORM[r.form], r);
   const wait = rs.filter(r => (r.status === 'review' && canSign(fl(r).steps[r.step], r)) || (r.status === 'closing' && canSign(fl(r).close[r.cstep], r)) || (r.status === 'findings' && hasRole('HSE')));
@@ -801,7 +874,7 @@ function viewInbox(v) {
   const act = rs.filter(r => r.by === S.me && ['active', 'suspended'].includes(r.status) && FORM[r.form].ptw);
   const exp = rs.filter(r => expired(r) && (hasRole('HSE') || hasRole('CM') || r.by === S.me));
   const live = rs.filter(r => r.status === 'active' && FORM[r.form].ptw);
-  const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
+  const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : (h.startsWith('Awaiting') ? artHTML(empty) : `<p class="empty">${empty}</p>`)}</section>`;
   v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(ROLES[S.acting] || '—')}</b>`}${S.proj ? ' on ' + esc(projName(S.proj)) : ''}.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
    ${appBandHTML()}${remindersHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
@@ -811,7 +884,7 @@ function viewForms(v) {
   const cats = [...new Set(FORMS.map(f => f.cat))];
   v.innerHTML = `<div class="band head"><div><h1>Raise a form</h1><p class="lede">The 18 GCC HSE forms, field-for-field. Each shows who signs it in this system.</p></div></div>
    <div class="band"><div class="filters"><input id="fq" type="search" placeholder="Find a form — hot work, lifting, excavation…" value="${esc(S.fq || '')}"></div>${cats.map(c => `<section class="fcat"><h2 class="cat">${esc(c)}</h2><div class="cards">${FORMS.filter(f => f.cat === c).map(f => { const fl = flowOf(f), can = !readOnly() && (S.admin || f.flow.by.some(hasRole));
-     return `<${can ? `a href="#new-${f.id}"` : 'div'} class="card fcard ${can ? '' : 'dim'}" data-t="${esc((f.no + ' ' + f.title).toLowerCase())}"><span class="fno">${esc(f.no)}</span><b>${esc(f.title)}</b><span class="chain">${[f.flow.by.map(r => r).join('/')].concat(fl.steps.map(s => s.r)).join(' → ')}${fl.close ? ' → <i>active</i> → close: ' + fl.close.map(s => s.r).join(' → ') : ''}</span>${can ? `<span class="btn sm only-wide">Start</span>` : `<span class="meta">Raised by ${f.flow.by.map(r => ROLES[r]).join(', ')}</span>`}</${can ? 'a' : 'div'}>`; }).join('')}</div></section>`).join('')}
+     return `<${can ? `a href="#new-${f.id}"` : 'div'} class="card fcard ic ${can ? '' : 'dim'}" data-t="${esc((f.no + ' ' + f.title).toLowerCase())}">${ficon(f.id)}<span class="fno">${esc(f.no)}</span><b>${esc(f.title)}</b><span class="chain">${[f.flow.by.map(r => r).join('/')].concat(fl.steps.map(s => s.r)).join(' → ')}${fl.close ? ' → <i>active</i> → close: ' + fl.close.map(s => s.r).join(' → ') : ''}</span>${can ? `<span class="btn sm only-wide">Start</span>` : `<span class="meta">Raised by ${f.flow.by.map(r => ROLES[r]).join(', ')}</span>`}</${can ? 'a' : 'div'}>`; }).join('')}</div></section>`).join('')}
    <p class="legend">Role codes: ${Object.entries(ROLES).map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}</p></div>`;
   const fq = $('#fq'), filt = () => { const q = (S.fq = fq.value).trim().toLowerCase(); $$('.fcard', v).forEach(c => c.hidden = !!q && !c.dataset.t.includes(q)); $$('.fcat', v).forEach(s => s.hidden = !$('.fcard:not([hidden])', s)); };
   fq.oninput = filt; filt();
@@ -978,7 +1051,7 @@ function drawTrend() { const box = $('#trend'); if (!box) return; const s = box.
     const mx = Math.max(...pts.map(q => q.v || 0)) * 1.1 || 1, X = i => p.l + i * (W - p.l - p.r) / (pts.length - 1), Y = v => H - p.b - (v || 0) / mx * (H - p.t - p.b);
     const ticks = [0, .5, 1].map(f => mx * f);
     s.innerHTML = ticks.map(t => `<line x1="${p.l}" x2="${W - p.r}" y1="${Y(t)}" y2="${Y(t)}" class="gl"/><text x="${p.l - 6}" y="${Y(t) + 4}" text-anchor="end" class="axl">${nf(t)}</text>`).join('') +
-      `<path d="${pts.map((q, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(q.v)).join('')}" class="ln"/>` + pts.map((q, i) => `<circle cx="${X(i)}" cy="${Y(q.v)}" r="4.5" class="dot"><title>${esc(wkLabel(q.w))}: ${esc(nf(q.v))}</title></circle>${(W > 520 || i % 2 === 0) ? `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" class="axl">${esc(q.w.slice(5))}</text>` : ''}`).join(''); };
+      `<path d="${pts.map((q, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(q.v)).join('')}" class="ln" pathLength="1"/>` + pts.map((q, i) => `<circle cx="${X(i)}" cy="${Y(q.v)}" r="4.5" class="dot"><title>${esc(wkLabel(q.w))}: ${esc(nf(q.v))}</title></circle>${(W > 520 || i % 2 === 0) ? `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" class="axl">${esc(q.w.slice(5))}</text>` : ''}`).join(''); };
   trendRO = new ResizeObserver(draw); trendRO.observe(s); draw(); }
 function exportXL(D) {
   if (!window.XLSX) return toast('Excel library still loading', 1);
@@ -1105,19 +1178,31 @@ function viewAdmin(v) {
 }
 
 /* ---------- login / sign-up ---------- */
+const authTopHTML = () => `<div class="authtop"><div class="row"><svg width="58" height="58" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>${langSegHTML()}</div>
+     <h1>GCC HSE Hub</h1><p>Permits to work, inspections and the weekly HSE dashboard for GCC Contracting sites.</p>${SITE_SVG}</div>`;
 function viewLogin(v) {
-  const up = S.signup;
-  v.innerHTML = `<div class="authp"><div class="authtop"><div class="row"><svg width="58" height="58" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>${langSegHTML()}</div>
-     <h1>GCC HSE Hub</h1><p>Permits to work, inspections and the weekly HSE dashboard for GCC Contracting sites.</p></div>
-   <form id="lg" class="authcard" novalidate><h2>${up ? 'Create account' : 'Sign in'}</h2>${up ? '<p class="sub" style="margin:-8px 0 0">Then send your access request to the department head.</p>' : ''}
+  const up = S.signup, fg = S.forgot && !up;
+  v.innerHTML = `<div class="authp">${authTopHTML()}
+   <form id="lg" class="authcard" novalidate><h2>${fg ? 'Reset your password' : up ? 'Create account' : 'Sign in'}</h2>${fg ? '<p class="sub" style="margin:-8px 0 0">Enter your email and we will send you a link to set a new password.</p>' : up ? '<p class="sub" style="margin:-8px 0 0">Then send your access request to the department head.</p>' : ''}
+   ${S.authMsg ? `<p class="note bad" style="margin:0">${esc(S.authMsg)}</p>` : ''}
    ${up ? `<div class="fld"><label for="lg_name">Full name<b class="req">*</b></label><input id="lg_name" autocomplete="name" required></div><div class="fld"><label for="lg_mob">Mobile (WhatsApp)</label><input id="lg_mob" type="tel" inputmode="tel" placeholder="+9715…" autocomplete="tel"></div>` : ''}
-   <div class="fld"><label for="lg_email">Email<b class="req">*</b></label><input id="lg_email" type="email" inputmode="email" autocapitalize="none" autocomplete="email" required></div>
-   <div class="fld"><label for="lg_pw">Password<b class="req">*</b></label><input id="lg_pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="8" required></div>
-   <p id="err" class="err" role="alert"></p><button class="btn" type="submit">${up ? 'Create account' : 'Sign in'}</button><button class="link" type="button" id="lg_sw">${up ? 'I already have an account' : 'New here? Create an account'}</button></form></div>`;
-  $('#lg_sw').onclick = () => { S.signup = !up; render(); };
-  $('#lg').onsubmit = async e => { e.preventDefault(); const email = $('#lg_email').value.trim(), password = $('#lg_pw').value, err = $('#err'); err.textContent = '';
+   <div class="fld"><label for="lg_email">Email<b class="req">*</b></label><input id="lg_email" type="email" inputmode="email" autocapitalize="none" autocomplete="email" value="${esc(S.authEmail || '')}" required></div>
+   ${fg ? '' : `<div class="fld"><label for="lg_pw">Password<b class="req">*</b></label><input id="lg_pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="8" required></div>`}
+   <p id="err" class="err" role="alert"></p><p id="lg_ok" class="note good" style="margin:0" role="status" hidden></p>
+   <button class="btn" type="submit">${fg ? 'Send reset link' : up ? 'Create account' : 'Sign in'}</button>
+   ${fg ? '<button class="link" type="button" id="lg_fg">Back to sign in</button>' : `${up ? '' : '<button class="link" type="button" id="lg_fg">Forgot password?</button>'}<button class="link" type="button" id="lg_sw">${up ? 'I already have an account' : 'New here? Create an account'}</button>`}</form></div>`;
+  const keep = () => { S.authEmail = $('#lg_email').value.trim(); S.authMsg = ''; };
+  const sw = $('#lg_sw'); if (sw) sw.onclick = () => { keep(); S.signup = !up; S.forgot = false; render(); };
+  const fgb = $('#lg_fg'); if (fgb) fgb.onclick = () => { keep(); S.forgot = !fg; render(); };
+  $('#lg').onsubmit = async e => { e.preventDefault(); const email = $('#lg_email').value.trim(), err = $('#err'), btn = $('#lg button[type=submit]'); err.textContent = '';
+    if (fg) { if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Enter the email you sign in with.'; return; }
+      btn.disabled = true;
+      const { error } = await S.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) { err.textContent = /rate|too many|seconds/i.test(error.message) ? 'Too many emails were requested just now. Wait a while, then try again.' : error.message; btn.disabled = false; return; }
+      const ok = $('#lg_ok'); ok.hidden = false; ok.textContent = 'If this email has an account, a link to set a new password is on its way. It can take a few minutes — check the spam folder too.'; return; }
+    const password = $('#lg_pw').value;
     if (!email || password.length < 8) { err.textContent = 'Enter your email and a password of at least 8 characters.'; return; }
-    const btn = $('#lg button[type=submit]'); btn.disabled = true;
+    btn.disabled = true;
     if (up) { const name = $('#lg_name').value.trim(), mobile = $('#lg_mob').value.trim(); if (!name) { err.textContent = 'Enter your full name.'; btn.disabled = false; return; }
       const { data, error } = await S.sb.auth.signUp({ email, password, options: { data: { name, mobile } } });
       if (error) { err.textContent = error.message; btn.disabled = false; return; }
@@ -1125,12 +1210,26 @@ function viewLogin(v) {
     else { const { error } = await S.sb.auth.signInWithPassword({ email, password }); if (error) { err.textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message; btn.disabled = false; return; } }
     location.reload(); };
 }
+// opened from the reset email: the link has signed the person in; all that is left is choosing the new password
+function viewNewPw(v) {
+  v.innerHTML = `<div class="authp">${authTopHTML()}
+   <form id="np" class="authcard" novalidate><h2>Set a new password</h2><p class="sub" style="margin:-8px 0 0">${esc(S.session.user.email || '')}</p>
+   <div class="fld"><label for="np_pw">New password<b class="req">*</b></label><input id="np_pw" type="password" autocomplete="new-password" minlength="8" required></div>
+   <div class="fld"><label for="np_pw2">Repeat the new password<b class="req">*</b></label><input id="np_pw2" type="password" autocomplete="new-password" minlength="8" required></div>
+   <p id="err" class="err" role="alert"></p><button class="btn" type="submit">Save password</button><button class="link" type="button" id="np_skip">Keep my current password</button></form></div>`;
+  $('#np_skip').onclick = () => { S.recovery = false; render(); };
+  $('#np').onsubmit = async e => { e.preventDefault(); const a = $('#np_pw').value, b = $('#np_pw2').value, err = $('#err'), btn = $('#np button[type=submit]'); err.textContent = '';
+    if (a.length < 8) { err.textContent = 'Use at least 8 characters.'; return; }
+    if (a !== b) { err.textContent = 'The two passwords are not the same.'; return; }
+    btn.disabled = true; const { error } = await S.sb.auth.updateUser({ password: a });
+    if (error) { err.textContent = error.message; btn.disabled = false; return; }
+    S.recovery = false; toast('Password changed'); render(); };
+}
 
 /* ================= boot ================= */
 document.addEventListener('change', e => { if (e.target.matches('[data-acting]')) { S.acting = e.target.value; try { localStorage.setItem('acting', S.acting); } catch {} closeSheet(); render(); } if (e.target.id === 'projsel') { S.proj = e.target.value; render(); } });
 let hops = 0;
-window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; closeSheet(); if (!location.hash.startsWith('#new-') && !location.hash.startsWith('#edit-')) { S.editing = null; S.draft = null; } render(); window.scrollTo(0, 0);
-  const v = $('#v'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); });
+window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; closeSheet(); if (!location.hash.startsWith('#new-') && !location.hash.startsWith('#edit-')) { S.editing = null; S.draft = null; } render(); window.scrollTo(0, 0); enter(); });
 /* ---------- app chrome: back key, More sheet, sign out, keyboard ---------- */
 function sheet(html) { const s = $('#sheet'); $('.shp', s).innerHTML = '<div class="grab" data-close></div>' + html; s.hidden = false; document.documentElement.classList.add('lock'); }
 function closeSheet() { const s = $('#sheet'); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove('lock'); } }
@@ -1158,7 +1257,9 @@ async function boot() {
   if (!window.supabase || !C.url || !C.key) { $('#v').innerHTML = '<div class="band"><p class="empty">The app could not reach its database library. Check your internet connection and reload.</p></div>'; return; }
   S.sb = supabase.createClient(C.url, C.key); S.live = true;
   const { data: { session } } = await S.sb.auth.getSession(); S.session = session;
-  S.sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
+  S.sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); if (ev === 'PASSWORD_RECOVERY' && !S.recovery) { S.recovery = true; render(); } });
+  if (ARRIVE.recovery || ARRIVE.error) { history.replaceState(null, '', location.pathname + location.search + '#inbox');   // the tokens must not stay in the address bar
+    if (session && ARRIVE.recovery) S.recovery = true; else { S.forgot = true; S.authMsg = 'That reset link has expired or was already used. Ask for a new one.'; } }
   if (!session || route().startsWith('verify-')) { render(); if (!session) return; }
   const u = session.user; S.me = u.id; S.myName = u.user_metadata?.name || u.email;
   try { const a = localStorage.getItem('acting'); if (a && ROLES[a]) S.acting = a; } catch {}
@@ -1168,7 +1269,7 @@ async function boot() {
     if (!S.admin && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; render(); });
 
   await Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; S.cfgLoaded = !!a; render(); });
-  await Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; render(); });
+  await Store.sub('records', docs => { clearTimeout(tmo); const first = !S.loaded.rec; S.loaded.rec = true; S.records = docs; render(); if (first) enter(); });
   await Store.sub('weekly', docs => { S.weekly = docs; render(); });
   await Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') render(); });
   loadNotes(); subNotes(); banner(); Offline.flush(); loadMySig().then(render); checkPush();
@@ -1216,7 +1317,7 @@ function renderBell() {
   b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm0 18a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 21z" fill="currentColor"/></svg>${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}`;
   b.setAttribute('aria-label', n + ' unread notifications');
   const p = $('#ntp'); if (!p || p.hidden) return;
-  p.innerHTML = `<div class="ntph"><b>Notifications</b>${!S.pushOn ? '<button class="ghost sm" id="ntperm">Notify me on this phone</button>' : ''}<button class="ghost sm" id="ntall">Mark all read</button></div>${S.notes.length ? S.notes.map(x => `<a class="nt ${x.read ? '' : 'unread'}" href="${okHref(x.data?.href)}" data-nid="${x.id}"><b>${esc(x.data?.title || '')}</b><span>${esc(x.data?.body || '')}</span><i>${fmtDT(Date.parse(x.at))}</i></a>`).join('') : '<p class="empty">No notifications yet.</p>'}`;
+  p.innerHTML = `<div class="ntph"><b>Notifications</b>${!S.pushOn ? '<button class="ghost sm" id="ntperm">Notify me on this phone</button>' : ''}<button class="ghost sm" id="ntall">Mark all read</button></div>${S.notes.length ? S.notes.map(x => `<a class="nt ${x.read ? '' : 'unread'}" href="${okHref(x.data?.href)}" data-nid="${x.id}"><b>${esc(x.data?.title || '')}</b><span>${esc(x.data?.body || '')}</span><i>${fmtDT(Date.parse(x.at))}</i></a>`).join('') : artHTML('No notifications yet.')}`;
   $('#ntall', p).onclick = async () => { const ids = S.notes.filter(x => !x.read).map(x => x.id); S.notes.forEach(x => x.read = true); renderBell(); if (ids.length) await S.sb.from('notifications').update({ read: true }).in('id', ids); };
   $$('[data-nid]', p).forEach(a => a.onclick = async () => { p.hidden = true; const x = S.notes.find(n => String(n.id) === a.dataset.nid); if (x && !x.read) { x.read = true; renderBell(); await S.sb.from('notifications').update({ read: true }).eq('id', x.id); } });
 }
@@ -1326,7 +1427,7 @@ function viewActions(v) {
   v.innerHTML = `<div class="band head"><div><h1>Corrective actions</h1><p class="lede">Every “No / Bad / ✗” in an inspection becomes an action with an owner and a due date. It closes only with a photo of the fix.</p></div>
     <div class="stats"><div><b>${cnt.open}</b><span>Open</span></div><div class="${cnt.od ? 'warn' : ''}"><b>${cnt.od}</b><span>Overdue</span></div><div><b>${cnt.mine}</b><span>Assigned to me</span></div></div></div>
    <div class="band"><div class="filters"><div class="seg">${[['open', 'Open'], ['od', 'Overdue'], ['mine', 'Mine'], ['closed', 'Closed']].map(([k, l]) => `<button class="${q.tab === k ? 'on' : ''}" data-atab="${k}">${l} (${cnt[k]})</button>`).join('')}</div>${approved() && !readOnly() ? '<button class="btn" id="anew">+ New observation / action</button>' : ''}</div>
-   <div id="aform"></div><div class="cards">${list.map(actionCard).join('') || '<p class="empty">Nothing here.</p>'}</div></div>`;
+   <div id="aform"></div>${list.length ? `<div class="cards">${list.map(actionCard).join('')}</div>` : artHTML('Nothing here.')}</div>`;
   $$('[data-atab]').forEach(b => b.onclick = () => { S.aqf = { tab: b.dataset.atab }; render(); });
   const nb = $('#anew'); if (nb) nb.onclick = () => openActionForm();
   $$('[data-aid] [data-aact]').forEach(b => b.onclick = () => { const a = S.actions.find(x => x.id === b.closest('[data-aid]').dataset.aid); if (!a) return;
@@ -1388,7 +1489,7 @@ async function viewVerify(v, id) {
   const [word, cls, hint] = data.status === 'active' ? (exp ? ['EXPIRED', 'bad', 'Validity has ended — work must stop until it is closed or renewed.'] : ['VALID', 'ok', 'Approved — work may proceed within the stated time and location.'])
     : data.status === 'suspended' ? ['SUSPENDED', 'bad', 'Stop work — the permit has been suspended by HSE / CM.'] : data.status === 'closed' ? ['CLOSED', 'done', 'Work completed and permit closed. It cannot be reused.']
     : ['review', 'closing'].includes(data.status) ? ['NOT YET APPROVED', 'bad', 'Signatures are still pending — work must not start.'] : data.status === 'returned' ? ['RETURNED', 'bad', 'Sent back for correction — not valid.'] : data.status === 'cancelled' ? ['CANCELLED', 'bad', 'Not valid.'] : [String(data.status).toUpperCase(), 'done', ''];
-  v.innerHTML = `<div class="band verify"><div class="vbox ${cls}"><span>${esc(word)}</span></div><p class="lede">${esc(hint)}</p>
+  v.innerHTML = `<div class="band verify"><div class="vbox ${cls}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="dr" pathLength="1" cx="24" cy="24" r="20"/>${cls === 'ok' ? '<path class="dr" pathLength="1" style="--d:.5s" d="M14 25l7 7 13-14"/>' : cls === 'bad' ? '<path class="dr" pathLength="1" style="--d:.5s" d="M16 16l16 16M32 16L16 32"/>' : '<path class="dr" pathLength="1" style="--d:.5s" d="M15 24h18"/>'}</svg><span>${esc(word)}</span></div><p class="lede">${esc(hint)}</p>
     <h1>${esc(data.no || '')}</h1><p class="sub">${esc(f.title)}</p>
     <table class="kv"><tr><td>Project</td><td>${esc(data.proj)}</td></tr><tr><td>Location</td><td>${esc(data.location || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(data.date))} ${esc(data.from || '')}${data.to ? '–' + esc(data.to) : ''}</td></tr>${data.validTo ? `<tr><td>Valid until</td><td>${esc(fmtDT(data.validTo))}</td></tr>` : ''}<tr><td>Checked at</td><td>${esc(fmtDT(now))}</td></tr></table>
     <h3>Signatures</h3><table class="log"><tbody>${(data.log || []).map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? '<br><span class="sub">' + esc(x.t) + '</span>' : ''}</td><td>${esc(x.name)}${x.esign ? '<br><span class="sub">✔ signed electronically</span>' : ''}</td></tr>`).join('')}</tbody></table>
@@ -1417,7 +1518,7 @@ const I18N = {
     'Draft': 'مسودة', 'Returned': 'مُعاد', 'Active — work may start': 'ساري — يمكن بدء العمل', 'Suspended — stop work': 'موقوف — أوقف العمل', 'Close-out in review': 'الإغلاق قيد المراجعة', 'Closed': 'مغلق', 'Approved': 'معتمد', 'Recorded': 'مسجّل', 'Open findings': 'ملاحظات مفتوحة', 'Cancelled': 'ملغي', 'Expired — close out': 'منتهي — يجب الإغلاق',
     'Corrective actions': 'الإجراءات التصحيحية', 'Open': 'مفتوح', 'Overdue': 'متأخر', 'Mine': 'المسندة لي', 'Assigned to me': 'مسندة لي', '+ New observation / action': '+ ملاحظة / إجراء جديد', 'Assign / edit': 'إسناد / تعديل', 'Close with photo': 'إغلاق بصورة', 'Reopen': 'إعادة فتح', 'Notifications': 'الإشعارات', 'Mark all read': 'تعليم الكل كمقروء',
     'Sign in': 'دخول', 'Create account': 'إنشاء حساب', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور', 'Full name': 'الاسم الكامل', 'Request access': 'طلب صلاحية', 'Send request': 'إرسال الطلب', 'Waiting for approval': 'بانتظار الموافقة', 'Project': 'المشروع', 'Job title': 'المسمى الوظيفي', 'Photos & attachments': 'الصور والمرفقات', 'Add photo': 'إضافة صورة',
-    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة' }
+    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
 };
 let LANG = (() => { try { const l = localStorage.getItem('lang'); return LANGS[l] ? l : 'en'; } catch { return 'en'; } })();   // a saved language that no longer exists falls back to English
 function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
@@ -1504,6 +1605,66 @@ document.addEventListener('click', async e => {
   if (e.target.closest('#pushbtn,#ntperm')) enablePush();
   if (e.target.closest('#appx')) { try { localStorage.setItem('appband-x', 'x'); } catch {} render(); }
 });
+
+/* ---------- graphics: form icons, empty-state art, sign-in scene, stamp, count-up ---------- */
+const svgI = b => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+const FICON = {
+  F003: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/>',
+  F004: '<path d="M12 4l9 16H3zM12 10v5M12 17.6v.4"/>',
+  F005: '<path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8"/>',
+  F006: '<rect x="5" y="4" width="14" height="17" rx="2"/><circle cx="12" cy="11" r="2.5"/><path d="M8 17.5a4 4 0 0 1 8 0M10 4V2.5h4V4"/>',
+  F007: '<path d="M2 7h11v9H2zM13 10h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  F008: '<path d="M12 3c.5 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.8 1 2.5 2 3 .5-3-.5-6 1-9z"/>',
+  F009: '<path d="M14 3l7 7M11 8l5 5-6 7-7-1 1-6zM7 12l5 5"/>',
+  F010: '<path d="M2 8h6l2 9h4l2-9h6M12 3v8M9.5 8.5L12 11l2.5-2.5"/>',
+  F011: '<path d="M4 6h16v4H4zM6 10v10M18 10v10M6 15h12M9 10v5M15 10v5"/>',
+  F012: '<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>',
+  F013: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  F014: '<path d="M12 2v6M9 8h6l-1 3h-4zM12 11v2a3.5 3.5 0 1 1-3.5 3.5"/>',
+  F016: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  F017: '<path d="M3 16h18M5 16V9l5-3 6 2 3 4v4M10 6v10"/><circle cx="7" cy="18.2" r="1.8"/><circle cx="17" cy="18.2" r="1.8"/>',
+  F018: '<path d="M9 17h6M10 20h4M8.5 14a6 6 0 1 1 7 0c-.6.5-1 1.200-1 2v1h-5v-1c0-.8-.4-1.500-1-2z"/>'.replace(/(\.\d)00/g, '$1'),
+  F019: '<path d="M12 3v2M4.9 5.9l1.4 1.4M19.100 5.9l-1.4 1.4M3 13h2M19 13h2M9 20h6M8.500 16.500a5 5 0 1 1 7 0V18h-7z"/>'.replace(/(\.\d)00/g, '$1')
+};
+FICON.F015 = FICON.F014; FICON.F020 = FICON.F010;
+const ficon = id => `<span class="fi">${svgI(FICON[id] || '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/>')}</span>`;
+// "all clear": a hard hat with a tick
+const artHTML = text => `<div class="art"><svg viewBox="0 0 120 92" aria-hidden="true"><ellipse cx="60" cy="84" rx="34" ry="4" fill="currentColor" opacity=".12"/>
+  <path d="M26 62a34 34 0 0 1 68 0z" fill="#ffc61a"/><path d="M52 29h16v33H52z" fill="#e6ac00"/><rect x="16" y="60" width="88" height="11" rx="5.500" fill="#ffc61a" stroke="#1c2126" stroke-width="2.500"/>
+  <path d="M26 62a34 34 0 0 1 68 0" fill="none" stroke="#1c2126" stroke-width="2.500"/><path d="M52 61V30M68 61V30" stroke="#1c2126" stroke-width="2" fill="none"/>
+  <circle cx="92" cy="24" r="14" fill="#0b6b3d"/><path class="dr" pathLength="1" style="--d:.5s" d="M85.500 24.500l4.500 4.500 9-9.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 30v8M14 34h8M104 46v6M101 49h6" stroke="#ffc61a" stroke-width="2.200" stroke-linecap="round"/></svg><p class="empty">${text}</p></div>`.replace(/(\.\d)00/g, '$1');
+// sign-in: a site line drawing — the crane draws itself, the hook swings, the building rises floor by floor
+const SITE_SVG = `<svg class="site" viewBox="0 0 360 132" aria-hidden="true">
+  <circle class="sun" cx="52" cy="40" r="17"/>
+  <path class="dr" pathLength="1" d="M0 124H360"/>
+  <g opacity=".7"><path class="dr" pathLength="1" style="--d:.2s" d="M22 124V92h46v32M22 108h46M45 92v32"/></g>
+  <path class="dr" pathLength="1" style="--d:.35s" d="M132 124V64h84v60"/>
+  <path class="fl" style="--d:1.0s" d="M132 104h84M160 104v20M188 104v20"/><path class="fl" style="--d:1.25s" d="M132 84h84M160 84v20M188 84v20"/><path class="fl" style="--d:1.5s" d="M160 64v20M188 64v20M140 64v-9M154 64v-9M168 64v-9M182 64v-9M196 64v-9M210 64v-9"/>
+  <g class="y"><path class="dr" pathLength="1" style="--d:.5s" d="M262 124V22M276 124V22"/>
+    <path class="dr" pathLength="1" style="--d:.8s" d="M262 124l14-13-14-13 14-13-14-13 14-13-14-13 14-13-14-12"/>
+    <path class="dr" pathLength="1" style="--d:1.1s" d="M258 22h22V10h-22zM258 14H120M280 14h44M269 10V1M269 1L150 14M269 1l50 13M306 14v11h16V14"/>
+    <g class="sw"><path class="fl" style="--d:1.7s" d="M186 14v34M181 48h10M186 48v4a3.200 3.200 0 1 1-3.200 3.200"/></g></g>
+  <path class="fl" style="--d:1.9s" stroke-dasharray="2 5" d="M96 124h24M228 124h22"/></svg>`.replace(/(\.\d)00/g, '$1');
+// stamp
+const STAMPS = { submit: ['SUBMITTED', 'go'], approve: ['APPROVED', 'ok'], capprove: ['SIGNED', 'ok'], closed: ['CLOSED', 'ok'], active: ['ACTIVE', 'ok'], ret: ['RETURNED', 'bad'], cret: ['RETURNED', 'bad'], suspend: ['SUSPENDED', 'bad'], reinstate: ['REINSTATED', 'ok'], fclose: ['CLOSED', 'ok'], cancel: ['CANCELLED', 'bad'] };
+function stamp(kind, sub) {
+  const s = STAMPS[kind]; if (!s || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $('#stamp')?.remove(); const el = document.createElement('div'); el.id = 'stamp'; el.className = 'k-' + s[1]; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="st"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/>${s[1] === 'bad' ? '<path class="dr" pathLength="1" style="--d:.45s" d="M16 16l16 16M32 16L16 32"/>' : '<path class="dr" pathLength="1" style="--d:.45s" d="M14 25l7 7 13-14"/>'}</svg><b>${s[0]}</b><span>${esc(sub || '')}</span></div>`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1550); try { navigator.vibrate?.(s[1] === 'bad' ? [20, 60, 20] : 18); } catch {}
+}
+// numbers on tiles count up when a screen opens
+function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $$('.stats b, .kpi b', root).forEach(el => { const raw = el.textContent.trim(), n = Number(raw.replace(/,/g, '')); if (!raw || !isFinite(n) || n === 0) return;
+    const dp = (raw.split('.')[1] || '').length, t0 = performance.now(), dur = 700;
+    const step = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? (n * e).toLocaleString('en-US', { maximumFractionDigits: dp, minimumFractionDigits: dp }) : raw; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); });
+}
+let enterT;
+function enter() { const v = $('#v'); if (!v) return; clearTimeout(enterT); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); countUp(v); enterT = setTimeout(() => v.classList.remove('enter'), 1500); }
+document.addEventListener('gesturestart', e => e.preventDefault());   // iOS pinch
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
 boot();
