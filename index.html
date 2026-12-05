@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GCC HSE Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: site-office clarity — a permit board you trust at 6am, no decoration.
+   IDEA: the permit-to-work tag & site notice board: yellow-on-charcoal tags, stamped statuses, signature chains.
+   PICTURE: the signature chain (flow) on each permit and the live boards of permits; the league table on the dashboard.
+   COLOUR and TYPE: charcoal #1c2126 bands, safety yellow #ffc61a accent, white paper; Barlow Condensed for signage, Barlow body.
+   LAYOUT: sticky charcoal header + tab strip; full-width bands; forms in one calm paper column; cards wrap. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#121518);--paper:light-dark(#ffffff,#1b1f24);--ink:light-dark(#15191d,#eceae4);--mute:light-dark(#5d646b,#a2a8ae);--line:light-dark(#dcdad3,#2e343a);--bar:#1c2126;--y:#ffc61a;--yd:light-dark(#8a6400,#ffd451);--ok:light-dark(#0b6b3d,#5fd39a);--okb:light-dark(#e0f3e8,#123526);--rv:light-dark(#8a5200,#ffc06b);--rvb:light-dark(#fff0d4,#3a2a0f);--bad:light-dark(#a8221b,#ff8a80);--badb:light-dark(#fde4e1,#3d1714);--dn:light-dark(#4b5258,#b9bec3);--dnb:light-dark(#eceae5,#262b30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fno,.pill,#nav a,.kpi b,.stats b{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:.1em 0 .25em;text-wrap:balance}h2{font-size:24px;margin:.6em 0 .4em}h3{font-size:20px;margin:.4em 0}
+a{color:inherit}.sub,.meta{color:var(--mute);font-size:14px}.empty{color:var(--mute)}.nowrap{white-space:nowrap}code{background:var(--dnb);padding:0 4px;border-radius:3px}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.out #nav,.out #projsel,.out #who{display:none}
+header{background:var(--bar);color:#f4f2ec;position:sticky;top:0;z-index:5;border-bottom:4px solid var(--y)}
+.hb{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px max(4vw,16px);max-width:1320px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font:700 24px "Barlow Condensed",sans-serif;text-decoration:none;margin-right:auto}
+.brand svg{flex:none}
+#who{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px}.me{font-weight:600}.norole{color:var(--y)}
+header select{background:#2b3238;color:#fff;border:1px solid #444c53;border-radius:6px;padding:6px 8px;font:inherit;font-size:14px;min-height:36px;max-width:240px}
+.act{display:flex;gap:6px;align-items:center;color:#c8ccd0}
+#nav{display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,16px);max-width:1320px;margin:0 auto}
+#nav a{flex:none;text-decoration:none;padding:9px 14px;font-size:18px;color:#c9cdd1;border-radius:6px 6px 0 0}
+#nav a.on{background:var(--y);color:#1c2126}
+#mode{margin:0;background:var(--y);color:#1c2126;text-align:center;font-size:14px;padding:4px 12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--bar);color:#fff;padding:10px 18px;border-radius:8px;border-left:6px solid var(--y);transition:.25s;z-index:9;max-width:92vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.bad{border-left-color:#ff6b5e}
+</style>
+<header><div class="hb"><a class="brand" href="#inbox"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="3" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>GCC HSE Hub</a>
+<select id="projsel" aria-label="Project"></select><div id="who"></div></div>
+<nav id="nav"><a href="#inbox">My actions</a><a href="#forms">Raise a form</a><a href="#register">PTW register</a><a href="#dashboard">HSE dashboard</a><a href="#weekly">Weekly reports</a><a href="#admin">Settings</a></nav>
+<p id="mode" hidden></p></header>
+<style>
+.head{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}.head>div:first-child{flex:1 1 420px}
+.lede{color:var(--mute);max-width:70ch;margin:.2em 0}.fno{font-size:15px;color:var(--yd);letter-spacing:.02em}
+.note{background:var(--rvb);color:var(--rv);border-left:4px solid currentColor;padding:6px 10px;border-radius:4px;max-width:80ch;font-size:15px}.note.bad{background:var(--badb);color:var(--bad)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stats>div{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 16px;min-width:110px}.stats b{display:block;font-size:34px;line-height:1}.stats span{font-size:13px;color:var(--mute)}.stats .warn{border-color:var(--bad)}.stats .warn b{color:var(--bad)}
+.lanes{display:grid;gap:22px}.lane h3 .n,h2 .n{font-size:15px;background:var(--dnb);border-radius:99px;padding:1px 9px;vertical-align:middle}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:4px;background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--y);border-radius:6px;padding:12px 14px;text-decoration:none;transition:transform .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-2px);outline:2px solid var(--y)}.card b{font-size:17px}.cardh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.fcard .chain{font-size:13px;color:var(--mute);font-family:ui-monospace,monospace}.fcard .btn{align-self:flex-start;margin-top:6px}.card.dim{opacity:.62;border-top-color:var(--line)}
+.cat{border-bottom:2px solid var(--ink);padding-bottom:2px;margin-top:1.2em}.legend{font-size:13px;color:var(--mute);margin-top:24px}
+.pill{display:inline-block;font-size:15px;padding:2px 10px;border-radius:4px;white-space:nowrap;vertical-align:middle;border:1px solid currentColor}
+.st-act{color:var(--ok);background:var(--okb)}.st-rev{color:var(--rv);background:var(--rvb)}.st-ret{color:var(--bad);background:var(--badb)}.st-done,.st-draft{color:var(--dn);background:var(--dnb)}
+.btn,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:6px;font:600 16px Barlow,sans-serif;cursor:pointer;text-decoration:none;border:2px solid var(--bar)}
+.btn{background:var(--y);color:#1c2126;border-color:#1c2126}.btn:hover{filter:brightness(1.05)}.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.ghost:hover{border-color:var(--ink)}
+.danger{color:var(--bad)}.sm{min-height:36px;padding:4px 12px;font-size:14px}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}.err{color:var(--bad);font-weight:600}
+</style>
+<main id="v"><div class="band"><p class="empty">Loading the permit board…</p></div></main>
+<style>
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:8px}
+fieldset{border:0;border-top:3px solid var(--ink);margin:0 0 26px;padding:10px 0 0}legend{font:700 21px "Barlow Condensed",sans-serif;padding:0 8px 0 0}
+.flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px 18px}.flds.top{margin-bottom:18px}.fld{display:flex;flex-direction:column;gap:4px}.fld.wide{grid-column:1/-1}
+.fld>label{font-size:14px;font-weight:600}.req{color:var(--bad);margin-left:2px}.tag{font-weight:400;font-size:12px;background:var(--rvb);color:var(--rv);padding:1px 6px;border-radius:3px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid light-dark(#b9b6ad,#454c53);border-radius:5px;padding:8px 10px;min-height:44px;width:100%}
+textarea{resize:vertical;min-height:60px}input:disabled,select:disabled,textarea:disabled{background:var(--dnb);color:var(--ink);opacity:1;border-color:transparent}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;accent-color:#1c2126}
+.chks{display:flex;flex-wrap:wrap;gap:6px}.ck{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:15px}.ck:has(:checked){border-color:var(--ink);background:light-dark(#fff6d6,#3a3010)}
+.info{grid-column:1/-1;background:var(--dnb);border-radius:6px;padding:10px 16px;font-size:15px}.info ol{margin:0;padding-left:1.3em;columns:2 420px;column-gap:32px}.info li{break-inside:avoid;margin-bottom:3px}
+table{border-collapse:collapse;width:100%}.grid th,.grid td{border:1px solid var(--line);padding:4px 6px;vertical-align:top;font-size:15px}.grid th{background:var(--dnb);font-size:13px;text-align:left;font-weight:600}
+.grid td input,.grid td select,.grid td textarea{min-height:38px;padding:5px 7px;font-size:15px;min-width:90px}.sn{width:34px;text-align:center;color:var(--mute)}
+.yn td:nth-child(2){min-width:260px}.opts{white-space:nowrap}.rb{display:inline-flex;align-items:center;gap:3px;margin-right:8px;cursor:pointer;font-size:13px;padding:6px 0}.subh td{background:var(--dnb);font-weight:700}
+.chip{display:inline-block;padding:0 8px;border-radius:3px;background:var(--okb);color:var(--ok);font-size:13px;font-weight:600}.chip.neg{background:var(--badb);color:var(--bad)}
+.mxb{width:38px;height:38px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--mute);font-size:17px;cursor:pointer}.mxb.pos{background:var(--okb);color:var(--ok)}.mxb.neg{background:var(--badb);color:var(--bad)}
+output{font-weight:600;white-space:nowrap}output.big{font-size:22px}.rk-l{color:var(--ok)}.rk-m{color:var(--rv)}.rk-h,.rk-x{color:var(--bad)}.rk-x{text-decoration:underline}
+.ro{white-space:pre-wrap}#ed,#body{padding:clamp(16px,3vw,32px)}
+</style>
+<style>
+.rec .flow{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:0;flex:1 1 100%}
+.flow li{flex:1 1 150px;position:relative;padding:12px 12px 10px;border-top:6px solid var(--line);display:flex;flex-direction:column;gap:2px;font-size:14px}
+.flow li b{font-size:15px;line-height:1.2}.flow li span{color:var(--mute);font-size:13px}.flow li.done{border-top-color:var(--ok)}.flow li.cur{border-top-color:var(--y);background:light-dark(#fff8df,#2c2612)}
+.flow .sig{font-family:ui-monospace,monospace;font-size:12px!important;color:var(--ink)!important}
+.actions{background:var(--paper);border:2px solid var(--y);border-radius:8px;margin-top:0}.actions textarea{max-width:720px;margin:8px 0 0}
+.log td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;font-size:15px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.filters input[type=search]{flex:1 1 260px}.filters select{width:auto}.filters label{display:flex;gap:8px;align-items:center;font-size:15px}
+.reg th{text-align:left;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px}.reg td{border-bottom:1px solid var(--line);padding:8px 6px;font-size:15px;vertical-align:top}.reg tr.skip{opacity:.5}.reg td select{min-width:112px}
+.hits{display:flex;flex-wrap:wrap;gap:6px}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:3px dashed var(--line);border-radius:10px;padding:34px 16px;text-align:center;cursor:pointer;background:var(--paper)}.drop.over,.drop:hover{border-color:var(--y)}.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop b{font:700 22px "Barlow Condensed",sans-serif}
+.issues{margin:4px 0;padding-left:1.1em;font-size:14px}.issues li{margin-bottom:2px}
+</style>
+<style>
+.dash h1{max-width:30ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:0;border-top:3px solid var(--ink)}
+.kpi{padding:12px 14px 14px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column}.kpi span{font-size:14px;color:var(--mute)}.kpi b{font-size:clamp(30px,3.4vw,40px);line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi i{font-style:normal;font-size:13px}.kpi i.up{color:var(--ok)}.kpi i.dn{color:var(--bad)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+@media(max-width:900px){.two,.three{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--paper);color:var(--ink);padding:8px 14px;min-height:40px;font:inherit;cursor:pointer}.seg button.on{background:var(--bar);color:#fff}
+.bars{display:grid;gap:4px}.brow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px}
+.bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bl em{font-style:normal;color:var(--mute)}.bt{height:20px;background:var(--dnb);border-radius:0 4px 4px 0}.bf{display:block;height:100%;background:var(--bar);border-right:4px solid var(--y);border-radius:0 4px 4px 0;min-width:2px}
+:root[data-theme=dark] .bf{background:#7b858e}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bf{background:#7b858e}}
+.bv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:520px){.brow{grid-template-columns:70px minmax(0,1fr) 70px}.bl em{display:none}}
+.fig{position:relative;min-height:300px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.gl{stroke:var(--line)}.axl{fill:var(--mute);font-size:12px}.ln{fill:none;stroke:var(--ink);stroke-width:2}.dot{fill:var(--y);stroke:var(--ink);stroke-width:2}
+.league th{font-size:12px;text-align:right;padding:6px;border-bottom:2px solid var(--ink);white-space:nowrap}.league th:first-child{text-align:left}
+.league td{padding:7px 6px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}.league td:first-child{text-align:left}
+.league .hpos{background:rgb(255 198 26/var(--a))}.league .hneg{background:rgb(214 60 48/var(--a))}.league .tot td{font-weight:700;border-top:2px solid var(--ink)}
+.kv td{padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.kv td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;padding-left:10px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.topics>div{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:14px}.topics p{margin:4px 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.topics p:hover{-webkit-line-clamp:unset}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>window.GCC_CONFIG={url:"https://esjvjvsnhrxtinbcbfej.supabase.co",key:"sb_publishable_V53ikRCyzITDkrpkSSwmUg_WYAVVs8i"};</script>
+<script>/* ===== GCC HSE form library: 18 forms, digitised field-for-field =====
+   Field: [key, label, type, opts]
+   types: t text, d date, tm time, n number, ta textarea, sel select(opts.o), chk multi-check(opts.o),
+          yn checklist(opts.items, opts.g groups, opts.flag, opts.rem), grid repeating table(opts.cols, opts.rows),
+          mx matrix(opts.items, opts.cols), info static text, yesno radio
+   Flow:  by = roles allowed to raise; steps = approval chain; close = closure chain (null = no closure)  */
+const ROLES = {
+  ENG: 'Site / Project Engineer', HSE: 'HSE Officer / Engineer', CM: 'Construction Manager',
+  PM: 'Project Manager / Director', QC: 'QA/QC Engineer', LS: 'Lifting Supervisor (Appointed Person)',
+  LOG: 'Logistics Manager', ELE: 'Electrician', SUP: 'Supervisor / Foreman', SEC: 'Security / Gate', ADM: 'System Admin'
+};
+const PPE = ['Hearing protection','Safety harness','Dust mask','Face shield','Chemical suit','Hot work clothing','Rubber boots','Goggles','Gloves','Other'];
+const HDR = [
+  ['location','Location / Area','t',{req:1}], ['date','Date','d',{req:1}], ['from','Time from','tm',{req:1}], ['to','Time to','tm',{req:1}],
+  ['contractor','Contractor','t',{def:'GCC Contracting'}], ['consultant','Consultant','t'], ['pmc','PMC','t'], ['employer','Employer','t'], ['subcon','Sub-contractor name','t']
+];
+
+const FORMS = [
+{ id:'F003', code:'TRS', no:'GCC/HSE/forms-003', title:'Monthly HSE Training Schedule', cat:'Plans & registers',
+  flow:{by:['HSE'], steps:[{r:'CM',t:'Approved by'}], close:null},
+  sec:[{h:'Schedule', f:[['month','Month','t',{ph:'e.g. December 2026',req:1}],
+    ['sessions','Training sessions','grid',{live:1,rows:6,cols:[['date','Date','d'],['day','Day','sel',{o:['Monday','Tuesday','Wednesday','Thursday','Saturday','Sunday']}],['topic','Topic of training','t'],['status','Status of training conducted','sel',{o:['Planned','Conducted','Postponed','Cancelled']}],['att','Attendees','n']]}]]}]},
+
+{ id:'F004', code:'RA', no:'GCC/HSE/forms-004', title:'Risk Assessment', cat:'Assessments',
+  flow:{by:['ENG','HSE'], steps:[{r:'HSE',t:'Reviewed by'},{r:'CM',t:'Approved by'}], close:null},
+  sec:[
+   {h:'Pre-checklist — risk assessment team', f:[['team','Team','grid',{fixed:['Risk Assessor','Construction Manager','Task Engineer','HSE Manager','Logistics Manager','Subject Matter Expert','QA/QC Manager'],cols:[['cat','Category','t'],['name','Name','t'],['tel','Contact no.','t']]}]]},
+   {h:'Pre-checklist — task details', f:[
+    ['task','Description of task / activity','ta',{req:1}],['manpower','Manpower required for task','t'],['start','Estimated / planned start date','d'],['duration','Duration of activity','t'],
+    ['night','Night work','t'],['equip','Equipment and materials','ta'],['services','Overhead services / underground: sequence of works activity','ta'],['subs','Subcontractors to be used','t'],
+    ['public','Interface with public','t'],['adjacent','Adjacent site activities','t'],['logistics','Logistics, loading, delivery','t'],['ppe','Specific PPE required','t'],
+    ['env','Environmental','t'],['elevated','Elevated positions','t'],['confined','Confined space entry','t'],['hoarding','Hoarding / fencing / barricading / demarcation','t'],
+    ['access','Access / egress','t'],['security','Security requirements','t'],['traffic','Traffic','t'],['ptw','Permit to work required details','t'],
+    ['water','Work near water','t'],['hazsub','Hazardous substances','t'],['excav','Excavations','t'],['lifting','Lifting equipment / machinery','t'],
+    ['emerg','Special emergency arrangements','t'],['comments','Additional comments','ta']]},
+   {h:'Risk assessment', f:[['dept','Department','t',{def:'HSE'}],['activity','Activity / task','t',{req:1}],
+    ['risks','Hazards and controls','grid',{rows:3,cols:[['step','Work activity (steps in the task)','ta'],['hazard','Hazard, hazardous event and expected consequence','ta'],['people','No. & occupation of people affected','t'],
+      ['L','L','sel',{o:['1','2','3','4','5']}],['S','S','sel',{o:['1','2','3','4','5']}],['R','Risk','calc',{fx:'L*S'}],
+      ['ctrl','Recommended remedial actions (extra controls to achieve ALARP)','ta'],['L2','L','sel',{o:['1','2','3','4','5']}],['S2','S','sel',{o:['1','2','3','4','5']}],['R2','Residual','calc',{fx:'L2*S2'}],['alarp','ALARP?','sel',{o:['Yes','No']}]]}],
+    ['training','Training requirements','grid',{rows:2,cols:[['job','Job title','t'],['skills','Core competency skills (training required to carry out the job safely)','t']]}],
+    ['notes','Notes','ta'],['legal','Legal compliances','ta'],
+    ['revdate','Date','d'],['period','Review period','t'],['next','Date of next review','d']]}]},
+
+{ id:'F005', code:'EAI', no:'GCC/HSE/forms-005', title:'Environmental Aspect & Impact Assessment', cat:'Assessments',
+  flow:{by:['ENG','HSE'], steps:[{r:'HSE',t:'Reviewed by'},{r:'CM',t:'Approved by'}], close:null},
+  sec:[{h:'Assessment', f:[['activity','Name of activity','t',{req:1}],
+    ['rows','Aspects & impacts','grid',{rows:3,cols:[['act','Work activity','t'],['asp','Environmental aspects','t'],['imp','Environmental impacts','t'],
+      ['P','P','sel',{o:['1','2','3','4','5']}],['C','C','sel',{o:['1','2','3','4','5']}],['R','R','calc',{fx:'P*C'}],['ctrl','Control measures','ta'],
+      ['P2','P','sel',{o:['1','2','3','4','5']}],['C2','C','sel',{o:['1','2','3','4','5']}],['R2','Residual','calc',{fx:'P2*C2'}]]}],
+    ['area','Area impacted & consequence descriptors','grid',{rows:2,cols:[['area','Area impacted','t'],['c1','Insignificant (1)','t'],['c2','Minor (2)','t'],['c3','Moderate (3)','t'],['c4','Major (4)','t'],['c5','Catastrophic (5)','t']]}],
+    ['revdate','Date','d'],['period','Review period','t'],['next','Date of next review','d'],
+    ['m','','info',{txt:'Probability: Rare(1) < once in 4 yrs · Possible(2) once in 5 yrs · Likely(3) 1–5/yr · Often(4) 5–12/yr · Frequent(5) continuous. Risk = P × C: 1–3 Low · 4–6 Moderate · 8–12 High · 15–25 Extreme (activity should not proceed in current form).'}]]}]},
+
+{ id:'F006', code:'VIS', no:'GCC/HSE/forms-006', title:'VIP / Visitor HSE Induction', cat:'Inductions',
+  flow:{by:['HSE','SEC','ENG','CM','PM'], steps:[], close:null},
+  sec:[{h:'Induction points (read to / by the visitor)', f:[['i','','info',{list:[
+   'All visitors must register in the visitor log at the Visitor Center.','All visitors must wear PPE at all times on site: hard hat, high-visibility vest, steel-toe / safety shoe, face mask.',
+   'Obey safety signage provided on site.','A safety orientation is provided before the tour / inspection starts by the Safety Officer or Tour Guide.',
+   'Groups must stay together. Individuals are not allowed to wander off or tour alone.','Beware of extreme heat during summer season.',
+   'Do not enter marked “Off-limit” areas. Do not pass over or under caution tape or barricading.','Follow the accompanying person’s directions in an emergency.',
+   'Be aware of tripping hazards and your surroundings at all times.','Do not walk while looking up; refrain from using your mobile phone while walking.',
+   'Use access / platforms that are safe; check for green tag before climbing / using scaffolds.','Do not look directly at welding operations.',
+   'Do not walk on leading edges of elevated work areas. Do not lean on handrail.','Stay at least 1.5 m back from excavations or trenches.',
+   'Be cautious of items falling from above.','Be cautious picking up, handling or touching things — sharp, hot or dangerous items are prevalent.',
+   'Never turn your back to moving traffic. Listen for back-up alarms. Beware of blind spots.','Stay outside the safety circle around equipment. Persons under 18 are not allowed to tour the site.',
+   'Photography is not allowed without prior approval.','Make eye contact with equipment operators before approaching or passing equipment.',
+   'Hazardous operations near tour areas will be stopped where possible, but you are responsible for your own safety.','Smoking or eating in undesignated areas is strictly prohibited.',
+   'Follow written emergency procedures and assembly areas; follow your guide as a group in an emergency.','Notify the Safety Officer / Tour Guide of any medical condition that may affect your ability to tour.']}],
+   ['emerg','Project emergency number','t',{def:'054 204 4194'}]]},
+  {h:'Visitor declaration', f:[['name','Visitor name (Mr./Ms.)','t',{req:1}],['desig','Designation','t'],['company','Company','t',{req:1}],['vdate','Date','d',{req:1}],['purpose','Purpose of visit','t'],
+    ['ppe','PPE issued','chk',{o:['Hard hat','Hi-viz vest','Safety shoes','Face mask']}],
+    ['ack','Visitor confirms','chk',{req:1,o:['I have read the Site Visitor’s Guide, fully understand it and agree to abide by the listed regulations']}]]},
+  {h:'Accompanying staff declaration', f:[['staff','Accompanying staff name','t',{req:1}],['sdesig','Designation','t'],
+    ['sack','Declaration','chk',{req:1,o:['I will ensure the visitor is provided with PPE and basic safety information as above']}]]}]},
+
+{ id:'F007', code:'DRV', no:'GCC/HSE/forms-007', title:'Driver / Supplier Safety Induction', cat:'Inductions',
+  flow:{by:['SEC','HSE','ENG','LOG'], steps:[], close:null},
+  sec:[{h:'Site rules for drivers & suppliers', f:[['i','','info',{list:[
+   'Follow the instruction of site security at the gate for parking or delivery route.','All delivery trucks & heavy equipment shall be accompanied by a competent banksman at all times.',
+   'Maximum speed limit inside site is 20 km/h. Site plant and pedestrians have right of way.','Sign the register at the main gate and display the site entry vehicle pass at all times.',
+   'Drivers may leave the cabin only with basic PPE: helmet, safety shoes, hi-viz jacket. Helpers wear hi-viz vest, safety shoes, gloves and helmet outside the vehicle.',
+   'Smoking only in designated areas; offices are smoke-free. Alcohol and drugs are prohibited.','Use only designated pedestrian routes; follow safety and road signs; wear seat belts inside site.',
+   'Beware of lifting activities and suspended loads, electrocution hazards and pinch points.','All drivers shall hold a valid licence for the vehicle capacity.',
+   'Report every accident and near miss to the contractor on 058 695 9743. Emergency: Police 999 · Ambulance 999 · Civil Defence 997.',
+   'No mobile phones with earphones, radios or games except in emergency. No photography without Employer permission.',
+   'Do not operate plant unless trained and certified; defective equipment is taken out of use; never tamper with guards.',
+   'Drivers / helpers shall not sit or sleep below vehicles. Eat only in designated areas. No fighting or horseplay — offenders are removed from site.',
+   'In an emergency remain calm, follow HSE staff to the assembly point and stay until the roll is called.']}]]},
+  {h:'Acknowledgement', f:[['driver','Driver name','t',{req:1}],['company','Company','t',{req:1}],['vehicle','Vehicle reg. no.','t'],['pass','Site entry vehicle pass no.','t'],
+   ['licence','Valid driving licence for vehicle capacity','yesno',{req:1}],['helper','Assistant / helper / flagman name','t'],['ddate','Date','d',{req:1}],
+   ['ack','Declaration','chk',{req:1,o:['I have read and understood all above instructions']}]]}]},
+
+{ id:'F008', code:'HWP', no:'GCC/HSE/forms-008', title:'Hot Work Permit', cat:'Permits to work', ptw:1,
+  note:'Hot work permit will be closed 60 minutes after the work completion time.',
+  flow:{by:['ENG'], steps:[{r:'HSE',t:'Permit Coordinator — reviewed permit & supporting docs'},{r:'CM',t:'Approving Authority — inspected work area, safe to perform'}],
+        close:[{r:'CM',t:'Approving Authority — area inspected, left safe & clean'},{r:'HSE',t:'PTW Coordinator — closed out & logged in PTW register'}]},
+  sec:[{h:'Permit details', f:HDR},
+   {h:'Hot work', f:[['nature','Nature of hot work','chk',{req:1,o:['Welding','Gas cutting','Grinding','Disc cutting','Others']}],['desc','Description of hot work','ta',{req:1}],
+    ['ign','Ignition source','chk',{o:['Electrical equipment','Tools','Open flame','Vehicle','Extension leads','Other']}],['haz','Particular hazards & control measures','ta'],
+    ['ppe','Specific PPE','chk',{o:PPE}],['equip','Specific equipment','chk',{o:['Fire blanket','Safety barriers / signs','Fire extinguisher','Fire hose','Portable gas detector','Other']}]]},
+   {h:'Gas test record', f:[['freq','Frequency of tests','t'],['cont','Continuous monitoring','yesno'],
+    ['gas','Gas tests','grid',{live:1,rows:1,cols:[['dt','Date / time','t'],['tester','Tester','t'],['o2','O2 % (19.5–22.5)','n'],['lel','LEL % (< 10)','n']]}]]},
+   {h:'Hot work permit checklist', f:[['chk','Checklist','yn',{req:1,g:[['YES','NO','NA']],items:['The area immediately below the work spot has been cleared from all combustible materials.','All flammable materials / chemicals cleared from the hot work area','Firefighting equipment and water at welding area.','Tin sheet / fire blanket to prevent sparks from spreading.','Welding area screening done to prevent UV rays','Flash back arrester installed to the gas cylinder.','Gas cylinder and fittings are free from cracks, grease, etc.','Gas cylinders are kept upright and secured.','Arc welding machine is in good condition.','Welding cables are in good condition.','Stand-by fire watcher (must be well trained on types and usage of FEs)','H&S Risk Assessment, environmental aspect / impact & control measures are in place','Operators are in possession of the appropriate PPE specified for the job.','Cutting / grinding machine discs fitted with guards.','Power tools monthly inspection done and colour coded','Power tools accessories available in good condition (disc fitting key, extension cords with industrial sockets)','Others if any']}]]},
+   {h:'People', f:[['perf','Hot work performer — name','t',{req:1}],['perfid','Performer ID no.','t'],['fw','Fire watcher — name','t',{req:1}],['fwid','Fire watcher ID no.','t'],
+    ['insp','Inspection log during work','grid',{live:1,rows:1,cols:[['time','Time of inspection','tm'],['by','Inspected by','t'],['obs','Comments observed & action taken','t']]}]]}]},
+
+{ id:'F009', code:'HK', no:'GCC/HSE/forms-009', title:'Housekeeping Checklist', cat:'Inspections & checklists',
+  flow:{by:['HSE','ENG','SUP'], steps:[], close:null, findings:1},
+  sec:[{h:'Inspection', f:[['area','Area / zone inspected','t',{req:1}],['level','Level','t'],['date','Date','d',{req:1}],['time','Time','tm'],
+   ['chk','Check points','yn',{req:1,g:[['YES','NO'],['GOOD','BAD']],flag:'Need attention immediately',items:['General neatness of working area','Material is stacked properly and not scattered at site','Extra material removed from site','Passageways and aisles are kept clear','Regular disposal of waste and rubbish is arranged','Waste containers are provided and used','Proper access and egress is available at all workplaces','Rest area is maintained properly','Toilet facilities are kept clean','Drainage facilities are maintained properly','Walkways, passages kept clear of material.','Floor kept clear of water, oil spillage / accumulation.','Scrap, cut-pieces, welding electrode stubs, hand-tools kept tidy in work area and disposed suitably.','Scrap / dust-bin available at site.','Approach to DB, panels, switches kept clear','Fire extinguishers installed at an easy accessible location and not obstructed','Welding cables and power cables are routed separately.','Routing of cables is done properly to avoid obstruction & tripping hazards.','Rubber mats are in place at electrical panels.','Electrical lockout locks & tags available as required','Are all distribution panels clearly labelled to what equipment it operates','#Stores / laydown areas','Walkways, entry and exits kept clear.','Materials placed on racks are safely accessible.','Compressed gas cylinders are segregated as full or empty and type of gas.','Easy accessibility to installed fire extinguishers ensured in store.','Packing materials removed and segregated?','No slip, trip and fall hazard available in the access route?','Site roads are kept clear of stacked material for free & safe vehicular movement.','Heavy materials stacking are taken care of to prevent slips, collapse and rolling.','Are waste collection / segregation points maintained? Not accessible to public','Are ashtrays / containers emptied at least once a day, or more often if needed?']}],
+   ['comments','Comments if any','ta']]}]},
+
+{ id:'F010', code:'EXC', no:'GCC/HSE/forms-010', title:'Excavation Permit — Checklist', cat:'Inspections & checklists',
+  flow:{by:['ENG'], steps:[{r:'HSE',t:'Verified by'}], close:null, findings:1},
+  sec:[{h:'Reference', f:[['ptw','Related excavation work permit no. (forms-020)','t'],['location','Location','t',{req:1}],['date','Date','d',{req:1}]]},
+   {h:'Trial pit / digging', f:[['c1','Check points','yn',{g:[['Yes','No','N/A']],rem:1,items:['Location drawings verified?','CAT scan completed prior excavation activities?','Existing underground utilities (electrical, data, telephone, water, sewage and others) identified and marked if available?','Required barricading materials (cone, plastic barriers and warning tapes) available?','Required digging hand tools available (insulated / wooden handle)?','Existing traffic routes / diversions done?','Area lights / warning / flickering lights available? (Night)','Required access ladders available?','Hazards and control measures briefed to all concerned through tool box talks?','PPE available for all employees (helmet, safety shoe, coverall, hi-viz jacket, hand gloves, dust mask etc.)','Shoring requirements / materials if any?']}]]},
+   {h:'Main excavation using excavator machine', f:[['c2','Check points','yn',{g:[['Yes','No','N/A']],rem:1,items:['Excavators inspected and fit for use certificates available?','Excavator operators competent enough to do the task?','Identified underground utilities through trial pits notified to operator?','Availability of banksman during full operation period & coordination?','Shoring / step cutting requirements and arrangements done?','Area lights / warning / flickering lights available? (Night)','Required access ladders / access stair towers available? One ladder for every 25 m if trench is excavated.','Spoil storage areas identified (away from excavations)','Contaminated soil disposal arrangements made with approved waste collecting agency / transporter?','Hazards and control measures briefed to all concerned through tool box talks?','PPE available for all employees (helmet, safety shoe, coverall, hi-viz jacket, hand gloves, dust mask etc.)','Shoring requirements / materials if any?','Dewatering arrangements done?']}]]},
+   {h:'Backfilling', f:[['c3','Check points','yn',{g:[['Yes','No','N/A']],rem:1,items:['Area cleared from construction accessories, equipment and wastes?','Nearby structures considered for using compactors?']}]]}]},
+
+{ id:'F011', code:'DSP', no:'GCC/HSE/forms-011', title:'De-shuttering Work Permit', cat:'Permits to work', ptw:1,
+  flow:{by:['ENG'], steps:[{r:'HSE',t:'Reviewed — safety requirements implemented'},{r:'QC',t:'Reviewed — OK as per QA/QC procedure'},{r:'CM',t:'Approved — safe to perform under this permit'}],
+        close:[{r:'HSE',t:'Reviewed — PTW closed out as per work procedure'},{r:'CM',t:'Closed — logged in PTW register, area reinstated safe'}]},
+  sec:[{h:'Permit details', f:[...HDR,['grid','Grid line','t'],['floor','Floor / level','t']]},
+   {h:'Activity', f:[['desc','Description of activity','ta',{req:1}],
+    ['haz','Hazards','chk',{o:['Energy sources','Moving plant / equipment','Hot surfaces','Working at height','Falling materials','Hazardous substances','Lifting operations','Confined space','Environmental','Other']}],
+    ['docs','Supporting documents','chk',{o:['MS / RA','Drawings','Tool box talk record','Pre-start briefing record']}],
+    ['ctrl','Controls','chk',{o:['Area lighting available','Proper access / egress','Area barricaded','Signs / posters','Temporary work platform','Access ladders secured','Hot work permit (if required)','Shaft entry permit (if required)','Supervision','Openings protected','Others']}],
+    ['ppe','PPE','chk',{o:['Helmet','Full body harness','Gloves','Coverall','Earplug','Hi-viz vest','Clear glass']}]]},
+   {h:'Safety measures that shall be followed', f:[['i','','info',{list:['Engage competent scaffold erector and carpenters for the de-shuttering task.','Pre-start briefing on daily basis before starting work in each shift.','De-shuttering area illuminated with task light.','Do not throw formwork materials from top to ground level.','Two men handle each formwork material to bring down and stack safely.','Safety harness hooked to the scaffold ledger above shoulder level while de-shuttering.','Work platforms without openings and access ladder to the work area.','De-shutter as explained by the formwork designer and trained by the section engineer.','Dismantle frames and supports top to bottom with safe access & working platform.','Do not loosen / remove bottom bracings / diagonals in the scaffold.','Restrict unnecessary movement; barricade the area with no-entry signs.','Remove struts and supports in sequence to avoid collapse.','Remove or bend all nails from formwork materials.','Protect protruding steel with rebar caps; relocate dismantled materials immediately.','Do not leave struck formwork hanging in concrete; peel off duct tape over plywood gaps.','Housekeeping every one hour; stack stripped materials by size and type away from walkways.','Helmet, gloves, clear eye protection, harness and ear plugs available and used.','Task supervisor always on site / work location.']}],
+    ['other','Other precautions to be taken if any','ta']]},
+   {h:'Workforce & TBT', f:[['crew','List of workforce','grid',{rows:4,cols:[['name','Name','t'],['desig','Designation','t'],['emp','Employee no.','t']]}],
+    ['4c','Are all risks…','chk',{req:1,o:['Clear','Controlled','Communicated','Checked']}],['tbt','TBT conducted by (Engineer / Supervisor / Foreman)','t',{req:1}],['tel','Approver contact no.','t']]}]},
+
+{ id:'F012', code:'LAD', no:'GCC/HSE/forms-012', title:'Ladder Permit', cat:'Permits to work', ptw:1,
+  flow:{by:['ENG','SUP'], steps:[{r:'HSE',t:'Authorized by'},{r:'CM',t:'Approved by'}], close:[{r:'HSE',t:'Closure verified'},{r:'CM',t:'Permit closed'}]},
+  sec:[{h:'Permit details', f:[['subcon','GCC sub-contractor (name)','t'],['location','Area / location','t',{req:1}],['floor','Floor / level no.','t'],['date','Date','d',{req:1}],['from','Time from','tm',{req:1}],['to','Time to','tm',{req:1}],
+    ['desc','Description of activity','ta',{req:1}],['tools','Tools to be used','t']]},
+   {h:'Precautionary requirements', f:[['chk','Provided','yn',{req:1,g:[['YES','NO']],rem:1,items:['Can a platform ladder, working platform, MEWP or mobile tower be used for this task? If no, state reasons','Is the work short duration and low risk?','Are the floor space / ground conditions level, firm and free of trip hazards?','Has a weekly check on the ladder been carried out and entered onto the weekly checklist?','Has the use of ladders been included in your prestart briefing?','Can three points of contact be maintained at all times during use of ladder?','Have you read and understood the company risk assessment on the use of ladders?']}],
+    ['remarks','Remarks','ta'],['user','Ladder user name','t',{req:1}]]}]},
+
+{ id:'F013', code:'EWH', no:'GCC/HSE/forms-013', title:'Extended Work Hours Permit', cat:'Permits to work', ptw:1,
+  flow:{by:['ENG'], steps:[{r:'HSE',t:'HSE review'},{r:'CM',t:'Construction Manager approval'},{r:'PM',t:'Approved by Project Director / Manager'}], close:[{r:'HSE',t:'Closure verified'},{r:'CM',t:'Permit closed'}]},
+  sec:[{h:'Section 1 — parties', f:[['employer','Employer','t'],['pmc','PMC','t'],['consultant','Consultant','t'],['contractor','Contractor','t',{def:'GCC Contracting'}]]},
+   {h:'Section 2 — request', f:[['tofrom','To (Consultant)','t'],['location','Location','t',{req:1}],['date','Date','d',{req:1}],['subject','Subject','t',{req:1}],['from','Start','tm',{req:1}],['to','Finish','tm',{req:1}]]},
+   {h:'Section 3 — work & resources', f:[['desc','Brief work description','ta',{req:1}],
+    ['nCivil','Employees — Civil','n'],['nMep','Employees — MEP','n'],['nLog','Employees — Logistics','n'],['nHse','Employees — HSE','n'],['nTot','Total employees','calc',{fx:'nCivil+nMep+nLog+nHse'}],
+    ['cm','Construction Manager — name','t'],['cmTel','CM mobile','t'],['eic','Engineer in charge — name','t'],['eicTel','Engineer mobile','t'],['hseStaff','HSE staff — names','t'],['hseTel','HSE mobile','t'],
+    ['fa','First aid provision','yesno'],['faName','First aider name','t'],['faTel','First aider mobile','t'],['tr','Transport provision','yesno'],['trc','Transport comments','t',{def:'Bus provided'}],
+    ['i','','info',{list:['Ensure the MS/RA for the above-mentioned works is implemented and followed.','Ensure workforce were provided with adequate instruction for safe working procedure.','Continuous monitoring with a competent supervisor.']}]]}]},
+
+{ id:'F014', code:'LCF', no:'GCC/HSE/forms-014', title:'Lifting Assessment Coordination Form', cat:'Permits to work', ptw:1,
+  note:'Not valid without GCC appointed Lifting Supervisor’s signature. All lifting shall be done in coordination with the GCC Lifting Supervisor.',
+  flow:{by:['LS','ENG'], steps:[{r:'LS',t:'Lifting Supervisor — checklist performed'},{r:'HSE',t:'HSE review'},{r:'CM',t:'Lifting Coordinator (CM) / Appointed Person'}], close:[{r:'LS',t:'Lift completed, crane de-rigged'},{r:'CM',t:'Closed by Lifting Coordinator'}]},
+  sec:[{h:'Cover page', f:[['client','Client','t'],['engineer','Engineer','t'],['contractor','Contractor','t',{def:'GCC Contracting'}],['subcon','Subcontractor','t'],['ms','Method statement no.','t'],
+    ['location','Location','t',{req:1}],['date','Start date','d',{req:1}],['from','Start time','tm',{req:1}],['dateTo','Finish date','d'],['to','Finish time','tm',{req:1}],
+    ['type','Type of crane coordination','chk',{o:['Precast','Formwork','Steel','Placing beams','Scaffold','Plant','Others']}],['plant','Plant involved','t'],
+    ['toc','Pack contents completed','chk',{o:['Cover page','Checklist — Lifting Supervisor','Checklist — Operator & Rigger','Task specific risk assessment(s)','Lift plan','Prestart briefing','Task specific method statement']}]]},
+   {h:'Crane checklist — Lift Supervisor', f:[['c1','Item','yn',{req:1,g:[['YES','N/A']],items:['Internal hire (direct from Plant Department)','Lift plan / method statement','Risk assessment','Drawing of lifting operation','Crane as ordered / agreed','Cross hired (sub-contracted by one of our sub-contractors?)','DM-approved third party certification for crane & slings — 12 months crane, 6 months lifting gear (6-monthly for any crane lifting people)','Duties chart and range diagram available for reference (in cab of crane)','DM-approved third party training for crane operator and driver’s licence — checked at induction, copied & PPE','DM-approved third party training for rigger — checked at induction & copied','Personnel informed and instructed of lifting procedures, duties and plan including contingency arrangements','Weight of loads checked and established','Ground capable of withstanding outrigger pressure (GBP)','Correct falls of rope reeved for loads to be lifted']}]]},
+   {h:'Crane checklist — Crane Operator and Lift Supervisor', f:[['c2','Item','yn',{req:1,g:[['YES','N/A']],items:['Position of crane correct & checked for hazards (swing area min. 600 mm)','Outriggers correctly extended and blocked with wheels clear of ground','Correct falls of rope reeved for loads to be lifted','Crane is level','ASLI (automatic safe load indicator) checked for configuration, accuracy and operation','Radius checked at pickup and set down points (dummy run)','Radii and SWL checked against duties chart','Duty charts / load charts issued to crane driver where SWL must be de-rated','Lifting slings / chains and accessories sufficient SWL and sling leg angles identified','Multi leg slings on master ring or bow shackle','Load centre of gravity checked','Suitable sling points identified or slings wrapped / choked correctly, loose loads double wrapped','Tag line in place','Skids to land loads and allow safe sling removal available','Landing points capable of supporting load weight','Radial area of crane clear of personnel','Crane to be safely de-rigged and removed from site','The hook block is correctly terminated','A duty chart and range diagram are available for reference','No work within 6 m plus jib length of the crane near overhead power lines','Competent, authorised riggers rigging lift']}],['operator','Crane operator name','t',{req:1}]]},
+   {h:'Lift plan & control', f:[['crane','Type / model / make / SWL of crane','t'],['scope','Scope — use of a certified … for lifting','ta'],['coord','Crane co-ordinator','t'],['lsName','Lifting supervisor','t'],
+    ['riggers','Riggers','t'],['hazards','Hazards identified & persons at risk','ta',{def:'Overturning due to overloading — Crane Operator, Flagman'}]]}]},
+
+{ id:'F015', code:'LAF', no:'GCC/HSE/forms-015', title:'Lifting Assessment Form', cat:'Permits to work', ptw:1,
+  flow:{by:['ENG','LOG','SUP'], steps:[{r:'LS',t:'Reviewed by Appointed Person (Lifting Supervisor)'},{r:'HSE',t:'HSE review'},{r:'CM',t:'Approved by Construction / Logistic Manager'}], close:[{r:'LS',t:'Lift completed'},{r:'CM',t:'Permit closed'}]},
+  sec:[{h:'The activity', f:[['date','Date','d',{req:1}],['from','Time from','tm',{req:1}],['to','Time to','tm',{req:1}],['location','Crane location','t',{req:1}],['desc','Description of activity','ta',{req:1}],
+    ['weight','Load weight','t'],['height','Max. height of lift','t'],['radius','Max. radius of lift','t'],['size','Load size (L × B × H / Ø)','t'],
+    ['overhead','Obstruction overhead (HV cables, buildings, scaffolds, structures)','t'],['adjacent','Adjacent activities','t'],['ground','Ground condition','t'],['voids','Voids & traps','t'],['ug','Underground services','t'],
+    ['excl','Road closure / exclusion zone','yesno'],['outr','Outrigger positions as per load chart','yesno'],['rig','Competent riggers','yesno'],['nrig','Number of riggers','n'],
+    ['plan','Lifting plan — lift points, set down, slew, safe working radius, counterweight, boom length, outrigger condition (100% / FOW), lattice extension, boom angle, height','ta'],
+    ['swl1','SWL at position 1 per load chart (kg)','n'],['swl2','SWL at position 2 per load chart (kg)','n']]},
+   {h:'The crane', f:[['owner','Crane owned by','t'],['rep','Plant representative','t'],['model','Crane make & model','t'],['reg','Registration / plant no.','t'],['cert','Certificate expiry date','d',{req:1}],
+    ['op','Operator’s name','t',{req:1}],['tp','3rd party training certificate','yesno'],['tpExp','Training expiry date','d'],['cRem','Remarks','t']]},
+   {h:'Lifting accessories', f:[['acc','Accessories','grid',{rows:3,cols:[['item','Item','t'],['ident','Identification','t'],['swl','SWL','t'],['exp','3rd party cert. expiry','d']]}]]},
+   {h:'Safe system of work communication', f:[['crew','Briefed personnel','grid',{rows:3,cols:[['name','Name','t'],['desig','Designation','t']]}]]}]},
+
+{ id:'F016', code:'HEAT', no:'GCC/HSE/forms-016', title:'Permit to Work in Heat & Summer Break', cat:'Permits to work', ptw:1,
+  note:'Applies where technical reasons require work to continue during the summer mid-day break (12:30–15:00): asphalt spreading, concrete pouring, or work needed to ward off danger, repair damage, malfunctions or emergency losses (water, sewage, electric lines, traffic obstruction, gas or oil pipelines).',
+  flow:{by:['ENG','SUP'], steps:[{r:'HSE',t:'HSE review'},{r:'CM',t:'Construction Manager'},{r:'PM',t:'Project Manager approval'}], close:[{r:'HSE',t:'Closure verified'},{r:'CM',t:'Permit closed'}]},
+  sec:[{h:'Activity', f:[['desc','Brief description of activity','ta',{req:1}],['date','Date','d',{req:1}],['location','Location / area','t',{req:1}],['sup','Supervisor name','t',{req:1}],['eng','Site / project engineer name','t'],
+    ['i','','info',{list:['A minimum of two persons must work together. No person may work alone.','Only acclimatised people may be allowed to enter.','No woman of childbearing capacity may be allowed to enter.','Work/rest cycle: TWL less than 115 W/m² — work 20 minutes and rest 40 minutes per hour in a cool area.','Risk assessment to be communicated prior to the activity.']}],
+    ['resp','Responsible person present and monitoring at all times','t',{req:1}],['from','Start time','tm',{req:1}],['dur','Expected duration','t'],['to','Finish time','tm',{req:1}]]},
+   {h:'Heat controls', f:[['chk','Provided','yn',{req:1,g:[['Yes','No']],items:['Adequate cool water available (at least 1 litre per person per hour)','Fans / mist fans available in work area','Temporary shaded area provided','Lemon / ORS distributed']}],
+    ['fa','First aider name','t',{req:1}],['faTel','First aider contact no.','t'],['so','Contractor safety officer on duty','t'],['soTel','Safety officer contact no.','t'],['other','Other safety measures done','ta'],
+    ['ra','Risk assessment','chk',{req:1,o:['Risk assessment communicated to all employees prior to the activity']}]]},
+   {h:'Employees', f:[['crew','Employees','grid',{rows:4,cols:[['name','Employee name','t'],['emp','Employee no.','t']]}]]}]},
+
+{ id:'F017', code:'CPC', no:'GCC/HSE/forms-017', title:'Concrete Pump Checklist', cat:'Inspections & checklists',
+  flow:{by:['ENG','SUP','HSE'], steps:[{r:'ENG',t:'Verified by Area Project / Site Engineer'},{r:'HSE',t:'Verified by HSE Officer'}], close:null, findings:1},
+  sec:[{h:'Pump', f:[['location','Location','t',{req:1}],['date','Date','d',{req:1}],['time','Time','tm'],['reg','Concrete pump reg. no.','t',{req:1}],['op','Operator’s name','t',{req:1}],['incharge','Concrete in-charge (subcontractor)','t']]},
+   {h:'Items to be checked', f:[['chk','Availability','yn',{req:1,g:[['Yes','No','N/A']],rem:1,items:['Concrete pump 3rd party certificate & registration','Operator’s competency certificate & driver’s licence','Minimum of 1.5 m from the edge of excavation','Outrigger pads are free from damage','Outriggers are level','Safe access for concrete mixer to the area (in / out)','Area barricaded with guard','Hydraulic oil / diesel leakage','Extension pipeline — free from damage','Extension pipeline — locking pin in every connection','Extension pipeline — adequately supported & secured','Other accessories e.g. spider placing boom 3rd party certificate','Static pumps positioned properly?','Static pumps — concrete pipes fixed on structure as per design','Concrete pipes coupler pins provided?','Concrete pipes on floor — away from scaffolds / formworks','Exclusion zone done around the concrete pump area']}],
+    ['comments','General comments','ta']]}]},
+
+{ id:'F018', code:'TLI', no:'GCC/HSE/forms-018', title:'Temporary Light Inspection Checklist', cat:'Inspections & checklists',
+  flow:{by:['ELE','ENG','HSE'], steps:[{r:'HSE',t:'Verified by HSE Officer / Engineer'}], close:null, findings:1},
+  sec:[{h:'Inspection', f:[['location','Location','t',{req:1}],['date','Date','d',{req:1}],['time','Time','tm'],['elec','Electrician (inspected by)','t',{req:1}],
+    ['mx','Tower lights (TL)','mx',{cols:['TL1','TL2','TL3','TL4','TL5','TL6','TL7','TL8','TL9','TL10'],items:['Light installed by competent electrician?','Lights installed are fixed on stand in rigid condition?','Electrical light is mounted on non-combustible materials?','Is the frame overheating, or not working in normal condition? (✓ = OK)','Electrical cable connections through industrial sockets?','Electrical cables and plugs in good condition without damage?','Electrical cables routed properly to avoid tripping and damage?','Light fittings installed away from combustibles and flammables?','Fire extinguisher available in the proximity of the light?','Emergency lights are available?']}],
+    ['comments','General comments','ta']]}]},
+
+{ id:'F019', code:'ILM', no:'GCC/forms-019', title:'Illumination Monitoring Record', cat:'Inspections & checklists',
+  flow:{by:['HSE','ENG','ELE'], steps:[{r:'HSE',t:'Reviewed by'}], close:null},
+  sec:[{h:'Record', f:[['equip','Equipment (lux meter)','t',{req:1}],['cal','Calibration status','sel',{o:['Calibrated','Due','Expired']}],['calDate','Calibration date','d'],['date','Date','d',{req:1}],['location','Location','t',{req:1}],
+    ['m','Measurements','grid',{rows:3,cols:[['time','Time','tm'],['area','Area / gridline','t'],['fc','Foot-candle','n'],['lux','Lux measured','calc',{fx:'fc*10.764',dp:0}],['disc','Discrepancies observed','t'],['act','Action required','t'],['rem','Remarks','t']]}],
+    ['i','','info',{txt:'One foot-candle = 10.764 lux. Lux is calculated automatically from the foot-candle reading.'}]]}]},
+
+{ id:'F020', code:'EWP', no:'GCC/HSE/forms-020', title:'Excavation Work Permit', cat:'Permits to work', ptw:1,
+  flow:{by:['ENG'], steps:[{r:'HSE',t:'Permit Coordinator — permit & supporting docs comply with procedure'},{r:'CM',t:'Approving Authority — inspected, safe to perform'}],
+        close:[{r:'CM',t:'Approving Authority — area inspected, left safe & clean'},{r:'HSE',t:'PTW Coordinator — closed out & logged in PTW register'}]},
+  sec:[{h:'Permit details', f:HDR},
+   {h:'Excavation', f:[['equipdesc','Equipment description & nos.','ta'],['desc','Excavation description','ta',{req:1}],['L','Length (m)','n'],['W','Width (m)','n'],['D','Depth (m)','n'],
+    ['method','Excavation commencement','sel',{req:1,o:['Mechanical excavation','Hand tools only']}],
+    ['prep','Site preparation','chk',{o:['Pilot trenches to be hand dug','Drawing to be provided','All services located / marked','Machine use allowed after pilot trenching','Shoring / benching to be applied','Other']}],
+    ['haz','Particular hazards & control measures','ta'],['ppe','Specific PPE','chk',{o:PPE}],
+    ['docs','Supporting documents','chk',{req:1,o:['Confined space entry cert.','Excavation checklist (forms-010)','List of personnel','Task risk assessment','Method statement','Drawings','Tool box talk record']}],['chkno','Excavation checklist no. (forms-010)','t']]}]}
+];
+</script>
+<script></script>
+<script>{
+/* ================= utilities ================= */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n, l = 2) => String(n).padStart(l, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const nowT = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtDT = ms => { if (!ms) return ''; const d = new Date(ms); return d.toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}); };
+const fmtD = s => { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}); };
+const nf = (v, dp = 0) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('en-US', {maximumFractionDigits: dp, minimumFractionDigits: 0});
+const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const FORM = Object.fromEntries(FORMS.map(f => [f.id, f]));
+let toastT;
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = bad ? 'on bad' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 3600); }
+
+/* ================= state ================= */
+const S = { live: false, db: null, user: null, me: null, myName: 'You', admin: false, acting: 'HSE',
+  records: [], members: {}, cfg: { projects: [], flows: {} }, weekly: [], names: {}, draft: null, editing: null,
+  proj: '', wk: null, metric: 2, mcol: 'w', upl: null, loaded: { rec: false } };
+const DEF_PROJECTS = [];
+
+/* ================= store adapter (Supabase) ================= */
+const loaders = {};
+const Store = {
+  sub(coll, cb) {
+    const load = async () => { let all = [], from = 0;
+      for (;;) { const { data, error } = await S.sb.from(coll).select('id,data').range(from, from + 999);
+        if (error) { toast('Could not load ' + coll + ': ' + error.message, 1); return; }
+        all = all.concat(data); if (data.length < 1000) break; from += 1000; }
+      cb(all.map(r => ({ ...r.data, id: r.id }))); };
+    let t; const again = () => { clearTimeout(t); t = setTimeout(load, 250); };
+    loaders[coll] = again;
+    S.sb.channel('live-' + coll).on('postgres_changes', { event: '*', schema: 'public', table: coll }, again).subscribe();
+    setInterval(load, 60000); return load();
+  },
+  async put(coll, id, obj) { const data = JSON.parse(JSON.stringify(obj)); delete data.id;
+    const now = new Date().toISOString();
+    let { data: hit, error } = await S.sb.from(coll).update({ data, updated_at: now }).eq('id', id).select('id');
+    if (!error && !(hit || []).length) ({ error } = await S.sb.from(coll).insert({ id, data, updated_at: now }));
+    if (error) { toast('Not saved: ' + error.message, 1); throw error; } loaders[coll]?.(); },
+  async del(coll, id) { const { error } = await S.sb.from(coll).delete().eq('id', id); if (error) { toast('Not deleted: ' + error.message, 1); throw error; } loaders[coll]?.(); }
+};
+
+/* ================= identity, roles, names ================= */
+const member = () => S.members[S.me] || { roles: [], projects: [] };
+const actingRoles = () => S.admin ? [S.acting] : (member().roles || []);
+const hasRole = r => actingRoles().includes(r);
+const myProjects = () => { const p = member().projects || []; return p.length ? p : S.cfg.projects.map(x => x.code); };
+const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c || '—';
+async function names() {}
+const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' : '—'));
+
+/* ================= workflow engine ================= */
+function flowOf(f) {
+  const o = S.cfg.flows?.[f.id]; if (!o) return f.flow;
+  const lab = (arr, r) => (arr || []).find(s => s.r === r)?.t || (ROLES[r] + ' approval');
+  return { ...f.flow, steps: (o.steps || []).map(r => ({ r, t: lab(f.flow.steps, r) })), close: f.flow.close ? (o.close || []).map(r => ({ r, t: lab(f.flow.close, r) })) : null };
+}
+const ST = { draft: ['Draft', 'st-draft'], review: ['In review', 'st-rev'], returned: ['Returned', 'st-ret'], active: ['Active — work may start', 'st-act'],
+  suspended: ['Suspended — stop work', 'st-ret'], closing: ['Close-out in review', 'st-rev'], closed: ['Closed', 'st-done'], approved: ['Approved', 'st-act'],
+  recorded: ['Recorded', 'st-done'], findings: ['Open findings', 'st-ret'], cancelled: ['Cancelled', 'st-done'] };
+function stLabel(r) { const f = FORM[r.form], fl = flowOf(f);
+  if (r.status === 'review') return ['Awaiting ' + (ROLES[fl.steps[r.step]?.r] || '…'), 'st-rev'];
+  if (r.status === 'closing') return ['Close-out: awaiting ' + (ROLES[fl.close[r.cstep]?.r] || '…'), 'st-rev'];
+  if (r.status === 'active' && expired(r)) return ['Expired — close out', 'st-ret'];
+  if (r.status === 'active' && !f.ptw) return ST.approved; return ST[r.status] || [r.status, 'st-draft']; }
+function holder(r) { const fl = flowOf(FORM[r.form]);
+  if (r.status === 'review') return fl.steps[r.step]?.r; if (r.status === 'closing') return fl.close[r.cstep]?.r;
+  if (['returned', 'draft', 'active', 'suspended'].includes(r.status)) return 'owner'; if (r.status === 'findings') return 'HSE'; return null; }
+function validTo(d) { if (!d.date || !d.to) return null; const [y, m, dd] = (d.dateTo || d.date).split('-').map(Number); const [h, mi] = d.to.split(':').map(Number);
+  let t = new Date(y, m - 1, dd, h, mi).getTime(); if (!d.dateTo && d.from && d.to < d.from) t += 864e5; return t; }
+const expired = r => FORM[r.form].ptw && r.status === 'active' && r.validTo && Date.now() > r.validTo + (r.form === 'F008' ? 36e5 : 0);
+function findings(f, d) { let n = 0;
+  for (const s of f.sec) for (const [k, , t, o] of s.f) {
+    if (t === 'yn') (o.items || []).forEach((it, i) => { if (it[0] === '#') return; const a = d[k]?.[i] || {}; if ((a.g || []).some(v => ['NO', 'No', 'BAD'].includes(v)) || a.flag) n++; });
+    if (t === 'mx') (d[k] || []).forEach(row => Object.values(row || {}).forEach(v => { if (v === '✗') n++; }));
+  } return n; }
+function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f), mine = r.by === S.me || S.admin, a = {};
+  if (['draft', 'returned'].includes(r.status) && mine) a.edit = a.submit = a.cancel = 1;
+  if (r.status === 'review' && hasRole(fl.steps[r.step]?.r)) a.approve = a.ret = 1;
+  if (r.status === 'closing' && hasRole(fl.close[r.cstep]?.r)) a.capprove = a.cret = 1;
+  if (r.status === 'active' && fl.close && (mine || hasRole('ENG'))) a.closeReq = 1;
+  if (r.status === 'active' && fl.close && (hasRole('HSE') || hasRole('CM'))) a.suspend = 1;
+  if (r.status === 'suspended' && (hasRole('HSE') || hasRole('CM'))) a.reinstate = 1;
+  if (r.status === 'findings' && (hasRole('HSE') || mine)) a.fclose = 1;
+  if (['active', 'approved'].includes(r.status) && (mine || hasRole('HSE'))) a.live = 1;
+  return a; }
+async function act(r, type, note, extra = {}) {
+  const f = FORM[r.form], fl = flowOf(f), x = JSON.parse(JSON.stringify(r)), role = type === 'submit' ? (S.admin ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
+  const log = (a, st) => x.log.push({ u: S.me, role: S.admin ? S.acting : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now() });
+  if (type === 'submit') {
+    if (!x.no) { const seq = S.records.filter(q => q.form === x.form && q.proj === x.proj && q.no).length + 1; x.no = `${(x.proj || 'GCC').replace(/\s/g, '')}-${f.code}-${pad(seq, 4)}`; }
+    x.validTo = validTo(x.data); x.log.push({ u: S.me, role, a: 'Submitted', n: note || '', at: Date.now() });
+    if (fl.steps.length) { x.status = 'review'; x.step = 0; } else x.status = (fl.findings && findings(f, x.data)) ? 'findings' : 'recorded';
+  } else if (type === 'approve') { log('Approved', fl.steps[x.step]); x.step++; if (x.step >= fl.steps.length) x.status = fl.close ? 'active' : ((fl.findings && findings(f, x.data)) ? 'findings' : 'approved'); }
+  else if (type === 'ret') { log('Returned for correction', fl.steps[x.step]); x.status = 'returned'; x.step = 0; }
+  else if (type === 'closeReq') { x.close = { result: extra.result, reason: extra.reason || '' }; x.log.push({ u: S.me, role: S.acting, a: 'Close-out requested — ' + (extra.result === 'complete' ? 'work complete' : 'work incomplete'), n: note || extra.reason || '', at: Date.now() });
+    x.cstep = 0; x.status = fl.close.length ? 'closing' : 'closed'; }
+  else if (type === 'capprove') { log('Close-out signed', fl.close[x.cstep]); x.cstep++; if (x.cstep >= fl.close.length) x.status = 'closed'; }
+  else if (type === 'cret') { log('Close-out returned', fl.close[x.cstep]); x.status = 'active'; }
+  else if (type === 'suspend') { log('Permit suspended — stop work'); x.status = 'suspended'; }
+  else if (type === 'reinstate') { log('Permit reinstated'); x.status = 'active'; }
+  else if (type === 'fclose') { log('Findings closed'); x.status = 'recorded'; }
+  else if (type === 'cancel') { log('Cancelled'); x.status = 'cancelled'; }
+  x.upd = Date.now(); delete x.id;
+  try { await Store.put('records', r.id, x); toast(type === 'submit' ? 'Submitted — ' + x.no : 'Saved'); } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); }
+}
+
+/* ================= form renderer ================= */
+const band = v => !v ? '' : v >= 15 ? ['Extreme', 'rk-x'] : v >= 8 ? ['High', 'rk-h'] : v >= 4 ? ['Medium', 'rk-m'] : ['Low', 'rk-l'];
+function calc(fx, row) { try { const v = Function(...Object.keys(row), 'return ' + fx)(...Object.values(row).map(x => Number(x) || 0)); return isFinite(v) && v ? v : ''; } catch { return ''; } }
+function cellIn(k, c, i, v, ro, live) {
+  const [ck, , ct, co = {}] = c, dis = ro && !live ? 'disabled' : '';
+  if (ct === 'calc') { const b = co.fx.includes('*') && !co.dp ? band(v) : ''; return `<output data-calc="${esc(co.fx)}" data-dp="${co.dp || 0}" class="${b ? b[1] : ''}">${v === '' || v == null ? '' : nf(v, co.dp ?? 0)}${b ? ' · ' + b[0] : ''}</output>`; }
+  if (ct === 'sel') return `<select data-k="${k}" data-r="${i}" data-c="${ck}" ${dis}><option></option>${co.o.map(o => `<option ${o == v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const ty = { d: 'date', tm: 'time', n: 'number' }[ct] || 'text';
+  return ct === 'ta' ? `<textarea rows="2" data-k="${k}" data-r="${i}" data-c="${ck}" ${dis}>${esc(v)}</textarea>` : `<input type="${ty}" ${ty === 'number' ? 'step="any"' : ''} data-k="${k}" data-r="${i}" data-c="${ck}" value="${esc(v)}" ${dis}>`;
+}
+function fieldHTML(fd, d, ro, live) {
+  const [k, label, t, o = {}] = fd, v = d[k], req = o.req && !ro ? '<b class="req">*</b>' : '', dis = ro ? 'disabled' : '';
+  if (t === 'info') return `<div class="info">${o.txt ? esc(o.txt) : '<ol>' + o.list.map(x => `<li>${esc(x)}</li>`).join('') + '</ol>'}</div>`;
+  if (t === 'grid') { const rows = (v && v.length ? v : (o.fixed ? o.fixed.map(n => ({ cat: n })) : Array.from({ length: o.rows || 1 }, () => ({})))), canLive = o.live && live;
+    return `<div class="fld wide"><label>${esc(label)}${req}${o.live ? ' <span class="tag">updatable while active</span>' : ''}</label><div class="scroll"><table class="grid"><thead><tr><th>#</th>${o.cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => {
+      const rr = { ...r }; o.cols.forEach(c => { if (c[2] === 'calc') rr[c[0]] = calc(c[3].fx, Object.fromEntries(o.cols.filter(q => q[2] !== 'calc').map(q => [q[0], r[q[0]]]))); });
+      return `<tr data-row="${i}"><td class="sn">${i + 1}</td>${o.cols.map(c => `<td>${(ro && !canLive) ? (c[2] === 'calc' ? cellIn(k, c, i, rr[c[0]], 1) : `<span class="ro">${esc(rr[c[0]] ?? '')}</span>`) : cellIn(k, c, i, rr[c[0]], 0)}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>${(!ro || canLive) && !o.fixed ? `<button type="button" class="ghost sm" data-addrow="${k}">+ Add row</button>` : ''}</div>`; }
+  if (t === 'yn') { const items = o.items; let n = 0;
+    return `<div class="fld wide"><label>${esc(label)}${req}</label><div class="scroll"><table class="grid yn"><thead><tr><th>#</th><th>Check point</th>${o.g.map(g => `<th>${g.join(' / ')}</th>`).join('')}${o.flag ? `<th>${esc(o.flag)}</th>` : ''}${o.rem ? '<th>Remarks</th>' : ''}</tr></thead><tbody>${items.map((it, i) => {
+      if (it[0] === '#') return `<tr class="subh"><td colspan="9">${esc(it.slice(1))}</td></tr>`; n++; const a = v?.[i] || {};
+      return `<tr><td class="sn">${n}</td><td>${esc(it)}</td>${o.g.map((g, gi) => `<td class="opts">${g.map(op => ro ? (a.g?.[gi] === op ? `<span class="chip ${['NO', 'No', 'BAD'].includes(op) ? 'neg' : ''}">${op}</span>` : '') : `<label class="rb"><input type="radio" name="${k}_${i}_${gi}" data-k="${k}" data-i="${i}" data-g="${gi}" value="${op}" ${a.g?.[gi] === op ? 'checked' : ''}><span>${op}</span></label>`).join('')}</td>`).join('')}${o.flag ? `<td class="opts">${ro ? (a.flag ? '<span class="chip neg">Attention</span>' : '') : `<label class="rb"><input type="checkbox" data-k="${k}" data-i="${i}" data-flag="1" ${a.flag ? 'checked' : ''}><span>!</span></label>`}</td>` : ''}${o.rem ? `<td>${ro ? esc(a.rem || '') : `<input data-k="${k}" data-i="${i}" data-rem="1" value="${esc(a.rem || '')}">`}</td>` : ''}</tr>`; }).join('')}</tbody></table></div></div>`; }
+  if (t === 'mx') { return `<div class="fld wide"><label>${esc(label)} <span class="tag">tap to cycle ✓ / ✗ / –</span></label><div class="scroll"><table class="grid mx"><thead><tr><th>#</th><th>Items to be checked</th>${o.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${o.items.map((it, i) => `<tr><td class="sn">${i + 1}</td><td>${esc(it)}</td>${o.cols.map(c => { const x = v?.[i]?.[c] || ''; return `<td><button type="button" class="mxb ${x === '✗' ? 'neg' : x === '✓' ? 'pos' : ''}" data-k="${k}" data-i="${i}" data-c="${c}" ${dis}>${x || '·'}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`; }
+  if (t === 'chk' && ro) return `<div class="fld wide"><label>${esc(label)}</label><div class="chks">${(v || []).map(op => `<span class="chip">${esc(op)}</span>`).join(' ') || '<span class="sub">—</span>'}</div></div>`;
+  if (t === 'chk') return `<div class="fld wide"><label>${esc(label)}${req}</label><div class="chks">${o.o.map(op => `<label class="ck"><input type="checkbox" data-k="${k}" data-o="${esc(op)}" ${(v || []).includes(op) ? 'checked' : ''} ${dis}><span>${esc(op)}</span></label>`).join('')}</div></div>`;
+  if (t === 'yesno' && ro) return `<div class="fld"><label>${esc(label)}</label><span class="chip ${v === 'No' ? 'neg' : ''}">${esc(v || '—')}</span></div>`;
+  if (t === 'yesno') return `<div class="fld"><label>${esc(label)}${req}</label><div class="chks">${['Yes', 'No'].map(op => `<label class="ck"><input type="radio" name="yn_${k}" data-k="${k}" value="${op}" ${v === op ? 'checked' : ''} ${dis}><span>${op}</span></label>`).join('')}</div></div>`;
+  if (t === 'calc') { const val = calc(o.fx, d); return `<div class="fld"><label>${esc(label)}</label><output class="big" data-calcf="${esc(o.fx)}">${val === '' ? '–' : nf(val)}</output></div>`; }
+  if (t === 'sel') return `<div class="fld"><label for="f_${k}">${esc(label)}${req}</label><select id="f_${k}" data-k="${k}" ${dis}><option></option>${o.o.map(op => `<option ${op === v ? 'selected' : ''}>${esc(op)}</option>`).join('')}</select></div>`;
+  const ty = { d: 'date', tm: 'time', n: 'number' }[t] || 'text';
+  if (t === 'ta') return `<div class="fld wide"><label for="f_${k}">${esc(label)}${req}</label><textarea id="f_${k}" rows="3" data-k="${k}" ${dis}>${esc(v)}</textarea></div>`;
+  return `<div class="fld"><label for="f_${k}">${esc(label)}${req}</label><input id="f_${k}" type="${ty}" ${ty === 'number' ? 'step="any"' : ''} data-k="${k}" value="${esc(v ?? '')}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${dis}></div>`;
+}
+const formHTML = (f, d, ro, live) => f.sec.map(s => `<fieldset><legend>${esc(s.h)}</legend><div class="flds">${s.f.map(fd => fieldHTML(fd, d, ro, live)).join('')}</div></fieldset>`).join('');
+function collect(root, f, base = {}) {
+  const d = JSON.parse(JSON.stringify(base));
+  for (const s of f.sec) for (const [k, , t, o = {}] of s.f) {
+    if (t === 'info' || t === 'calc') continue;
+    if (t === 'grid') { const rows = {}; $$(`[data-k="${k}"][data-r]`, root).forEach(e => { (rows[e.dataset.r] ||= {})[e.dataset.c] = e.value; }); if (Object.keys(rows).length) d[k] = Object.keys(rows).sort((a, b) => a - b).map(i => ({ ...(o.fixed ? { cat: o.fixed[i] } : {}), ...rows[i] })); }
+    else if (t === 'yn') { if (!$(`[data-k="${k}"]`, root)) continue; const a = []; o.items.forEach((_, i) => { const x = { g: o.g.map((__, gi) => $(`[data-k="${k}"][data-i="${i}"][data-g="${gi}"]:checked`, root)?.value || '') };
+      const fl = $(`[data-k="${k}"][data-i="${i}"][data-flag]`, root), rm = $(`[data-k="${k}"][data-i="${i}"][data-rem]`, root); if (fl) x.flag = fl.checked; if (rm) x.rem = rm.value; a[i] = x; }); d[k] = a; }
+    else if (t === 'mx') { if (!$(`[data-k="${k}"]`, root)) continue; const a = o.items.map(() => ({})); $$(`.mxb[data-k="${k}"]`, root).forEach(b => { if (b.textContent !== '·') a[b.dataset.i][b.dataset.c] = b.textContent; }); d[k] = a; }
+    else if (t === 'chk') { if (!$(`[data-k="${k}"]`, root)) continue; d[k] = $$(`[data-k="${k}"][data-o]:checked`, root).map(e => e.dataset.o); }
+    else if (t === 'yesno') { const e = $(`[data-k="${k}"]:checked`, root); if ($(`[data-k="${k}"]`, root)) d[k] = e ? e.value : ''; }
+    else { const e = $(`[data-k="${k}"]:not([data-r])`, root); if (e) d[k] = e.value; }
+  } return d; }
+function missing(f, d) { const m = [];
+  for (const s of f.sec) for (const [k, label, t, o = {}] of s.f) { if (!o.req) continue; const v = d[k];
+    if (t === 'yn') { const bad = o.items.some((it, i) => it[0] !== '#' && (v?.[i]?.g || []).some(x => !x)); if (bad || !v) m.push(label + ' (answer every item)'); }
+    else if (Array.isArray(v) ? !v.length : !String(v ?? '').trim()) m.push(label); } return m; }
+function refreshCalcs(root) {
+  $$('tr[data-row]', root).forEach(tr => { const row = {}; $$('[data-c]', tr).forEach(e => row[e.dataset.c] = e.value);
+    $$('output[data-calc]', tr).forEach(o => { const v = calc(o.dataset.calc, row), dp = +o.dataset.dp, b = o.dataset.calc.includes('*') && !dp ? band(v) : ''; o.className = b ? b[1] : ''; o.textContent = v === '' ? '' : nf(v, dp) + (b ? ' · ' + b[0] : ''); }); });
+  $$('output[data-calcf]', root).forEach(o => { const row = {}; $$('[data-k]:not([data-r])', root).forEach(e => row[e.dataset.k] = e.value); const v = calc(o.dataset.calcf, row); o.textContent = v === '' ? '–' : nf(v); });
+}
+
+/* ================= weekly report (GCC/IMS/HSE/009) ================= */
+const WSEC = [['A', 'Manpower', 1, 6], ['B', 'Leading indicators', 7, 22], ['C', 'Lagging indicators', 23, 28], ['E', 'Consultant & authority reports', 29, 32], ['F', 'Environment & waste', 33, 39], ['G', 'Cost of incidents / penalties (AED)', 40, 48], ['H', 'Training topics', 49, 53]];
+const WITEMS = {1:'Average no. of manpower on site',2:'Man-hours worked',3:'Total safe man-hours worked',4:'Man-hours worked since last LTI',5:'LTI frequency rate',6:'LTI severity rate',7:'No. of inducted workers / staff',8:'TBT meetings conducted (crew talks)',9:'No. of TBT attendees',10:'HSE meetings with PMC, consultant & contractor',11:'Sub-contractor HSE meeting by main contractor',12:'HSE training (internal)',13:'HSE training (internal) attendees',14:'HSE training session (3rd party)',15:'HSE inspections (equipment, fire extinguisher, etc.)',16:'HSE audit / inspection by consultant',17:'HSE audit by contractor',18:'Joint HSE inspection',19:'HSE site inspection report observations',20:'HSE violation / notice issued',21:'HSE recognition / award / best practices',22:'Near-miss incidents reported',23:'First aid case incident',24:'Medical treatment case (occupational)',25:'Medical treatment case (non-occupational)',26:'Lost time injuries (> 3 days absent)',27:'Property damage / theft incidents',28:'Environment incident',29:'NCR received',30:'SOR received',31:'Municipality improvement notice / inspection report',32:'Municipality prohibition notice',33:'Water consumption (gal)',34:'Diesel consumption (gal)',35:'Electricity consumption (kWh)',36:'Solid waste generation (m³)',37:'Liquid waste generation (gal)',38:'Solid hazardous waste',39:'Liquid hazardous waste',40:'Cost — first aid cases',41:'Cost — medical treatment cases',42:'Cost — lost time incidents',43:'Cost — property damage / theft',44:'Cost — environmental incidents',45:'Penalties issued — internal staff / workers',46:'Penalties issued to subcontractors',47:'Penalties received from consultant & client',48:'Penalties received from authorities',49:'Tool box talk topic',50:'Internal training topics',51:'Onsite training topics',52:'3rd party training',53:'Others (emergency drills, HSE alerts etc.)'};
+const TXT = new Set([49, 50, 51, 52, 53]);
+const MET = [2, 1, 3, 23, 24, 26, 22, 20, 29, 30, 8, 9, 13, 15, 19, 33, 34, 36, 37];
+function numv(v) { if (v == null || v === '') return null; if (typeof v === 'number') return v; const s = String(v).replace(/,/g, '').replace(/aed/i, '').trim(); if (/^[-_–]+$|^n\/?a$/i.test(s)) return null; const n = Number(s); return isFinite(n) ? n : NaN; }
+function mondayOf(dt) { const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function findDate(s) { if (!s) return null; s = String(s);
+  let m = s.match(/(\d{1,2})\s*(?:st|nd|rd|th)?[\s\-]*([A-Za-z]{3})[A-Za-z]*[\s\-,]*(\d{4})?/); if (m && MON[m[2].toLowerCase()] != null) { const y = m[3] || (s.match(/20\d\d/) || [new Date().getFullYear()])[0]; return new Date(+y, MON[m[2].toLowerCase()], +m[1]); }
+  m = s.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1]); return null; }
+function detectProj(meta, fname) {
+  const s = [meta['Project Number'], meta['Project Name'], fname].join(' ');
+  if (/218\/223|interior|jw space/i.test(s)) return 'INT'; if (/avena|gesco/i.test(s)) return 'AVENA';
+  const m = s.match(/G\s*S?\s*[#@\-.]?\s*(3\d\d)/i) || String(meta['Project Number'] || '').match(/\b(3\d\d)\b/); return m ? 'GS' + m[1] : null; }
+function parseSheet(rows, fname) {
+  const meta = {}, items = {}, issues = [];
+  for (const row of rows) { const txt = row.slice(0, 3).filter(x => x != null).join(' ').trim();
+    for (const k of ['Project Name', 'Project Number', 'Division', 'Week']) if (!meta[k] && txt.startsWith(k)) { const rest = row.slice(1, 6).filter(x => x != null && String(x).trim()); meta[k] = String(rest[0] ?? txt.slice(k.length)).replace(/^[\s:]+/, '').trim() || txt.slice(k.length).replace(/^[\s:]+/, ''); }
+    const sn = parseInt(String(row[0] ?? '').trim(), 10); if (!(sn >= 1 && sn <= 53) || !row[1] || String(row[0]).trim() !== String(sn)) continue;
+    if (TXT.has(sn)) { items[sn] = { t: [row[2], row[3], row[4]].filter(x => x != null && String(x).trim() && !/^n\/?a$/i.test(String(x).trim())).join(' · ') }; continue; }
+    const it = {}; [['w', 2], ['y', 3], ['c', 4]].forEach(([c, i]) => { let v = numv(row[i]); const lbl = c === 'w' ? 'this week' : c === 'y' ? 'this year' : 'cumulative';
+      if (Number.isNaN(v)) { const mm = String(row[i]).replace(/,/g, '').match(/^\s*(-?\d*\.?\d+)/); if (mm) { v = Number(mm[1]); issues.push(`Item ${sn} (${lbl}) had text “${String(row[i]).slice(0, 30)}” — read as ${nf(v)}`); } else { issues.push(`Item ${sn} (${lbl}) is not a number: “${String(row[i]).slice(0, 30)}” — left blank`); v = null; } } it[c] = v; }); items[sn] = it; }
+  const proj = detectProj(meta, fname), n = Object.keys(items).length;
+  if (n < 45) issues.push(`Only ${n} of 53 items recognised — is this the GCC/IMS/HSE/009 format?`);
+  if (!proj) issues.push('Project number not recognised — pick it manually');
+  Object.entries(items).forEach(([sn, it]) => { if ([1, 4, 5, 6].includes(+sn) || it.t != null) return; if (it.c != null && it.y != null && it.c < it.y) issues.push(`Item ${sn} (${WITEMS[sn]}): cumulative ${nf(it.c)} is less than this-year ${nf(it.y)}`); });
+  if (items[1] && items[2] && items[1].w && items[2].w && Math.abs(items[2].w / items[1].w - 60) > 15) issues.push(`Man-hours ÷ manpower = ${nf(items[2].w / items[1].w, 1)} h/week (expected ≈ 60) — check item 1 or 2`);
+  const d = findDate(meta.Week) || findDate(fname);
+  return { proj, meta, items, issues, week: d ? mondayOf(d) : null, src: fname };
+}
+async function readFiles(files) {
+  const out = [];
+  for (const file of files) { try { const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' }); const ws = wb.Sheets[wb.SheetNames[0]];
+      out.push(parseSheet(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null }), file.name)); } catch (e) { out.push({ src: file.name, err: 'Could not read: ' + e.message, items: {}, issues: [] }); } }
+  const seen = {}; out.forEach(p => { if (!p.proj) return; if (seen[p.proj]) { p.dup = seen[p.proj]; p.issues.push('Duplicate of ' + seen[p.proj] + ' — will be skipped'); } else seen[p.proj] = p.src; });
+  return out; }
+const weekDocs = wk => S.weekly.filter(w => w.week === wk);
+const weeks = () => [...new Set(S.weekly.map(w => w.week))].sort().reverse();
+function tot(docs, sn, col = 'w') { let s = 0, any = 0; docs.forEach(d => { let v = d.items?.[sn]?.[col]; if (col === 'c' && (v == null) && d.items?.[sn]?.y != null) v = d.items[sn].y; if (typeof v === 'number') { s += v; any = 1; } }); return any ? s : null; }
+const wkLabel = wk => { if (!wk) return ''; const [y, m, d] = wk.split('-').map(Number), a = new Date(y, m - 1, d), b = new Date(y, m - 1, d + 6); return `${a.getDate()} ${a.toLocaleString('en-GB', { month: 'short' })} – ${b.getDate()} ${b.toLocaleString('en-GB', { month: 'short', year: 'numeric' })}`; };
+
+/* ================= views ================= */
+const VIEWS = ['inbox', 'forms', 'register', 'dashboard', 'weekly', 'admin'];
+function route() { const h = location.hash.slice(1) || 'inbox'; return h; }
+function render() { const h = route(), v = $('#v'); if (!v) return; document.body.classList.toggle('out', !S.session); if (!S.session) return viewLogin(v);
+  $$('#nav a').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('rec-') && a.getAttribute('href') === '#register') || (h.startsWith('new-') && a.getAttribute('href') === '#forms')));
+  renderTop();
+  if (S.editing && document.activeElement && v.contains(document.activeElement) && h === S.editing) return; // don't clobber an open editor on remote updates
+  if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
+  if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
+  ({ inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
+}
+function renderTop() {
+  const roles = S.admin ? Object.keys(ROLES) : (member().roles || []);
+  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${roles.length ? `<label class="act">Acting as <select id="acting">${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<span class="norole">No role yet — the HSE admin assigns it in Settings</span>'}`;
+  const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
+  $('#mode').hidden = true;
+  $('#who').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="signout" style="color:#fff;border-color:#444c53">Sign out</button>');
+  $('#signout').onclick = async () => { await S.sb.auth.signOut(); location.hash = ''; location.reload(); };
+}
+const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (S.admin || !member().projects?.length || myProjects().includes(r.proj)));
+function card(r) { const f = FORM[r.form], [l, c] = stLabel(r), d = r.data || {};
+  return `<a class="card" href="#rec-${esc(r.id)}"><div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projName(r.proj))} · ${esc(nm(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
+function viewInbox(v) {
+  const rs = visible(), fl = r => flowOf(FORM[r.form]);
+  const wait = rs.filter(r => (r.status === 'review' && hasRole(fl(r).steps[r.step]?.r)) || (r.status === 'closing' && hasRole(fl(r).close[r.cstep]?.r)) || (r.status === 'findings' && hasRole('HSE')));
+  const ret = rs.filter(r => r.by === S.me && ['returned', 'draft'].includes(r.status));
+  const act = rs.filter(r => r.by === S.me && ['active', 'suspended'].includes(r.status) && FORM[r.form].ptw);
+  const exp = rs.filter(r => expired(r) && (hasRole('HSE') || hasRole('CM') || r.by === S.me));
+  const live = rs.filter(r => r.status === 'active' && FORM[r.form].ptw);
+  const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
+  v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">Everything waiting on you as <b>${esc(ROLES[S.acting] || '—')}</b>${S.proj ? ' on ' + esc(projName(S.proj)) : ''}. Permits flow Engineer → HSE → CM, come back active for the engineer to start, then return through close-out.</p></div>
+   <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
+   <div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
+   <div class="band"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>`;
+}
+function viewForms(v) {
+  const cats = [...new Set(FORMS.map(f => f.cat))];
+  v.innerHTML = `<div class="band head"><div><h1>Raise a form</h1><p class="lede">The 18 GCC HSE forms, field-for-field. Each shows who signs it in this system.</p></div></div>
+   <div class="band">${cats.map(c => `<h2 class="cat">${esc(c)}</h2><div class="cards">${FORMS.filter(f => f.cat === c).map(f => { const fl = flowOf(f), can = S.admin || f.flow.by.some(hasRole);
+     return `<div class="card fcard ${can ? '' : 'dim'}"><span class="fno">${esc(f.no)}</span><b>${esc(f.title)}</b><span class="chain">${[f.flow.by.map(r => r).join('/')].concat(fl.steps.map(s => s.r)).join(' → ')}${fl.close ? ' → <i>active</i> → close: ' + fl.close.map(s => s.r).join(' → ') : ''}</span>${can ? `<a class="btn sm" href="#new-${f.id}">Start</a>` : `<span class="meta">Raised by ${f.flow.by.map(r => ROLES[r]).join(', ')}</span>`}</div>`; }).join('')}</div>`).join('')}
+   <p class="legend">Role codes: ${Object.entries(ROLES).map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}</p></div>`;
+}
+function viewEdit(v, h) {
+  let r, f;
+  if (h.startsWith('new-')) { f = FORM[h.slice(4)]; if (!f) return viewForms(v);
+    if (S.editing !== h || !S.draft) { S.draft = { id: uid(), form: f.id, proj: S.proj || myProjects()[0] || '', status: 'draft', step: 0, data: {}, log: [], by: S.me, at: Date.now(), upd: Date.now() };
+      f.sec.forEach(s => s.f.forEach(([k, , t, o = {}]) => { if (o.def) S.draft.data[k] = o.def; if (t === 'd' && ['date', 'vdate', 'ddate'].includes(k)) S.draft.data[k] = today(); })); } }
+  else { r = S.records.find(x => x.id === h.slice(5)); if (!r) return v.innerHTML = '<div class="band"><p class="empty">Loading…</p></div>'; f = FORM[r.form]; if (S.editing !== h || !S.draft) S.draft = JSON.parse(JSON.stringify(r)); }
+  S.editing = h; const d = S.draft, fl = flowOf(f);
+  v.innerHTML = `<div class="band head"><div><span class="fno">${esc(f.no)}${d.no ? ' · ' + esc(d.no) : ''}</span><h1>${esc(f.title)}</h1>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}<p class="lede">Signs off: ${fl.steps.map(s => esc(ROLES[s.r])).join(' → ') || 'recorded on submit'}${fl.close ? '. Close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}</p></div></div>
+   <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></div></div>
+   ${formHTML(f, d.data, false)}<div class="bar"><button type="button" class="ghost" id="saveD">Save draft</button><button type="submit" class="btn">Submit${fl.steps.length ? ' to ' + esc(ROLES[fl.steps[0].r]) : ''}</button><a class="ghost" href="#forms" id="discard">Cancel</a></div><p id="err" class="err" role="alert"></p></form>`;
+  const ed = $('#ed'), grab = () => { d.data = collect(ed, f, d.data); d.proj = $('#f_proj').value; };
+  ed.addEventListener('input', () => refreshCalcs(ed));
+  ed.addEventListener('click', e => { const b = e.target.closest('[data-addrow]'); if (b) { grab(); const k = b.dataset.addrow; (d.data[k] ||= []).push({}); viewEdit(v, h); }
+    const m = e.target.closest('.mxb'); if (m) m.textContent = { '·': '✓', '✓': '✗', '✗': '·' }[m.textContent], m.className = 'mxb ' + (m.textContent === '✗' ? 'neg' : m.textContent === '✓' ? 'pos' : ''); });
+  $('#saveD').onclick = async () => { grab(); d.upd = Date.now(); const x = { ...d }; delete x.id; await Store.put('records', d.id, x); toast('Draft saved'); S.editing = null; S.draft = null; location.hash = 'rec-' + d.id; };
+  $('#discard').onclick = () => { S.editing = null; S.draft = null; };
+  ed.onsubmit = async e => { e.preventDefault(); grab(); const m = missing(f, d.data); if (!d.proj) m.unshift('Project');
+    if (m.length) { $('#err').textContent = 'Please complete: ' + m.join(', '); return; }
+    const id = d.id; S.editing = null; const dd = d; S.draft = null; await act({ ...dd, log: dd.log || [] }, 'submit'); location.hash = 'rec-' + id; };
+}
+function viewRec(v, id) {
+  const r = S.records.find(x => x.id === id); if (!r) { v.innerHTML = `<div class="band"><p class="empty">${S.loaded.rec ? 'Record not found.' : 'Loading…'}</p></div>`; return; }
+  S.editing = null; const f = FORM[r.form], fl = flowOf(f), a = canAct(r), [l, c] = stLabel(r), d = r.data || {}, nf_ = findings(f, d);
+  names([r.by, ...r.log.map(x => x.u)]);
+  const steps = [{ t: 'Raised by ' + (ROLES[r.log[0]?.role] || 'originator'), done: r.status !== 'draft', who: r.log.find(x => x.a === 'Submitted') }];
+  let ai = 0; const appr = r.log.filter(x => x.a === 'Approved');
+  fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, done: (r.status === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(r.status), cur: r.status === 'review' && i === r.step, who: [...r.log].reverse().find(x => x.a === 'Approved' && x.t === s.t) }));
+  if (fl.close) { steps.push({ t: 'Active — engineer starts work', done: ['closing', 'closed', 'active', 'suspended'].includes(r.status), cur: r.status === 'active' || r.status === 'suspended' });
+    steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(r.status), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
+    fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: [...r.log].reverse().find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
+  const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
+  v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projName(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
+     ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
+     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}</span>` : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
+   <div class="band actions" ${Object.keys(a).filter(k => k !== 'live').length ? '' : 'hidden'}><h3>${pending ? 'Your sign-off: ' + esc(pending.t) : 'Actions'}</h3>
+     ${a.closeReq ? `<div class="chks"><label class="ck"><input type="radio" name="cres" value="complete" checked><span>The work is complete</span></label><label class="ck"><input type="radio" name="cres" value="incomplete"><span>The work is incomplete — left in condition below</span></label></div>` : ''}
+     <textarea id="note" rows="2" placeholder="${a.ret || a.cret ? 'Comment (required to return)' : 'Comment (optional)'}"></textarea>
+     <div class="bar">${a.approve ? '<button class="btn" data-a="approve">Approve & sign</button><button class="ghost danger" data-a="ret">Return to originator</button>' : ''}${a.capprove ? '<button class="btn" data-a="capprove">Sign close-out</button><button class="ghost danger" data-a="cret">Return — not ready to close</button>' : ''}
+     ${a.closeReq ? '<button class="btn" data-a="closeReq">Request close-out</button>' : ''}${a.suspend ? '<button class="ghost danger" data-a="suspend">Suspend — stop work</button>' : ''}${a.reinstate ? '<button class="btn" data-a="reinstate">Reinstate permit</button>' : ''}
+     ${a.fclose ? '<button class="btn" data-a="fclose">Mark findings closed</button>' : ''}${a.edit ? `<a class="btn" href="#edit-${esc(r.id)}">Edit</a>${r.status === 'draft' ? '' : ''}` : ''}${a.cancel ? '<button class="ghost danger" data-a="cancel">Cancel form</button>' : ''}</div><p id="err" class="err" role="alert"></p></div>
+   ${notifyHTML(r)}<div class="band paper" id="body">${formHTML(f, d, true, !!a.live)}${a.live && f.sec.some(s => s.f.some(x => x[3]?.live)) ? '<div class="bar"><button class="ghost" id="saveLive">Save log updates</button></div>' : ''}</div>
+   <div class="band"><h3>Audit trail</h3><table class="log"><tbody>${r.log.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}<br><span class="sub">${esc(ROLES[x.role] || '')}</span></td></tr>`).join('') || '<tr><td>Not yet submitted.</td></tr>'}</tbody></table>
+   <div class="bar"><button class="ghost" id="dl">Download as Word (.doc)</button></div></div>`;
+  $$('[data-a]', v).forEach(b => b.onclick = async () => { const t = b.dataset.a, note = $('#note').value.trim();
+    if ((t === 'ret' || t === 'cret' || t === 'suspend') && !note) { $('#err').textContent = 'Add a comment so the originator knows why.'; return; }
+    const extra = t === 'closeReq' ? { result: $('input[name=cres]:checked').value, reason: note } : {};
+    if (t === 'closeReq' && extra.result === 'incomplete' && !note) { $('#err').textContent = 'State the condition the work was left in.'; return; }
+    b.disabled = true; await act(r, t, note, extra); });
+  const sl = $('#saveLive'); if (sl) { $('#body').addEventListener('input', () => refreshCalcs($('#body'))); $('#body').addEventListener('click', e => { const b = e.target.closest('[data-addrow]'); if (b) { const x = JSON.parse(JSON.stringify(r)); x.data = collect($('#body'), f, x.data); (x.data[b.dataset.addrow] ||= []).push({}); delete x.id; Store.put('records', r.id, x); } });
+    sl.onclick = async () => { const x = JSON.parse(JSON.stringify(r)); x.data = collect($('#body'), f, x.data); x.upd = Date.now(); x.log.push({ u: S.me, role: S.acting, a: 'Log updated', at: Date.now() }); delete x.id; await Store.put('records', r.id, x); toast('Log updated'); }; }
+  $('#dl').onclick = () => download(`${r.no || 'draft'} ${f.title}.doc`, docExport(r), 'application/msword');
+}
+function notifyHTML(r) {
+  const f = FORM[r.form], fl = flowOf(f), url = location.origin + location.pathname + '#rec-' + r.id;
+  let role = null, who = [];
+  if (r.status === 'review') role = fl.steps[r.step]?.r; else if (r.status === 'closing') role = fl.close[r.cstep]?.r; else if (r.status === 'findings') role = 'HSE';
+  if (role) who = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (!(m.projects || []).length || m.projects.includes(r.proj)));
+  else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(r.status) && r.by !== S.me) who = [[r.by, S.members[r.by] || {}]];
+  if (!who.length) return '';
+  const msg = role ? `${r.no} · ${f.title} · ${projName(r.proj)} is waiting for your signature as ${ROLES[role]}: ${url}` : `${r.no} · ${f.title} is now “${stLabel(r)[0]}”${r.log.at(-1)?.n ? ' — ' + r.log.at(-1).n : ''}: ${url}`;
+  return `<div class="band"><h3>${role ? 'Tell the next signer' : 'Tell the originator'} on WhatsApp</h3><div class="bar">${who.map(([id, m]) => `<a class="ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(String(m.mobile || '').replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">${esc(m.name || 'User')}${m.mobile ? '' : ' (no mobile saved)'}</a>`).join('')}</div></div>`;
+}
+function docExport(r) { const f = FORM[r.form], tmp = document.createElement('div'); tmp.innerHTML = formHTML(f, r.data, true);
+  $$('input,select,textarea', tmp).forEach(e => { const s = document.createElement('span'); s.textContent = e.value || ''; e.replaceWith(s); });
+  return `<html><head><meta charset="utf-8"><style>body{font:11pt Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3px;font-size:9pt;vertical-align:top}fieldset{border:1px solid #333;margin:8px 0}legend{font-weight:bold}.fld{margin:3px 0}.fld label{font-weight:bold;display:block;font-size:9pt}</style></head><body>
+  <h2>${esc(f.title)} — ${esc(r.no || '')}</h2><p>${esc(f.no)} · Project: ${esc(projName(r.proj))} · Status: ${esc(stLabel(r)[0])}</p>${tmp.innerHTML}
+  <h3>Signatures / audit trail</h3><table>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td>${esc(x.a)} ${esc(x.t || '')}</td><td>${esc(nm(x.u))} (${esc(ROLES[x.role] || '')})</td><td>${esc(x.n || '')}</td></tr>`).join('')}</table></body></html>`; }
+async function download(filename, data, type) {
+  const dl = window.claude?.use ? await claude.use('downloads').catch(() => null) : null;
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  if (dl) { try { await dl.save({ filename, data: blob }); return; } catch (e) { if (e?.code !== 'cancelled') toast('Download not completed', 1); return; } }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); } catch { toast('Downloads are not available in this view', 1); }
+}
+function viewReg(v) {
+  const q = S.q || {}, rs = visible().filter(r => r.status !== 'draft' || r.by === S.me)
+    .filter(r => (!q.form || r.form === q.form) && (!q.st || (q.st === 'open' ? !['closed', 'recorded', 'approved', 'cancelled'].includes(r.status) : q.st === 'expired' ? expired(r) : r.status === q.st)) && (!q.s || JSON.stringify([r.no, r.data]).toLowerCase().includes(q.s.toLowerCase())))
+    .sort((a, b) => b.upd - a.upd);
+  names(rs.map(r => r.by));
+  const cnt = s => visible().filter(r => s === 'expired' ? expired(r) : r.status === s).length;
+  v.innerHTML = `<div class="band head"><div><h1>Permit & form register</h1><p class="lede">Every permit and record across ${S.proj ? esc(projName(S.proj)) : 'all projects'} — the live PTW register.</p></div>
+   <div class="stats"><div><b>${cnt('active')}</b><span>Active</span></div><div><b>${cnt('review') + cnt('closing')}</b><span>In review</span></div><div class="${cnt('expired') ? 'warn' : ''}"><b>${cnt('expired')}</b><span>Expired open</span></div><div><b>${cnt('closed')}</b><span>Closed</span></div></div></div>
+   <div class="band"><div class="filters"><input id="qs" type="search" placeholder="Search permit no., location, description…" value="${esc(q.s || '')}"><select id="qf"><option value="">All forms</option>${FORMS.map(f => `<option value="${f.id}" ${q.form === f.id ? 'selected' : ''}>${esc(f.title)}</option>`).join('')}</select>
+   <select id="qst"><option value="">Any status</option>${[['open', 'Open (not closed)'], ['active', 'Active'], ['review', 'In review'], ['returned', 'Returned'], ['closing', 'Close-out'], ['expired', 'Expired'], ['findings', 'Open findings'], ['closed', 'Closed'], ['recorded', 'Recorded'], ['approved', 'Approved'], ['cancelled', 'Cancelled']].map(([k, l]) => `<option value="${k}" ${q.st === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="ghost" id="csv">Export CSV</button></div>
+   <div class="scroll"><table class="reg stack"><thead><tr><th>Permit / form no.</th><th>Form</th><th>Location / subject</th><th>Date</th><th>Status</th><th>Raised by</th><th>Updated</th></tr></thead><tbody>${rs.map(r => { const d = r.data || {}, [l, c] = stLabel(r);
+     return `<tr data-id="${esc(r.id)}"><td><a href="#rec-${esc(r.id)}">${esc(r.no || 'Draft')}</a></td><td>${esc(FORM[r.form].title)}</td><td>${esc(d.location || d.area || d.activity || d.name || d.driver || d.month || '')}</td><td class="nowrap">${fmtD(d.date || d.vdate || d.ddate)}</td><td><span class="pill ${c}">${esc(l)}</span></td><td>${esc(nm(r.by))}</td><td class="nowrap">${fmtDT(r.upd)}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">${S.loaded.rec ? 'No records match.' : 'Loading…'}</td></tr>`}</tbody></table></div></div>`;
+  const upd = () => { S.q = { s: $('#qs').value, form: $('#qf').value, st: $('#qst').value }; const p = $('#qs').selectionStart; viewReg(v); const s = $('#qs'); s.focus(); s.setSelectionRange(p, p); };
+  $('#qs').oninput = upd; $('#qf').onchange = upd; $('#qst').onchange = upd;
+  $('#csv').onclick = () => download('GCC PTW register.csv', [['No', 'Form', 'Project', 'Location', 'Date', 'Status', 'Raised by', 'Updated']].concat(rs.map(r => [r.no, FORM[r.form].title, r.proj, r.data?.location || '', r.data?.date || '', stLabel(r)[0], nm(r.by), fmtDT(r.upd)])).map(row => row.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+}
+
+/* ---------- dashboard ---------- */
+function viewDash(v) {
+  const ws = weeks(); if (!S.wk || !ws.includes(S.wk)) S.wk = ws[0] || null;
+  if (!S.wk) { v.innerHTML = `<div class="band head"><div><h1>Weekly HSE performance</h1><p class="lede">No weekly reports saved yet. Upload this week’s project reports (form GCC/IMS/HSE/009) to build the dashboard.</p><a class="btn" href="#weekly">Upload weekly reports</a></div></div>`; return; }
+  const D = weekDocs(S.wk), prev = weekDocs(ws[ws.indexOf(S.wk) + 1]), T = (sn, c = 'w') => tot(D, sn, c), P = (sn) => prev.length ? tot(prev, sn) : null;
+  const cumMH = T(2, 'c'), cumLTI = T(26, 'c'), ltifr = cumMH ? (cumLTI || 0) / cumMH * 1e6 : null, trcf = cumMH ? ((T(24, 'c') || 0) + (cumLTI || 0)) / cumMH * 1e6 : null;
+  const exp = S.cfg.projects.map(p => p.code), got = D.map(d => d.proj), miss = exp.filter(c => !got.includes(c));
+  const chg = (sn, good) => { const a = T(sn), b = P(sn); if (a == null || b == null || !b) return ''; const p = (a - b) / b * 100, up = p > 0; return `<i class="${(up === good) ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${nf(Math.abs(p), 0)}% vs prev. week</i>`; };
+  const kpi = (sn, label, good = true, dp = 0) => `<div class="kpi"><span>${label}</span><b>${nf(T(sn), dp)}</b>${chg(sn, good)}</div>`;
+  const m = S.metric, col = S.mcol, rows = D.map(d => { let x = d.items?.[m]?.[col]; if (col === 'c' && x == null) x = d.items?.[m]?.y; return { p: d.proj, v: typeof x === 'number' ? x : null }; }).sort((a, b) => (b.v ?? -1) - (a.v ?? -1)), mx = Math.max(1, ...rows.map(r => r.v || 0));
+  const LT = [[1, 'Manpower'], [2, 'Man-hours'], [23, 'FAC'], [24, 'MTC'], [26, 'LTI'], [22, 'Near miss'], [20, 'Violations'], [29, 'NCR'], [30, 'SOR'], [15, 'Inspections'], [9, 'TBT att.'], [13, 'Training att.'], [33, 'Water gal'], [34, 'Diesel gal'], [36, 'Waste m³']];
+  const lmax = Object.fromEntries(LT.map(([sn]) => [sn, Math.max(1, ...D.map(d => d.items?.[sn]?.w || 0))]));
+  const neg = new Set([23, 24, 26, 20, 29, 30]), issues = D.flatMap(d => (d.issues || []).map(i => [d.proj, i]));
+  const cost = [40, 41, 42, 43, 44].reduce((s, sn) => s + (T(sn) || 0), 0), pen = [45, 46, 47, 48].reduce((s, sn) => s + (T(sn) || 0), 0);
+  v.innerHTML = `<div class="band head dash"><div><span class="fno">Form GCC/HSE/forms-065 · consolidated from ${D.length} project reports</span><h1>${T(26) ? `${nf(T(26))} lost-time injury this week` : 'No lost-time injury this week'} — ${nf(T(23))} first-aid cases across ${D.length} projects</h1>
+     <div class="filters"><label>Week <select id="wk">${ws.map(w => `<option value="${w}" ${w === S.wk ? 'selected' : ''}>${wkLabel(w)}</option>`).join('')}</select></label><button class="ghost" id="xl">Export consolidated Excel</button><a class="ghost" href="#weekly">Upload / enter reports</a></div>
+     ${miss.length ? `<p class="note bad">Not received this week: ${miss.map(c => esc(c + ' ' + projName(c))).join(', ')}</p>` : ''}</div></div>
+   <div class="band"><div class="kpis">${kpi(1, 'Average manpower on site')}${kpi(2, 'Man-hours worked this week')}<div class="kpi"><span>Cumulative safe man-hours</span><b>${nf(T(3, 'c'))}</b></div><div class="kpi"><span>LTI frequency rate (cumulative, per 1M h)</span><b>${nf(ltifr, 3)}</b><i class="sub">${nf(cumLTI)} LTI / ${nf(cumMH)} h</i></div>
+     ${kpi(23, 'First aid cases', false)}${kpi(24, 'Medical treatment (occupational)', false)}${kpi(22, 'Near misses reported')}${kpi(20, 'Violations / notices issued', false)}<div class="kpi"><span>Recordable case frequency (MTC+LTI, cumulative)</span><b>${nf(trcf, 2)}</b></div>${kpi(29, 'NCRs received', false)}${kpi(30, 'SORs received', false)}<div class="kpi"><span>Cost of incidents (AED)</span><b>${nf(cost)}</b></div><div class="kpi"><span>Penalties issued / received (AED)</span><b>${nf(pen)}</b></div></div></div>
+   <div class="band two"><div><h2>By project</h2><div class="filters"><select id="met">${MET.map(sn => `<option value="${sn}" ${sn === m ? 'selected' : ''}>${esc(WITEMS[sn])}</option>`).join('')}</select><div class="seg"><button class="${col === 'w' ? 'on' : ''}" data-col="w">This week</button><button class="${col === 'c' ? 'on' : ''}" data-col="c">Cumulative</button></div></div>
+     <div class="bars">${rows.map(r => `<div class="brow" title="${esc(projName(r.p))}: ${nf(r.v)}"><span class="bl">${esc(r.p)} <em>${esc(projName(r.p))}</em></span><span class="bt"><span class="bf" style="width:${(r.v || 0) / mx * 100}%"></span></span><span class="bv">${nf(r.v)}</span></div>`).join('')}</div></div>
+     <div><h2>Company trend</h2><p class="sub">${esc(WITEMS[m])} — company total per week</p><div class="fig" id="trend"><svg></svg></div></div></div>
+   <div class="band"><h2>Project league table — this week</h2><div class="scroll"><table class="league"><thead><tr><th>Project</th>${LT.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${D.slice().sort((a, b) => (b.items?.[2]?.w || 0) - (a.items?.[2]?.w || 0)).map(d => `<tr><td><b>${esc(d.proj)}</b> <span class="sub">${esc(projName(d.proj))}</span></td>${LT.map(([sn]) => { const x = d.items?.[sn]?.w, a = typeof x === 'number' ? x / lmax[sn] : 0; return `<td class="${neg.has(sn) && x ? 'hneg' : 'hpos'}" style="--a:${(a * .55).toFixed(2)}">${nf(x)}</td>`; }).join('')}</tr>`).join('')}
+     <tr class="tot"><td>Total</td>${LT.map(([sn]) => `<td>${nf(T(sn))}</td>`).join('')}</tr></tbody></table></div></div>
+   <div class="band three"><div><h2>Leading indicators</h2><table class="kv">${[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
+     <div><h2>Environment & waste</h2><table class="kv">${[33, 34, 35, 36, 37, 38, 39].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table><h2>Authority</h2><table class="kv">${[31, 32, 27, 28].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
+     <div><h2>Cost & penalties (AED)</h2><table class="kv">${[40, 41, 42, 43, 44, 45, 46, 47, 48].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div></div>
+   <div class="band"><h2>Training & TBT topics</h2><div class="topics">${D.map(d => `<div><b>${esc(d.proj)}</b>${[49, 50, 51].map(sn => d.items?.[sn]?.t ? `<p><span class="sub">${['TBT', 'Internal', 'Onsite'][sn - 49]}:</span> ${esc(d.items[sn].t)}</p>` : '').join('')}</div>`).join('')}</div></div>
+   <div class="band"><h2>Data checks <span class="n">${issues.length}</span></h2>${issues.length ? `<ul class="issues">${issues.map(([p, i]) => `<li><b>${esc(p)}</b> ${esc(i)}</li>`).join('')}</ul>` : '<p class="empty">No data problems found.</p>'}
+     <details><summary>Source files</summary><ul class="issues">${D.map(d => `<li><b>${esc(d.proj)}</b> ${esc(d.src || 'entered online')} · period “${esc(d.range || '')}” · ${esc(nm(d.by))} ${fmtDT(d.at)}</li>`).join('')}</ul></details></div>`;
+  names(D.map(d => d.by));
+  $('#wk').onchange = e => { S.wk = e.target.value; render(); }; $('#met').onchange = e => { S.metric = +e.target.value; render(); };
+  $$('[data-col]').forEach(b => b.onclick = () => { S.mcol = b.dataset.col; render(); }); $('#xl').onclick = () => exportXL(D);
+  drawTrend();
+}
+let trendRO;
+function drawTrend() { const box = $('#trend'); if (!box) return; const s = box.querySelector('svg'); trendRO?.disconnect();
+  const ws = weeks().slice().reverse(), pts = ws.map(w => ({ w, v: tot(weekDocs(w), S.metric) }));
+  const draw = () => { const W = s.clientWidth, H = s.clientHeight; if (!W) return; const p = { l: 56, r: 16, t: 16, b: 34 };
+    if (pts.length < 2) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="axl">Trend appears once a second week is saved (${pts.length} saved).</text><text x="${W / 2}" y="${H / 2 + 22}" text-anchor="middle" class="axl">This week: ${esc(nf(pts[0]?.v))}</text>`; return; }
+    const mx = Math.max(...pts.map(q => q.v || 0)) * 1.1 || 1, X = i => p.l + i * (W - p.l - p.r) / (pts.length - 1), Y = v => H - p.b - (v || 0) / mx * (H - p.t - p.b);
+    const ticks = [0, .5, 1].map(f => mx * f);
+    s.innerHTML = ticks.map(t => `<line x1="${p.l}" x2="${W - p.r}" y1="${Y(t)}" y2="${Y(t)}" class="gl"/><text x="${p.l - 6}" y="${Y(t) + 4}" text-anchor="end" class="axl">${nf(t)}</text>`).join('') +
+      `<path d="${pts.map((q, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(q.v)).join('')}" class="ln"/>` + pts.map((q, i) => `<circle cx="${X(i)}" cy="${Y(q.v)}" r="4.5" class="dot"><title>${esc(wkLabel(q.w))}: ${esc(nf(q.v))}</title></circle>${(W > 520 || i % 2 === 0) ? `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" class="axl">${esc(q.w.slice(5))}</text>` : ''}`).join(''); };
+  trendRO = new ResizeObserver(draw); trendRO.observe(s); draw(); }
+function exportXL(D) {
+  if (!window.XLSX) return toast('Excel library still loading', 1);
+  const ps = D.slice().sort((a, b) => a.proj.localeCompare(b.proj)), aoa = [['WEEKLY HSE PERFORMANCE / ANALYSIS REPORT — GCC Contracting'], ['PERIOD: ' + wkLabel(S.wk)], [],
+    ['SN', 'Description', ...ps.flatMap(d => [d.proj + ' ' + projName(d.proj), '']), 'TOTAL', ''], ['', '', ...ps.flatMap(() => ['Current week', 'Cumulative']), 'Current week', 'Cumulative']];
+  WSEC.forEach(([c, h, a, b]) => { aoa.push([c, h]); for (let sn = a; sn <= b; sn++) aoa.push([sn, WITEMS[sn], ...ps.flatMap(d => TXT.has(sn) ? [d.items?.[sn]?.t || '', ''] : [d.items?.[sn]?.w ?? '', d.items?.[sn]?.c ?? d.items?.[sn]?.y ?? '']), ...(TXT.has(sn) ? ['', ''] : [tot(D, sn) ?? '', tot(D, sn, 'c') ?? ''])]); });
+  const wb = XLSX.utils.book_new(), sh = XLSX.utils.aoa_to_sheet(aoa); sh['!cols'] = [{ wch: 5 }, { wch: 46 }, ...Array(ps.length * 2 + 2).fill({ wch: 13 })];
+  XLSX.utils.book_append_sheet(wb, sh, 'Data');
+  const iss = [['Project', 'Source file', 'Issue']].concat(D.flatMap(d => (d.issues || []).map(i => [d.proj, d.src || '', i]))); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(iss), 'Data checks');
+  download(`Weekly HSE Performance Report GCC ${S.wk}.xlsx`, new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+}
+
+/* ---------- weekly upload & online entry ---------- */
+function viewWeekly(v) {
+  const u = S.upl, wkDef = u?.week || mondayOf(new Date(Date.now() - 7 * 864e5));
+  v.innerHTML = `<div class="band head"><div><h1>Weekly project reports</h1><p class="lede">Each project sends the common form <b>GCC/IMS/HSE/009</b>. Drop all the Excel files here — the system reads every item, checks the numbers and builds the consolidated dashboard. Or a project HSE officer can enter the week directly below.</p></div></div>
+   <div class="band"><h2>1 · Upload Excel reports</h2><label class="drop" id="drop"><input type="file" id="fi" multiple accept=".xlsx,.xls,.xlsm"><b>Drop the weekly .xlsx files here</b><span>or tap to choose — any number of projects at once</span></label>
+   ${u ? `<div class="filters"><label>Reporting week starting (Monday) <input type="date" id="uw" value="${esc(wkDef)}"></label><span class="sub">Detected from the files: ${[...new Set(u.list.map(p => p.week).filter(Boolean))].map(wkLabel).join(', ') || '—'}</span></div>
+   <div class="scroll"><table class="reg"><thead><tr><th>File</th><th>Project</th><th>Period on form</th><th>Manpower</th><th>Man-hours</th><th>FAC</th><th>NM</th><th>Checks</th></tr></thead><tbody>${u.list.map((p, i) => `<tr class="${p.dup || p.err ? 'skip' : ''}"><td>${esc(p.src)}</td><td><select data-pi="${i}"><option value="">— pick —</option>${S.cfg.projects.map(x => `<option value="${esc(x.code)}" ${x.code === p.proj ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select></td><td>${esc(p.meta?.Week || '')}</td><td>${nf(p.items?.[1]?.w)}</td><td>${nf(p.items?.[2]?.w)}</td><td>${nf(p.items?.[23]?.w)}</td><td>${nf(p.items?.[22]?.w)}</td><td>${p.err ? esc(p.err) : p.issues.length ? `<ul class="issues">${p.issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '✓'}</td></tr>`).join('')}</tbody></table></div>
+   <div class="bar"><button class="btn" id="usave">Save ${u.list.filter(p => !p.dup && !p.err).length} reports to the week</button><button class="ghost" id="uclr">Clear</button></div>` : ''}</div>
+   <div class="band"><h2>2 · Or enter one project’s week online</h2><div class="filters"><label>Project <select id="ep">${S.cfg.projects.filter(p => myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.ep ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></label><label>Week starting <input type="date" id="ew" value="${esc(S.ew || wkDef)}"></label><button class="ghost" id="eload">Open</button></div><div id="entry"></div></div>`;
+  const fi = $('#fi'), drop = $('#drop'), take = async files => { if (!window.XLSX) return toast('Excel reader still loading — try again in a moment', 1); toast('Reading ' + files.length + ' file(s)…'); const list = await readFiles([...files]); S.upl = { list, week: [...list.map(p => p.week).filter(Boolean)].sort((a, b) => list.filter(p => p.week === b).length - list.filter(p => p.week === a).length)[0] }; render(); };
+  fi.onchange = () => take(fi.files); drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over'); drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files); };
+  if (u) { $$('[data-pi]').forEach(s => s.onchange = () => { u.list[s.dataset.pi].proj = s.value; });
+    $('#uclr').onclick = () => { S.upl = null; render(); };
+    $('#usave').onclick = async () => { const wk = $('#uw').value; if (!wk) return toast('Pick the reporting week', 1); const w = mondayOf(new Date(...wk.split('-').map((x, i) => i === 1 ? x - 1 : +x))); let n = 0;
+      for (const p of u.list) { if (p.dup || p.err || !p.proj) continue; await Store.put('weekly', `${w}_${p.proj}`, { week: w, proj: p.proj, items: p.items, issues: p.issues, src: p.src, range: p.meta?.Week || '', meta: p.meta, by: S.me, at: Date.now() }); n++; }
+      S.upl = null; S.wk = w; toast(`${n} project reports saved for ${wkLabel(w)}`); location.hash = 'dashboard'; }; }
+  $('#eload').onclick = () => { S.ep = $('#ep').value; S.ew = $('#ew').value; entry(); }; if (S.ep) entry();
+}
+function entry() { const box = $('#entry'); if (!box || !S.ep || !S.ew) return;
+  const w = mondayOf(new Date(...S.ew.split('-').map((x, i) => i === 1 ? x - 1 : +x))), id = `${w}_${S.ep}`, cur = S.weekly.find(d => d.week === w && d.proj === S.ep);
+  const last = S.weekly.filter(d => d.proj === S.ep && d.week < w).sort((a, b) => b.week.localeCompare(a.week))[0], it = cur?.items || {};
+  box.innerHTML = `<p class="sub">${cur ? 'Editing the saved report for ' : 'New report for '}${esc(S.ep)} · ${wkLabel(w)}${last && !cur ? ` — “This year” and “Cumulative” pre-fill from ${wkLabel(last.week)} + this week` : ''}</p>
+   <form id="ef" class="paper"><div class="scroll"><table class="grid"><thead><tr><th>SN</th><th>Description</th><th>This week</th><th>This year</th><th>Cumulative</th></tr></thead><tbody>${WSEC.map(([c, h, a, b]) => `<tr class="subh"><td>${c}</td><td colspan="4">${esc(h)}</td></tr>` + Array.from({ length: b - a + 1 }, (_, k) => a + k).map(sn => TXT.has(sn) ? `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td><td colspan="3"><input data-sn="${sn}" data-c="t" value="${esc(it[sn]?.t || '')}"></td></tr>` :
+     `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td>${['w', 'y', 'c'].map(cc => `<td><input type="number" step="any" data-sn="${sn}" data-c="${cc}" value="${esc(it[sn]?.[cc] ?? '')}" ${last && !cur && cc !== 'w' && ![1, 4, 5, 6].includes(sn) ? `data-base="${esc(last.items?.[sn]?.[cc] ?? '')}"` : ''}></td>`).join('')}</tr>`).join('')).join('')}</tbody></table></div>
+   <div class="bar"><button class="btn">Save week</button></div></form>`;
+  const ef = $('#ef'); ef.addEventListener('input', e => { const i = e.target; if (i.dataset.c !== 'w') return; $$(`[data-sn="${i.dataset.sn}"][data-base]`, ef).forEach(o => { if (o.dataset.base !== '') o.value = (Number(o.dataset.base) || 0) + (Number(i.value) || 0); }); });
+  ef.onsubmit = async e => { e.preventDefault(); const items = {}; $$('[data-sn]', ef).forEach(i => { const sn = i.dataset.sn; items[sn] ||= {}; items[sn][i.dataset.c] = i.dataset.c === 't' ? i.value : (i.value === '' ? null : Number(i.value)); });
+    await Store.put('weekly', id, { week: w, proj: S.ep, items, issues: [], src: 'Entered online', range: wkLabel(w), by: S.me, at: Date.now() }); toast('Saved ' + S.ep + ' for ' + wkLabel(w)); };
+}
+
+/* ---------- admin ---------- */
+function viewAdmin(v) {
+  if (!S.admin) { v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">Only the HSE admin can assign roles and change workflows.</p><p>Your roles: ${(member().roles || []).map(r => esc(ROLES[r])).join(', ') || 'none yet'}.</p></div></div>`; return; }
+  const ids = Object.keys(S.members).sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));
+  const pending = ids.filter(id => !(S.members[id].roles || []).length && !S.members[id].admin).length;
+  v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">Everyone who signs up appears here with no role. Tick their role(s) and projects — their inbox then shows exactly what waits for them.${pending ? ` <b>${pending} new sign-up(s) waiting for a role.</b>` : ''}</p>
+     <p class="sub">Share this link with staff: <code>${esc(location.origin + location.pathname)}</code></p></div></div>
+   <div class="band"><h2>People & roles</h2><div class="scroll"><table class="reg"><thead><tr><th>Person</th>${Object.keys(ROLES).filter(r => r !== 'ADM').map(r => `<th title="${esc(ROLES[r])}">${r}</th>`).join('')}<th>Projects (blank = all)</th><th>Admin</th></tr></thead><tbody>${ids.map(id => { const m = S.members[id];
+     return `<tr data-m="${esc(id)}"><td><b>${esc(m.name || '—')}</b><br><span class="sub">${esc(m.email || '')}${m.mobile ? ' · ' + esc(m.mobile) : ''}</span></td>${Object.keys(ROLES).filter(r => r !== 'ADM').map(r => `<td><input type="checkbox" data-role="${r}" ${m.roles?.includes(r) ? 'checked' : ''} aria-label="${esc(ROLES[r])}"></td>`).join('')}<td><input data-projs value="${esc((m.projects || []).join(', '))}" placeholder="e.g. GS389, GS387"></td><td><input type="checkbox" data-admin ${m.admin ? 'checked' : ''} ${id === S.me ? 'disabled' : ''} aria-label="Admin"></td></tr>`; }).join('') || `<tr><td colspan="14" class="empty">No one has signed up yet.</td></tr>`}</tbody></table></div>
+   <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. Admins can also act as any role from “Acting as” (for cover and testing).</p></div>
+   <div class="band"><h2>Projects</h2><p class="sub">One per line: code, name. Codes are matched against “Project Number” in the weekly Excel reports (GS + 3 digits, INT, AVENA).</p><textarea id="pj" rows="8">${esc(S.cfg.projects.map(p => p.code + ', ' + p.name).join('\n'))}</textarea><div class="bar"><button class="btn" id="pjs">Save projects</button></div></div>
+   <div class="band"><h2>Approval chains</h2><p class="sub">Defaults follow each form’s own signature blocks. Change the order or roles with role codes separated by commas (e.g. <code>HSE, CM</code>).</p><div class="scroll"><table class="reg"><thead><tr><th>Form</th><th>Approval chain</th><th>Close-out chain</th></tr></thead><tbody>${FORMS.map(f => { const fl = flowOf(f);
+     return `<tr data-f="${f.id}"><td>${esc(f.title)}</td><td><input data-st value="${fl.steps.map(s => s.r).join(', ')}"></td><td>${f.flow.close ? `<input data-cl value="${fl.close.map(s => s.r).join(', ')}">` : '<span class="sub">no close-out</span>'}</td></tr>`; }).join('')}</tbody></table></div><div class="bar"><button class="btn" id="fls">Save chains</button><button class="ghost" id="flr">Reset to form defaults</button></div></div>`;
+  $$('[data-m]').forEach(tr => tr.onchange = async () => { const id = tr.dataset.m, m = { ...S.members[id] }; delete m.id;
+    m.roles = $$('[data-role]:checked', tr).map(e => e.dataset.role); m.projects = $('[data-projs]', tr).value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean); m.admin = id === S.me ? true : $('[data-admin]', tr).checked;
+    await Store.put('members', id, m); toast('Saved ' + (m.name || '')); });
+  $('#pjs').onclick = async () => { const projects = $('#pj').value.split('\n').map(l => l.split(',')).filter(a => a[0].trim()).map(([c, ...n]) => ({ code: c.trim().toUpperCase(), name: n.join(',').trim() })); await Store.put('config', 'app', { ...S.cfg, projects }); toast('Projects saved'); };
+  $('#fls').onclick = async () => { const flows = {}; $$('[data-f]').forEach(tr => { const f = FORM[tr.dataset.f], st = $('[data-st]', tr).value.split(',').map(s => s.trim().toUpperCase()).filter(r => ROLES[r]), cl = $('[data-cl]', tr)?.value.split(',').map(s => s.trim().toUpperCase()).filter(r => ROLES[r]);
+      if (st.join() !== f.flow.steps.map(s => s.r).join() || (cl && cl.join() !== f.flow.close.map(s => s.r).join())) flows[f.id] = { steps: st, close: cl || null }; });
+    await Store.put('config', 'app', { ...S.cfg, flows }); toast('Approval chains saved'); };
+  $('#flr').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, flows: {} }); toast('Reset to defaults'); };
+}
+
+/* ---------- login / sign-up ---------- */
+function viewLogin(v) {
+  const up = S.signup;
+  v.innerHTML = `<div class="band head"><div><h1>GCC HSE Hub</h1><p class="lede">Permits to work, HSE forms and the weekly HSE dashboard for GCC Contracting projects. ${up ? 'Create your account — the HSE admin then assigns your role.' : 'Sign in with your work email.'}</p></div></div>
+   <form id="lg" class="band paper" style="max-width:520px;margin:0 auto 40px;padding:28px" novalidate>
+   ${up ? `<div class="fld"><label for="lg_name">Full name<b class="req">*</b></label><input id="lg_name" autocomplete="name" required></div><div class="fld" style="margin-top:12px"><label for="lg_mob">Mobile (WhatsApp)</label><input id="lg_mob" type="tel" placeholder="+9715…" autocomplete="tel"></div>` : ''}
+   <div class="fld" style="margin-top:12px"><label for="lg_email">Email<b class="req">*</b></label><input id="lg_email" type="email" autocomplete="email" required></div>
+   <div class="fld" style="margin-top:12px"><label for="lg_pw">Password<b class="req">*</b></label><input id="lg_pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="8" required></div>
+   <div class="bar"><button class="btn" type="submit">${up ? 'Create account' : 'Sign in'}</button><button class="ghost" type="button" id="lg_sw">${up ? 'I already have an account' : 'New here? Create an account'}</button></div><p id="err" class="err" role="alert"></p></form>`;
+  $('#lg_sw').onclick = () => { S.signup = !up; render(); };
+  $('#lg').onsubmit = async e => { e.preventDefault(); const email = $('#lg_email').value.trim(), password = $('#lg_pw').value, err = $('#err'); err.textContent = '';
+    if (!email || password.length < 8) { err.textContent = 'Enter your email and a password of at least 8 characters.'; return; }
+    const btn = $('#lg button[type=submit]'); btn.disabled = true;
+    if (up) { const name = $('#lg_name').value.trim(), mobile = $('#lg_mob').value.trim(); if (!name) { err.textContent = 'Enter your full name.'; btn.disabled = false; return; }
+      const { data, error } = await S.sb.auth.signUp({ email, password, options: { data: { name, mobile } } });
+      if (error) { err.textContent = error.message; btn.disabled = false; return; }
+      if (!data.session) { err.textContent = 'Account created. Check your email to confirm it, then sign in.'; btn.disabled = false; return; } }
+    else { const { error } = await S.sb.auth.signInWithPassword({ email, password }); if (error) { err.textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message; btn.disabled = false; return; } }
+    location.reload(); };
+}
+
+/* ================= boot ================= */
+document.addEventListener('change', e => { if (e.target.id === 'acting') { S.acting = e.target.value; try { localStorage.setItem('acting', S.acting); } catch {} render(); } if (e.target.id === 'projsel') { S.proj = e.target.value; render(); } });
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#new-') && !location.hash.startsWith('#edit-')) { S.editing = null; S.draft = null; } render(); window.scrollTo(0, 0); });
+async function boot() {
+  const C = window.GCC_CONFIG || {};
+  if (!window.supabase || !C.url || !C.key) { $('#v').innerHTML = '<div class="band"><p class="empty">The app could not reach its database library. Check your internet connection and reload.</p></div>'; return; }
+  S.sb = supabase.createClient(C.url, C.key); S.live = true;
+  const { data: { session } } = await S.sb.auth.getSession(); S.session = session;
+  S.sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
+  if (!session) { render(); return; }
+  const u = session.user; S.me = u.id; S.myName = u.user_metadata?.name || u.email;
+  try { const a = localStorage.getItem('acting'); if (a && ROLES[a]) S.acting = a; } catch {}
+  render();
+  const tmo = setTimeout(() => { if (!S.loaded.rec) toast('Data is taking a while to load — check your connection', 1); }, 10000);
+  await Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
+    if (!S.admin && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; render(); });
+  if (!S.members[S.me]) { try { await Store.put('members', S.me, { name: u.user_metadata?.name || u.email, email: u.email, mobile: u.user_metadata?.mobile || '', roles: [], projects: [] }); } catch {}
+    const { data: me } = await S.sb.from('members').select('id,data').eq('id', S.me); if (me?.[0]) { S.members[S.me] = { ...me[0].data, id: S.me }; S.admin = !!me[0].data.admin; if (S.admin) S.acting = 'HSE'; } }
+  await Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {} }; S.cfgLoaded = !!a; render(); });
+  await Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; render(); });
+  await Store.sub('weekly', docs => { S.weekly = docs; render(); });
+  if (S.admin && window.SEED) {   // first run: the admin's browser fills the empty database with the projects and the first week
+    for (const [c, id, v] of window.SEED) { if (c === 'config' && S.cfgLoaded) continue; if (c === 'weekly' && S.weekly.length) continue; try { await Store.put(c, id, v); } catch { break; } } }
+}
+boot();
+}
+</script>
+</body></html>
