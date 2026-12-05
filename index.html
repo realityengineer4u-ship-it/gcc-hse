@@ -372,6 +372,15 @@ a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)
 .pdfwrap{position:fixed;left:0;top:0;width:0;height:0;overflow:hidden}
 .pdfsheet{width:auto;padding:0;background:#fff;color:#15191d;color-scheme:light;font-size:14px;direction:ltr;text-align:left}
 .pdfsheet h1{font-size:30px}.pdfsheet .sigimg{height:54px}.plog{width:100%;border-collapse:collapse}.plog td{border-bottom:1px solid #ccc;padding:7px 6px;vertical-align:top;font-size:13px}.pdfsheet .ph{margin-bottom:8px}.pdfsheet>p:last-child{margin-bottom:0}.pdfsheet .flds{grid-template-columns:repeat(3,minmax(0,1fr))}.pdfsheet table{font-size:13px}.pdfsheet fieldset{margin-bottom:16px}.pdfsheet .pq img,.pdfsheet .pq canvas{background:#fff;padding:6px;border:1px solid #ccc}
+.rtbox{padding:14px;margin:0 0 18px;border-inline-start:5px solid var(--y)}.rtbox h3{margin-top:0}.rtfix{min-height:46px;display:flex;align-items:center;padding:0 12px;border-radius:10px;background:var(--dnb);font-weight:600}
+#route{position:fixed;inset:0;z-index:9;background:var(--bg);overflow:auto;padding:var(--sat) 0 var(--sab);animation:slidein .28s var(--ease)}
+.rtl{list-style:none;margin:14px 0 6px;padding:0;max-width:640px}.rtl li{display:flex;gap:14px;position:relative;padding-bottom:16px;animation:up .4s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
+.rtl li:not(:last-child)::before{content:"";position:absolute;inset-inline-start:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+.rtl i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--y);color:#1c2126;display:grid;place-items:center;font:700 16px "Barlow Condensed",sans-serif;font-style:normal}
+.rtl div{display:flex;flex-direction:column;gap:1px;padding-top:4px}.rtl b{font-size:16px;line-height:1.25}.rtl span{font-size:13px;color:var(--mute)}.rtl strong{font-size:16px}
+.rtl li:nth-child(2){--i:1}.rtl li:nth-child(3){--i:2}.rtl li:nth-child(4){--i:3}.rtl li:nth-child(5){--i:4}.rtl li:nth-child(6){--i:5}.rtl li:nth-child(n+7){--i:6}
+#route .bar{position:sticky;bottom:0;margin-top:6px;padding:10px 0 calc(10px + var(--sab));background:var(--bg);border-top:1px solid var(--line)}
+@media print{#route{display:none}}
 .preq{padding:14px;margin:0 0 18px;border-inline-start:5px solid var(--y)}.preq>p:first-child{margin-top:0}
 .rqcard{--s:var(--y)}.rqcard .bar{margin-top:8px}
 /* QR verify result */
@@ -721,10 +730,14 @@ const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' :
 /* ================= workflow engine ================= */
 ROLES.MGR = 'Line manager';
 const MGRSTEP = r => ({ r: 'MGR', t: 'Line manager approval — ' + (S.members[r.mgr]?.name || 'assigned manager'), u: r.mgr });
-function flowOf(f, r) { const fl = baseFlow(f); return r?.mgr ? { ...fl, steps: [MGRSTEP(r), ...fl.steps] } : fl; }
-const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.by !== S.me && (r.mgr === S.me || S.admin)) : hasRole(st.r));   // never your own request as its line manager
+// r.asg = { s: [{r, u}], c: [{r, u}] }: who the originator picked for each approval (s) and close-out (c) step; u '*' = anyone holding the role
+function flowOf(f, r) { const fl = baseFlow(f), a = r?.asg;
+  const pin = (arr, k) => (arr || []).map((st, i) => { const q = a?.[k]?.[i]; return q && q.r === st.r && q.u && q.u !== '*' ? { ...st, u: q.u } : st; });
+  const out = a ? { ...fl, steps: pin(fl.steps, 's'), close: fl.close ? pin(fl.close, 'c') : null } : fl;
+  return r?.mgr ? { ...out, steps: [MGRSTEP(r), ...out.steps] } : out; }
+const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.by !== S.me && (r.mgr === S.me || S.admin)) : hasRole(st.r) && (!st.u || st.u === S.me || S.admin));   // never your own request as its line manager
 // who can sign a role step on a project: people holding that role whose projects include it
-const signers = (role, proj) => Object.entries(S.members).filter(([, m]) => (m.admin || m.status === 'approved') && (m.roles || []).includes(role) && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === proj))).map(([id, m]) => ({ id, name: m.name || 'User' }));
+const signers = (role, proj) => Object.entries(S.members).filter(([, m]) => (m.admin || m.status === 'approved') && (m.roles || []).includes(role) && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === proj))).map(([id, m]) => ({ id, name: m.name || 'User', job: m.job || '' }));
 function baseFlow(f) {
   const o = S.cfg.flows?.[f.id]; if (!o) return f.flow;
   const lab = (arr, r) => (arr || []).find(s => s.r === r)?.t || (ROLES[r] + ' approval');
@@ -734,8 +747,8 @@ const ST = { draft: ['Draft', 'st-draft'], review: ['In review', 'st-rev'], retu
   suspended: ['Suspended — stop work', 'st-ret'], closing: ['Close-out in review', 'st-rev'], closed: ['Closed', 'st-done'], approved: ['Approved', 'st-act'],
   recorded: ['Recorded', 'st-done'], findings: ['Open findings', 'st-ret'], cancelled: ['Cancelled', 'st-done'] };
 function stLabel(r) { const f = FORM[r.form], fl = flowOf(f, r);
-  if (r.status === 'review') return ['Awaiting ' + (fl.steps[r.step]?.r === 'MGR' ? nm(r.mgr) + ' (line manager)' : (ROLES[fl.steps[r.step]?.r] || '…')), 'st-rev'];
-  if (r.status === 'closing') return ['Close-out: awaiting ' + (ROLES[fl.close[r.cstep]?.r] || '…'), 'st-rev'];
+  if (r.status === 'review') return ['Awaiting ' + (fl.steps[r.step]?.r === 'MGR' ? nm(r.mgr) + ' (line manager)' : fl.steps[r.step]?.u ? nm(fl.steps[r.step].u) + ' (' + (ROLES[fl.steps[r.step].r] || '') + ')' : (ROLES[fl.steps[r.step]?.r] || '…')), 'st-rev'];
+  if (r.status === 'closing') return ['Close-out: awaiting ' + (fl.close[r.cstep]?.u ? nm(fl.close[r.cstep].u) + ' (' + (ROLES[fl.close[r.cstep].r] || '') + ')' : (ROLES[fl.close[r.cstep]?.r] || '…')), 'st-rev'];
   if (r.status === 'active' && expired(r)) return ['Expired — close out', 'st-ret'];
   if (r.status === 'active' && !f.ptw) return ST.approved; return ST[r.status] || [r.status, 'st-draft']; }
 function holder(r) { const fl = flowOf(FORM[r.form], r);
@@ -971,10 +984,13 @@ function viewEdit(v, h) {
   S.editing = h; const d = S.draft, fl = flowOf(f); v.dataset.np = S.cfg.projects.length;
   if (!d.proj && h.startsWith('new-')) d.proj = defProj();   // opened before the project list arrived
   v.innerHTML = `<div class="band head"><div><span class="fno">${esc(f.no)}${d.no ? ' · ' + esc(d.no) : ''}</span><h1>${esc(f.title)}</h1>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}<p class="lede">Signs off: ${fl.steps.map(s => esc(ROLES[s.r])).join(' → ') || 'recorded on submit'}${fl.close ? '. Close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}</p></div></div>
-   <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}<option value="${NEWP}">My project is not in the list…</option></select></div></div><div id="pq_box"></div>
+   <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}<option value="${NEWP}">My project is not in the list…</option></select></div></div><div id="pq_box"></div><div id="rt_box"></div>
    ${formHTML(f, d.data, false)}<p id="err" class="err" role="alert"></p><div class="bar sbar"><a class="ghost" href="#forms" id="discard">Cancel</a><button type="button" class="ghost" id="saveD">Save draft</button><button type="submit" class="btn">Submit${fl.steps.length ? `<span class="only-wide">&nbsp;to ${esc(ROLES[fl.steps[0].r])}</span>` : ''}</button></div></form>`;
-  const ed = $('#ed'), grab = () => { d.data = collect(ed, f, d.data); const ps = $('#f_proj'); if (ps.options.length > 2) d.proj = ps.value === NEWP ? '' : ps.value; };   // an empty list means projects are still loading: keep the chosen one
+  const ed = $('#ed'), grab = () => { d.data = collect(ed, f, d.data); const ps = $('#f_proj'); if (ps.options.length > 2) d.proj = ps.value === NEWP ? '' : ps.value;
+    $$('[data-asg]', ed).forEach(sel => { const k = sel.dataset.asg[0], i = +sel.dataset.asg.slice(1); ((d.asg ||= {})[k] ||= [])[i] = { r: sel.dataset.r, u: sel.value }; }); };   // an empty list means projects are still loading: keep the chosen one
   bindProjReq($('#f_proj'), $('#pq_box'));
+  const drawRoute = () => { $('#rt_box').innerHTML = routeBoxHTML(f, d); bindRouteBox($('#rt_box'), f, d); }; drawRoute();
+  $('#f_proj').addEventListener('change', () => { grab(); drawRoute(); });
   S.grab = grab; let keepT; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => { if (S.draft === d && $('#ed') === ed) { grab(); Draft.save(h, d); } }, 400); };
   const fail = html => { const e = $('#err'); e.innerHTML = html; e.scrollIntoView({ block: 'center' }); };
   ed.addEventListener('input', () => { refreshCalcs(ed); keep(); }); ed.addEventListener('change', keep);
@@ -988,7 +1004,12 @@ function viewEdit(v, h) {
     const cf = conflictsFor(d); if (cf.length && S.cfOk !== d.id) { const hot = cf.filter(q => (DANGER[f.id] || []).includes(q.form));
       fail(`<b>${hot.length ? 'Dangerous overlap' : 'Overlap'} — other permits at the same place and time:</b><br>${cf.map(q => `<a href="#rec-${esc(q.id)}" target="_blank">${esc(q.no)}</a> ${esc(FORM[q.form].title)} · ${esc(q.data.location || '')} · ${esc(q.data.from || '')}–${esc(q.data.to || '')} (${esc(stLabel(q)[0])})`).join('<br>')}<br>${hot.length ? 'For example, hot work next to confined space or excavation must be coordinated (SIMOPS). ' : ''}Coordinate with the other permit holder, then press Submit again to confirm.`);
       S.cfOk = d.id; return; } S.cfOk = 0;
-    const id = d.id; clearTimeout(keepT); Draft.clear(); S.editing = null; const dd = d; S.draft = null; await act({ ...dd, log: dd.log || [] }, 'submit'); location.replace('#rec-' + id); };   // replace: Back must not return to a blank copy of the form
+    const plan = routePlan(f, d), none = plan.filter(p => !p.people.length), unset = plan.filter(p => p.people.length && !p.u);
+    if (none.length) { fail('Nobody on ' + esc(d.proj) + ' is registered yet as: ' + [...new Set(none.map(p => esc(ROLES[p.r])))].join(', ') + '. Invite them from “Who signs this” above — the form cannot be approved without them.'); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
+    if (unset.length) { fail('Choose who signs: ' + [...new Set(unset.map(p => esc(ROLES[p.r])))].join(', ')); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
+    d.asg = { s: plan.filter(p => p.kind === 's').map(p => ({ r: p.r, u: p.u })), c: plan.filter(p => p.kind === 'c').map(p => ({ r: p.r, u: p.u })) };
+    showRoute(f, d, plan, async () => { const id = d.id; clearTimeout(keepT); Draft.clear(); S.editing = null; const dd = d; S.draft = null; await act({ ...dd, log: dd.log || [] }, 'submit'); location.replace('#rec-' + id); },   // replace: Back must not return to a blank copy of the form
+      () => { clearTimeout(keepT); grab(); Draft.save(h, d); }); };   // replace: Back must not return to a blank copy of the form
 }
 function viewRec(v, id) {
   const r = S.records.find(x => x.id === id); if (!r) { v.innerHTML = `<div class="band"><p class="empty">${S.loaded.rec ? 'Record not found.' : 'Loading…'}</p></div>`; return; }
@@ -1001,11 +1022,11 @@ function viewRec(v, id) {
   fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: (r.status === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(r.status), cur: r.status === 'review' && i === r.step, who: [...r.log].reverse().find(x => x.a === 'Approved' && x.t === s.t) }));
   if (fl.close) { steps.push({ t: 'Active — engineer starts work', done: ['closing', 'closed', 'active', 'suspended'].includes(r.status), cur: r.status === 'active' || r.status === 'suspended' });
     steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(r.status), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
-    fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: [...r.log].reverse().find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
+    fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: [...r.log].reverse().find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
   const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
   v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projName(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
      ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
-     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(r.proj)} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
+     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.u && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(r.proj)} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
    <div class="band actions" ${Object.keys(a).filter(k => k !== 'live').length ? '' : 'hidden'}><h3>${pending ? 'Your sign-off: ' + esc(pending.t) : 'Actions'}</h3>
      ${a.closeReq ? `<div class="chks"><label class="ck"><input type="radio" name="cres" value="complete" checked><span>The work is complete</span></label><label class="ck"><input type="radio" name="cres" value="incomplete"><span>The work is incomplete — left in condition below</span></label></div>` : ''}
      ${a.approve || a.capprove ? sigBlockHTML() : ''}
@@ -1039,7 +1060,9 @@ function notifyHTML(r) {
   const f = FORM[r.form], fl = flowOf(f, r), url = location.origin + location.pathname + '#rec-' + r.id;
   let role = null, who = [];
   if (r.status === 'review') role = fl.steps[r.step]?.r; else if (r.status === 'closing') role = fl.close[r.cstep]?.r; else if (r.status === 'findings') role = 'HSE';
+  const pinned = (r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null)?.u;
   if (role === 'MGR') who = r.mgr && r.mgr !== S.me ? [[r.mgr, S.members[r.mgr] || {}]] : [];
+  else if (role && pinned) who = pinned !== S.me ? [[pinned, S.members[pinned] || {}]] : [];
   else if (role) who = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (!(m.projects || []).length || m.projects.includes('ALL') || m.projects.includes(r.proj)));
   else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(r.status) && r.by !== S.me) who = [[r.by, S.members[r.by] || {}]];
   if (!who.length) return '';
@@ -1307,7 +1330,7 @@ function viewNewPw(v) {
 /* ================= boot ================= */
 document.addEventListener('change', e => { if (e.target.matches('[data-acting]')) { S.acting = e.target.value; try { localStorage.setItem('acting', S.acting); } catch {} closeSheet(); render(); } if (e.target.id === 'projsel') { S.proj = e.target.value; render(); } });
 let hops = 0;
-window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; S.dirty = null; closeSheet(); if (!location.hash.startsWith('#new-') && !location.hash.startsWith('#edit-')) { S.editing = null; S.draft = null; } render(); window.scrollTo(0, 0); enter(); });
+window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; S.dirty = null; closeRoute(); closeSheet(); if (!location.hash.startsWith('#new-') && !location.hash.startsWith('#edit-')) { S.editing = null; S.draft = null; } render(); window.scrollTo(0, 0); enter(); });
 /* ---------- app chrome: back key, More sheet, sign out, keyboard ---------- */
 function sheet(html) { const s = $('#sheet'); $('.shp', s).innerHTML = '<div class="grab" data-close></div>' + html; s.hidden = false; document.documentElement.classList.add('lock'); }
 function closeSheet() { const s = $('#sheet'); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove('lock'); } }
@@ -1367,6 +1390,8 @@ function targetsFor(x) {
   const f = FORM[x.form], fl = flowOf(f, x); let role = null, ids = [];
   if (x.status === 'review') role = fl.steps[x.step]?.r;
   if (role === 'MGR') return { role, ids: x.mgr && x.mgr !== S.me ? [x.mgr] : [] }; else if (x.status === 'closing') role = fl.close[x.cstep]?.r; else if (x.status === 'findings') role = 'HSE';
+  const pinned = (x.status === 'review' ? fl.steps[x.step] : x.status === 'closing' ? fl.close[x.cstep] : null)?.u;
+  if (role && pinned) return { role, ids: pinned !== S.me ? [pinned] : [] };
   if (role) ids = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === x.proj))).map(([id]) => id);
   else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me) ids = [x.by];
   return { role, ids };
@@ -1598,7 +1623,7 @@ const I18N = {
     'Draft': 'مسودة', 'Returned': 'مُعاد', 'Active — work may start': 'ساري — يمكن بدء العمل', 'Suspended — stop work': 'موقوف — أوقف العمل', 'Close-out in review': 'الإغلاق قيد المراجعة', 'Closed': 'مغلق', 'Approved': 'معتمد', 'Recorded': 'مسجّل', 'Open findings': 'ملاحظات مفتوحة', 'Cancelled': 'ملغي', 'Expired — close out': 'منتهي — يجب الإغلاق',
     'Corrective actions': 'الإجراءات التصحيحية', 'Open': 'مفتوح', 'Overdue': 'متأخر', 'Mine': 'المسندة لي', 'Assigned to me': 'مسندة لي', '+ New observation / action': '+ ملاحظة / إجراء جديد', 'Assign / edit': 'إسناد / تعديل', 'Close with photo': 'إغلاق بصورة', 'Reopen': 'إعادة فتح', 'Notifications': 'الإشعارات', 'Mark all read': 'تعليم الكل كمقروء',
     'Sign in': 'دخول', 'Create account': 'إنشاء حساب', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور', 'Full name': 'الاسم الكامل', 'Request access': 'طلب صلاحية', 'Send request': 'إرسال الطلب', 'Waiting for approval': 'بانتظار الموافقة', 'Project': 'المشروع', 'Job title': 'المسمى الوظيفي', 'Photos & attachments': 'الصور والمرفقات', 'Add photo': 'إضافة صورة',
-    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'SENT': 'تم الإرسال', 'Download PDF (signed)': 'تحميل PDF موقّع', 'Word copy (no signatures)': 'نسخة Word بدون توقيعات', 'Print with QR': 'طباعة مع QR', 'Position': 'الوظيفة', 'Report a problem': 'بلاغ أو اقتراح', 'Send to department head': 'إرسال لرئيس القسم', 'Send request to department head': 'إرسال الطلب لرئيس القسم', 'Project code': 'كود المشروع', 'Project name': 'اسم المشروع', 'A fault in the app': 'عطل في التطبيق', 'A suggestion': 'اقتراح', 'A problem': 'مشكلة', 'Details': 'التفاصيل', 'Add project': 'إضافة المشروع', 'Mark as handled': 'تم التعامل', 'Dismiss': 'تجاهل', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
+    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'SENT': 'تم الإرسال', 'Who signs this': 'من سيوقّع', 'Check the route': 'راجع مسار الاعتماد', 'Confirm and submit': 'تأكيد وإرسال', 'Back to the form': 'رجوع للنموذج', 'Invite on WhatsApp': 'دعوة على واتساب', 'Ask the department head': 'إبلاغ رئيس القسم', 'Download PDF (signed)': 'تحميل PDF موقّع', 'Word copy (no signatures)': 'نسخة Word بدون توقيعات', 'Print with QR': 'طباعة مع QR', 'Position': 'الوظيفة', 'Report a problem': 'بلاغ أو اقتراح', 'Send to department head': 'إرسال لرئيس القسم', 'Send request to department head': 'إرسال الطلب لرئيس القسم', 'Project code': 'كود المشروع', 'Project name': 'اسم المشروع', 'A fault in the app': 'عطل في التطبيق', 'A suggestion': 'اقتراح', 'A problem': 'مشكلة', 'Details': 'التفاصيل', 'Add project': 'إضافة المشروع', 'Mark as handled': 'تم التعامل', 'Dismiss': 'تجاهل', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
 };
 let LANG = (() => { try { const l = localStorage.getItem('lang'); return LANGS[l] ? l : 'en'; } catch { return 'en'; } })();   // a saved language that no longer exists falls back to English
 function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
@@ -1804,9 +1829,10 @@ function bindHeadReqs(root) {
 function viewReport(v) {
   v.innerHTML = `<div class="band head"><div><h1>Report a problem</h1><p class="lede">A fault in the app, a suggestion, or a problem you want the department head to know about. It goes straight to the department head.</p></div></div>
    <form id="rp" class="band paper" style="padding:16px;max-width:720px" novalidate><div class="flds">
-   <div class="fld wide"><label>What is it?</label><div class="chks">${[['Fault', 'A fault in the app'], ['Suggestion', 'A suggestion'], ['Problem', 'A problem']].map(([k, l], i) => `<label class="ck"><input type="radio" name="rp_k" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div></div>
-   <div class="fld wide"><label for="rp_t">Details<b class="req">*</b></label><textarea id="rp_t" rows="6" maxlength="540" placeholder="What happened, on which screen, and what you expected"></textarea></div></div>
+   <div class="fld wide"><label>What is it?</label><div class="chks">${[['Fault', 'A fault in the app'], ['Suggestion', 'A suggestion'], ['Problem', 'A problem']].map(([k, l], i) => `<label class="ck"><input type="radio" name="rp_k" value="${k}" ${(S.reportPrefill ? k === 'Problem' : !i) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
+   <div class="fld wide"><label for="rp_t">Details<b class="req">*</b></label><textarea id="rp_t" rows="6" maxlength="540" placeholder="What happened, on which screen, and what you expected">${esc(S.reportPrefill || '')}</textarea></div></div>
    <p id="err" class="err" role="alert"></p><div class="bar"><button class="btn" type="submit">Send to department head</button></div></form>`;
+  S.reportPrefill = '';
   $('#rp').onsubmit = async e => { e.preventDefault(); const text = $('#rp_t').value.trim().replace(/\s+/g, ' '), kind = $('input[name=rp_k]:checked').value;
     if (text.length < 5) { $('#err').textContent = 'Write a few words about it.'; return; }
     const btn = $('#rp button[type=submit]'); btn.disabled = true;
@@ -1835,6 +1861,49 @@ async function downloadPDF(r) {
     await download(`${r.no || 'record'} ${f.title}.pdf`, blob, 'application/pdf'); toast('PDF ready');
   } catch (e) { toast('The PDF could not be made: ' + (e.message || e), 1); }
   wrap.remove();
+}
+
+/* ---------- the route: who signs, chosen before submit, confirmed on one screen ---------- */
+function routePlan(f, d) {
+  const fl = baseFlow(f), out = [];
+  const add = (kind, st, i) => { const people = d.proj ? signers(st.r, d.proj) : [], q = d.asg?.[kind]?.[i]; let u = q && q.r === st.r ? q.u : '';
+    if (u && u !== '*' && !people.some(p => p.id === u)) u = ''; if (u === '*' && people.length < 2) u = '';
+    if (!u && people.length === 1) u = people[0].id;
+    out.push({ kind, i, r: st.r, t: st.t, people, u }); };
+  fl.steps.forEach((st, i) => add('s', st, i)); (fl.close || []).forEach((st, i) => add('c', st, i)); return out;
+}
+const inviteText = (role, proj) => `You are needed on GCC HSE Hub as ${ROLES[role]} for project ${proj} ${projName(proj)} to sign permits and forms.\n1. Open ${location.origin + location.pathname}\n2. Create an account\n3. Ask for the role "${ROLES[role]}" on ${proj}\n\nمطلوب توقيعك على تصاريح مشروع ${proj} بصفة ${ROLES[role]}. افتح الرابط واعمل حساب واطلب الصفة دي.`;
+function routeBoxHTML(f, d) {
+  const plan = routePlan(f, d); if (!plan.length) return '';
+  const me = member(), mgr = me.manager && me.manager !== S.me && S.members[me.manager] ? me.manager : null;
+  return `<div class="rtbox paper"><h3>Who signs this</h3>${!d.proj ? '<p class="sub">Choose the project first — the people who sign depend on it.</p>' : `<p class="sub">Pick the person for each signature on ${esc(d.proj)}. You will see the whole route again before you submit.</p>
+    <div class="flds">${mgr ? `<div class="fld"><label>Line manager approval</label><div class="rtfix">${esc(nm(mgr))}${S.members[mgr].job ? ' — ' + esc(S.members[mgr].job) : ''}</div></div>` : ''}${plan.map(p => `<div class="fld"><label>${esc(p.t)} <span class="sub">${esc(ROLES[p.r])}${p.kind === 'c' ? ' · close-out' : ''}</span></label>${p.people.length ?
+      `<select data-asg="${p.kind}${p.i}" data-r="${p.r}"><option value="">Choose…</option>${p.people.map(x => `<option value="${esc(x.id)}" ${x.id === p.u ? 'selected' : ''}>${esc(x.name)}${x.job ? ' — ' + esc(x.job) : ''}</option>`).join('')}${p.people.length > 1 ? `<option value="*" ${p.u === '*' ? 'selected' : ''}>Anyone holding this role (${p.people.length})</option>` : ''}</select>` :
+      `<p class="note bad" style="margin:0">Nobody on ${esc(d.proj)} is registered as ${esc(ROLES[p.r])} yet.</p><div class="bar" style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteText(p.r, d.proj))}">Invite on WhatsApp</a><button type="button" class="ghost sm" data-askhead="${p.r}">Ask the department head</button></div>`}</div>`).join('')}</div>`}</div>`;
+}
+function bindRouteBox(box, f, d) {
+  $$('[data-askhead]', box).forEach(b => b.onclick = async () => { b.disabled = true; const r = b.dataset.askhead;
+    if (await sendToHead(FREQ + '[Problem] No ' + ROLES[r] + ' on ' + d.proj, 'Nobody is registered as ' + ROLES[r] + ' on ' + d.proj + ' ' + projName(d.proj) + ', so ' + f.title + ' cannot be approved there. — ' + S.myName)) toast('The department head has been told'); else b.disabled = false; });
+}
+function closeRoute() { const o = $('#route'); if (o) { o.remove(); document.documentElement.classList.remove('lock'); } }
+function showRoute(f, d, plan, go, keepDraft) {
+  closeRoute();
+  const me = member(), mgr = me.manager && me.manager !== S.me && S.members[me.manager] ? me.manager : null, fl = baseFlow(f);
+  const who = p => p.u === '*' ? p.people.map(x => x.name).join(', ') + ' — any one of them' : (x => x ? x.name + (x.job ? ' — ' + x.job : '') : '')(p.people.find(x => x.id === p.u));
+  const rows = [{ t: 'Raised by you', role: myPos() || '', n: S.myName }];
+  if (mgr) rows.push({ t: 'Line manager approval', role: 'Line manager', n: nm(mgr) + (S.members[mgr].job ? ' — ' + S.members[mgr].job : '') });
+  plan.filter(p => p.kind === 's').forEach(p => rows.push({ t: p.t, role: ROLES[p.r], n: who(p) }));
+  if (fl.close) { rows.push({ t: 'Active — work may start', role: '', n: '' }, { t: 'Close-out requested', role: '', n: 'You, when the work is finished' });
+    plan.filter(p => p.kind === 'c').forEach(p => rows.push({ t: p.t, role: ROLES[p.r] + ' · close-out', n: who(p) })); rows.push({ t: 'Closed', role: '', n: '' }); }
+  else rows.push({ t: fl.steps.length || mgr ? 'Approved' : 'Recorded', role: '', n: '' });
+  const o = document.createElement('div'); o.id = 'route';
+  o.innerHTML = `<div class="band"><span class="fno">${esc(f.no)} · ${esc(d.proj)} ${esc(projName(d.proj))}</span><h1>Check the route</h1><p class="lede">${esc(f.title)} will go to these people, in this order. Every one of them has to sign. If a name or position is wrong, go back or report it.</p>
+    <ol class="rtl">${rows.map((x, i) => `<li><i>${i + 1}</i><div><b>${esc(x.t)}</b>${x.role ? `<span>${esc(x.role)}</span>` : ''}${x.n ? `<strong>${esc(x.n)}</strong>` : ''}</div></li>`).join('')}</ol>
+    <div class="bar"><button type="button" class="btn" id="rt_ok">Confirm and submit</button><button type="button" class="ghost" id="rt_back">Back to the form</button><button type="button" class="ghost danger" id="rt_rep">Report a problem</button></div></div>`;
+  document.body.appendChild(o); document.documentElement.classList.add('lock');
+  $('#rt_back').onclick = closeRoute;
+  $('#rt_ok').onclick = async () => { $('#rt_ok').disabled = true; closeRoute(); await go(); };
+  $('#rt_rep').onclick = () => { keepDraft && keepDraft(); S.reportPrefill = 'Route for ' + f.title + ' on ' + d.proj + ': ' + rows.filter(x => x.n).map(x => x.t + ' = ' + x.n).join('; ') + '. What is wrong: '; closeRoute(); location.hash = 'report'; };
 }
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
