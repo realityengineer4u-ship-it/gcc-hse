@@ -1,0 +1,29 @@
+{
+ "name": "GCC HSE Hub",
+ "short_name": "GCC HSE",
+ "description": "GCC Contracting HSE permits, inspections, actions and weekly performance",
+ "start_url": "./#inbox",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#1c2126",
+ "theme_color": "#1c2126",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

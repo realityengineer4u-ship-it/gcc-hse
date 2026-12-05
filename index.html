@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GCC HSE Hub</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c2126"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GCC HSE"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: site-office clarity — a permit board you trust at 6am, no decoration.
@@ -34,6 +35,8 @@ a{color:inherit}.sub,.meta{color:var(--mute);font-size:14px}.empty{color:var(--m
 .kv{border-collapse:collapse;margin:8px 0}.kv td{padding:3px 10px 3px 0;vertical-align:top}.kv td:first-child{color:var(--mute);white-space:nowrap}
 .verify{max-width:640px;margin:0 auto}.vbox{border-radius:10px;padding:26px 12px;text-align:center;margin:10px 0 6px}.vbox span{font:800 46px "Barlow Condensed",sans-serif;letter-spacing:.04em}.vbox.ok{background:var(--okb);color:var(--ok);border:3px solid var(--ok)}.vbox.bad{background:var(--badb);color:var(--bad);border:3px solid var(--bad)}.vbox.done{background:var(--dnb);color:var(--dn);border:3px solid var(--dn)}
 [dir=rtl] .ntp{right:auto;left:12px}[dir=rtl] .bell b{right:auto;left:-6px}[dir=rtl] .remind,[dir=rtl] .note{border-left:0;border-right:5px solid currentColor}[dir=rtl] fieldset,[dir=rtl] .printsheet,[dir=rtl] .paper{direction:ltr;text-align:left}
+.sigbox{margin:10px 0}#sigpad{width:100%;max-width:520px;height:auto;aspect-ratio:13/4;border:2px dashed var(--line);border-radius:8px;touch-action:none;background:#fff;display:block}.sigimg{height:46px;background:#fff;border-radius:4px;margin-top:4px}
+.appband{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--y);border-radius:8px;padding:10px 14px}.appband p{margin:0;flex:1 1 280px}
 @media print{header,#nav,.noprint,#toast,#offbar,.ntp{display:none!important}body{background:#fff;color:#000}.band{padding:0!important;margin:0!important}.printsheet{border:0}}
 </style></head><body>
 <style>
@@ -430,7 +433,11 @@ async function names() {}
 const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' : '—'));
 
 /* ================= workflow engine ================= */
-function flowOf(f) {
+ROLES.MGR = 'Line manager';
+const MGRSTEP = r => ({ r: 'MGR', t: 'Line manager approval — ' + (S.members[r.mgr]?.name || 'assigned manager'), u: r.mgr });
+function flowOf(f, r) { const fl = baseFlow(f); return r?.mgr ? { ...fl, steps: [MGRSTEP(r), ...fl.steps] } : fl; }
+const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.mgr === S.me || S.admin) : hasRole(st.r));
+function baseFlow(f) {
   const o = S.cfg.flows?.[f.id]; if (!o) return f.flow;
   const lab = (arr, r) => (arr || []).find(s => s.r === r)?.t || (ROLES[r] + ' approval');
   return { ...f.flow, steps: (o.steps || []).map(r => ({ r, t: lab(f.flow.steps, r) })), close: f.flow.close ? (o.close || []).map(r => ({ r, t: lab(f.flow.close, r) })) : null };
@@ -438,12 +445,12 @@ function flowOf(f) {
 const ST = { draft: ['Draft', 'st-draft'], review: ['In review', 'st-rev'], returned: ['Returned', 'st-ret'], active: ['Active — work may start', 'st-act'],
   suspended: ['Suspended — stop work', 'st-ret'], closing: ['Close-out in review', 'st-rev'], closed: ['Closed', 'st-done'], approved: ['Approved', 'st-act'],
   recorded: ['Recorded', 'st-done'], findings: ['Open findings', 'st-ret'], cancelled: ['Cancelled', 'st-done'] };
-function stLabel(r) { const f = FORM[r.form], fl = flowOf(f);
-  if (r.status === 'review') return ['Awaiting ' + (ROLES[fl.steps[r.step]?.r] || '…'), 'st-rev'];
+function stLabel(r) { const f = FORM[r.form], fl = flowOf(f, r);
+  if (r.status === 'review') return ['Awaiting ' + (fl.steps[r.step]?.r === 'MGR' ? nm(r.mgr) + ' (line manager)' : (ROLES[fl.steps[r.step]?.r] || '…')), 'st-rev'];
   if (r.status === 'closing') return ['Close-out: awaiting ' + (ROLES[fl.close[r.cstep]?.r] || '…'), 'st-rev'];
   if (r.status === 'active' && expired(r)) return ['Expired — close out', 'st-ret'];
   if (r.status === 'active' && !f.ptw) return ST.approved; return ST[r.status] || [r.status, 'st-draft']; }
-function holder(r) { const fl = flowOf(FORM[r.form]);
+function holder(r) { const fl = flowOf(FORM[r.form], r);
   if (r.status === 'review') return fl.steps[r.step]?.r; if (r.status === 'closing') return fl.close[r.cstep]?.r;
   if (['returned', 'draft', 'active', 'suspended'].includes(r.status)) return 'owner'; if (r.status === 'findings') return 'HSE'; return null; }
 function validTo(d) { if (!d.date || !d.to) return null; const [y, m, dd] = (d.dateTo || d.date).split('-').map(Number); const [h, mi] = d.to.split(':').map(Number);
@@ -454,10 +461,10 @@ function findings(f, d) { let n = 0;
     if (t === 'yn') (o.items || []).forEach((it, i) => { if (it[0] === '#') return; const a = d[k]?.[i] || {}; if ((a.g || []).some(v => ['NO', 'No', 'BAD'].includes(v)) || a.flag) n++; });
     if (t === 'mx') (d[k] || []).forEach(row => Object.values(row || {}).forEach(v => { if (v === '✗') n++; }));
   } return n; }
-function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f), mine = r.by === S.me || S.admin, a = {};
+function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f, r), mine = r.by === S.me || S.admin, a = {};
   if (['draft', 'returned'].includes(r.status) && mine) a.edit = a.submit = a.cancel = 1;
-  if (r.status === 'review' && hasRole(fl.steps[r.step]?.r)) a.approve = a.ret = 1;
-  if (r.status === 'closing' && hasRole(fl.close[r.cstep]?.r)) a.capprove = a.cret = 1;
+  if (r.status === 'review' && canSign(fl.steps[r.step], r)) a.approve = a.ret = 1;
+  if (r.status === 'closing' && canSign(fl.close[r.cstep], r)) a.capprove = a.cret = 1;
   if (r.status === 'active' && fl.close && (mine || hasRole('ENG'))) a.closeReq = 1;
   if (r.status === 'active' && fl.close && (hasRole('HSE') || hasRole('CM'))) a.suspend = 1;
   if (r.status === 'suspended' && (hasRole('HSE') || hasRole('CM'))) a.reinstate = 1;
@@ -465,9 +472,10 @@ function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f), 
   if (['active', 'approved'].includes(r.status) && (mine || hasRole('HSE'))) a.live = 1;
   return a; }
 async function act(r, type, note, extra = {}) {
-  const f = FORM[r.form], fl = flowOf(f), x = JSON.parse(JSON.stringify(r)), role = type === 'submit' ? (S.admin ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
-  const log = (a, st) => x.log.push({ u: S.me, role: S.admin ? S.acting : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now() });
+  const f = FORM[r.form], x = JSON.parse(JSON.stringify(r)); let fl = flowOf(f, r); const role = type === 'submit' ? (S.admin ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
+  const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : S.admin ? S.acting : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
   if (type === 'submit') {
+    const mg = S.members[x.by]?.manager; x.mgr = mg && mg !== x.by && S.members[mg] ? mg : null; fl = flowOf(f, x);
     if (!x.no) { const seq = S.records.filter(q => q.form === x.form && q.proj === x.proj && q.no).length + 1; x.no = `${(x.proj || 'GCC').replace(/\s/g, '')}-${f.code}-${pad(seq, 4)}`; }
     x.validTo = validTo(x.data); x.log.push({ u: S.me, role, a: 'Submitted', n: note || '', at: Date.now() });
     if (fl.steps.length) { x.status = 'review'; x.step = 0; } else x.status = (fl.findings && findings(f, x.data)) ? 'findings' : 'recorded';
@@ -607,7 +615,7 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   ({ actions: viewActions, inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
 }
 function renderTop() {
-  const roles = S.admin ? Object.keys(ROLES) : (member().roles || []);
+  const roles = S.admin ? Object.keys(ROLES).filter(r => r !== 'MGR') : (member().roles || []);
   if (!$('#bell')) { $('#who').insertAdjacentHTML('beforebegin', `<button id="bell" class="bell" type="button"></button><div id="ntp" class="ntp" hidden></div><select id="lang" class="lang" aria-label="Language">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${l}</option>`).join('')}</select>`); $('#lang').onchange = e => setLang(e.target.value); renderBell(); }
   $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${readOnly() ? '<span class="norole">Read-only access</span>' : roles.length ? `<label class="act">Acting as <select id="acting">${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<span class="norole">No role on this account</span>'}`;
   const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
@@ -618,12 +626,12 @@ function renderTop() {
   $('#who').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="signout" style="color:#fff;border-color:#444c53">Sign out</button>');
   $('#signout').onclick = async () => { await S.sb.auth.signOut(); location.hash = ''; location.reload(); };
 }
-const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (S.admin || !member().projects?.length || myProjects().includes(r.proj)));
+const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (S.admin || r.mgr === S.me || !member().projects?.length || myProjects().includes(r.proj)));
 function card(r) { const f = FORM[r.form], [l, c] = stLabel(r), d = r.data || {};
   return `<a class="card" href="#rec-${esc(r.id)}"><div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projName(r.proj))} · ${esc(nm(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
 function viewInbox(v) {
-  const rs = visible(), fl = r => flowOf(FORM[r.form]);
-  const wait = rs.filter(r => (r.status === 'review' && hasRole(fl(r).steps[r.step]?.r)) || (r.status === 'closing' && hasRole(fl(r).close[r.cstep]?.r)) || (r.status === 'findings' && hasRole('HSE')));
+  const rs = visible(), fl = r => flowOf(FORM[r.form], r);
+  const wait = rs.filter(r => (r.status === 'review' && canSign(fl(r).steps[r.step], r)) || (r.status === 'closing' && canSign(fl(r).close[r.cstep], r)) || (r.status === 'findings' && hasRole('HSE')));
   const ret = rs.filter(r => r.by === S.me && ['returned', 'draft'].includes(r.status));
   const act = rs.filter(r => r.by === S.me && ['active', 'suspended'].includes(r.status) && FORM[r.form].ptw);
   const exp = rs.filter(r => expired(r) && (hasRole('HSE') || hasRole('CM') || r.by === S.me));
@@ -631,7 +639,7 @@ function viewInbox(v) {
   const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
   v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">Everything waiting on you as <b>${esc(ROLES[S.acting] || '—')}</b>${S.proj ? ' on ' + esc(projName(S.proj)) : ''}. Permits flow Engineer → HSE → CM, come back active for the engineer to start, then return through close-out.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
-   ${remindersHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
+   ${appBandHTML()}${remindersHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
    ${readOnly() ? '<div class="band"><p class="sub">You have read-only access: you can view permits, reports and actions on your projects, but not sign or raise forms.</p></div>' : '<div class="band"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>'}`;
 }
 function viewForms(v) {
@@ -667,26 +675,27 @@ function viewEdit(v, h) {
 }
 function viewRec(v, id) {
   const r = S.records.find(x => x.id === id); if (!r) { v.innerHTML = `<div class="band"><p class="empty">${S.loaded.rec ? 'Record not found.' : 'Loading…'}</p></div>`; return; }
-  S.editing = null; const f = FORM[r.form], fl = flowOf(f), a = canAct(r), [l, c] = stLabel(r), d = r.data || {}, nf_ = findings(f, d);
+  S.editing = null; const f = FORM[r.form], fl = flowOf(f, r), a = canAct(r), [l, c] = stLabel(r), d = r.data || {}, nf_ = findings(f, d);
   names([r.by, ...r.log.map(x => x.u)]);
   const steps = [{ t: 'Raised by ' + (ROLES[r.log[0]?.role] || 'originator'), done: r.status !== 'draft', who: r.log.find(x => x.a === 'Submitted') }];
   let ai = 0; const appr = r.log.filter(x => x.a === 'Approved');
-  fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, done: (r.status === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(r.status), cur: r.status === 'review' && i === r.step, who: [...r.log].reverse().find(x => x.a === 'Approved' && x.t === s.t) }));
+  fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: (r.status === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(r.status), cur: r.status === 'review' && i === r.step, who: [...r.log].reverse().find(x => x.a === 'Approved' && x.t === s.t) }));
   if (fl.close) { steps.push({ t: 'Active — engineer starts work', done: ['closing', 'closed', 'active', 'suspended'].includes(r.status), cur: r.status === 'active' || r.status === 'suspended' });
     steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(r.status), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
     fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: [...r.log].reverse().find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
   const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
   v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projName(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
      ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
-     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}</span>` : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
+     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
    <div class="band actions" ${Object.keys(a).filter(k => k !== 'live').length ? '' : 'hidden'}><h3>${pending ? 'Your sign-off: ' + esc(pending.t) : 'Actions'}</h3>
      ${a.closeReq ? `<div class="chks"><label class="ck"><input type="radio" name="cres" value="complete" checked><span>The work is complete</span></label><label class="ck"><input type="radio" name="cres" value="incomplete"><span>The work is incomplete — left in condition below</span></label></div>` : ''}
+     ${a.approve || a.capprove ? sigBlockHTML() : ''}
      <textarea id="note" rows="2" placeholder="${a.ret || a.cret ? 'Comment (required to return)' : 'Comment (optional)'}"></textarea>
      <div class="bar">${a.approve ? '<button class="btn" data-a="approve">Approve & sign</button><button class="ghost danger" data-a="ret">Return to originator</button>' : ''}${a.capprove ? '<button class="btn" data-a="capprove">Sign close-out</button><button class="ghost danger" data-a="cret">Return — not ready to close</button>' : ''}
      ${a.closeReq ? '<button class="btn" data-a="closeReq">Request close-out</button>' : ''}${a.suspend ? '<button class="ghost danger" data-a="suspend">Suspend — stop work</button>' : ''}${a.reinstate ? '<button class="btn" data-a="reinstate">Reinstate permit</button>' : ''}
      ${a.fclose ? '<button class="btn" data-a="fclose">Mark findings closed</button>' : ''}${a.edit ? `<a class="btn" href="#edit-${esc(r.id)}">Edit</a>${r.status === 'draft' ? '' : ''}` : ''}${a.cancel ? '<button class="ghost danger" data-a="cancel">Cancel form</button>' : ''}</div><p id="err" class="err" role="alert"></p></div>
    ${notifyHTML(r)}<div class="band paper" id="body">${formHTML(f, d, true, !!a.live)}${a.live && f.sec.some(s => s.f.some(x => x[3]?.live)) ? '<div class="bar"><button class="ghost" id="saveLive">Save log updates</button></div>' : ''}</div>
-   <div class="band"><h3>Audit trail</h3><table class="log"><tbody>${r.log.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}<br><span class="sub">${esc(ROLES[x.role] || '')}</span></td></tr>`).join('') || '<tr><td>Not yet submitted.</td></tr>'}</tbody></table>
+   <div class="band"><h3>Audit trail</h3><table class="log"><tbody>${r.log.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}<br><span class="sub">${esc(ROLES[x.role] || '')}</span>${x.sig && /^data:image\/png;base64,/.test(x.sig) ? `<br><img class="sigimg" alt="Signature of ${esc(nm(x.u))}" src="${x.sig}">` : ''}</td></tr>`).join('') || '<tr><td>Not yet submitted.</td></tr>'}</tbody></table>
    <div class="bar">${r.status !== 'draft' ? `<a class="btn" href="#print-${esc(r.id)}">Print / PDF with QR</a>` : ''}<button class="ghost" id="dl">Download as Word (.doc)</button></div></div>
    <div class="band"><h3>Photos & attachments</h3>${filesHTML(r.files)}${!readOnly() && r.status !== 'cancelled' ? `<div class="bar">${pickerHTML('rfiles', 'Add photo')}<span class="sub" id="rfn"></span></div>` : ''}</div>
    ${(S.actions || []).some(x => x.src?.id === r.id) ? `<div class="band"><h3>Corrective actions from this form</h3><div class="cards">${S.actions.filter(x => x.src?.id === r.id).map(actionCard).join('')}</div></div>` : ''}`;
@@ -694,9 +703,11 @@ function viewRec(v, id) {
     const x = JSON.parse(JSON.stringify(r)); delete x.id; x.files = [...(r.files || []), ...files]; x.log.push({ u: S.me, role: S.acting, a: files.length + ' photo(s) added', at: Date.now() }); await Store.put('records', r.id, x); toast('Photo added'); };
   signFiles(v);
   $$('.acard [data-aact]', v).forEach(b => b.onclick = () => { location.hash = 'actions'; });
+  initSigPad();
   $$('[data-a]', v).forEach(b => b.onclick = async () => { const t = b.dataset.a, note = $('#note').value.trim();
     if ((t === 'ret' || t === 'cret' || t === 'suspend') && !note) { $('#err').textContent = 'Add a comment so the originator knows why.'; return; }
     const extra = t === 'closeReq' ? { result: $('input[name=cres]:checked').value, reason: note } : {};
+    if (t === 'approve' || t === 'capprove') { const sig = await takeSignature(); if (!sig) { $('#err').textContent = 'Draw your signature in the box and tick the confirmation to sign.'; return; } extra.sig = sig; }
     if (t === 'closeReq' && extra.result === 'incomplete' && !note) { $('#err').textContent = 'State the condition the work was left in.'; return; }
     b.disabled = true; await act(r, t, note, extra); });
   const sl = $('#saveLive'); if (sl) { $('#body').addEventListener('input', () => refreshCalcs($('#body'))); $('#body').addEventListener('click', e => { const b = e.target.closest('[data-addrow]'); if (b) { const x = JSON.parse(JSON.stringify(r)); x.data = collect($('#body'), f, x.data); (x.data[b.dataset.addrow] ||= []).push({}); delete x.id; Store.put('records', r.id, x); } });
@@ -704,10 +715,11 @@ function viewRec(v, id) {
   $('#dl').onclick = () => download(`${r.no || 'draft'} ${f.title}.doc`, docExport(r), 'application/msword');
 }
 function notifyHTML(r) {
-  const f = FORM[r.form], fl = flowOf(f), url = location.origin + location.pathname + '#rec-' + r.id;
+  const f = FORM[r.form], fl = flowOf(f, r), url = location.origin + location.pathname + '#rec-' + r.id;
   let role = null, who = [];
   if (r.status === 'review') role = fl.steps[r.step]?.r; else if (r.status === 'closing') role = fl.close[r.cstep]?.r; else if (r.status === 'findings') role = 'HSE';
-  if (role) who = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (!(m.projects || []).length || m.projects.includes(r.proj)));
+  if (role === 'MGR') who = r.mgr && r.mgr !== S.me ? [[r.mgr, S.members[r.mgr] || {}]] : [];
+  else if (role) who = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (!(m.projects || []).length || m.projects.includes(r.proj)));
   else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(r.status) && r.by !== S.me) who = [[r.by, S.members[r.by] || {}]];
   if (!who.length) return '';
   const msg = role ? `${r.no} · ${f.title} · ${projName(r.proj)} is waiting for your signature as ${ROLES[role]}: ${url}` : `${r.no} · ${f.title} is now “${stLabel(r)[0]}”${r.log.at(-1)?.n ? ' — ' + r.log.at(-1).n : ''}: ${url}`;
@@ -841,7 +853,7 @@ function viewRequest(v) {
    <div class="fld"><label for="rq_mob">Mobile (WhatsApp)<b class="req">*</b></label><input id="rq_mob" type="tel" value="${esc(u.user_metadata?.mobile || '')}" placeholder="+9715…"></div>
    <div class="fld"><label for="rq_job">Job title<b class="req">*</b></label><input id="rq_job" placeholder="e.g. Site Engineer"></div>
    <div class="fld"><label for="rq_proj">Project<b class="req">*</b></label><select id="rq_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}">${esc(p.code)} · ${esc(p.name)}</option>`).join('')}<option value="HO">Head office / several projects</option></select></div>
-   <div class="fld wide"><label for="rq_role">Role you need in the system<b class="req">*</b></label><select id="rq_role"><option value=""></option>${Object.entries(ROLES).filter(([k]) => k !== 'ADM').map(([k, r]) => `<option value="${k}">${esc(r)}</option>`).join('')}</select></div>
+   <div class="fld wide"><label for="rq_role">Role you need in the system<b class="req">*</b></label><select id="rq_role"><option value=""></option>${Object.entries(ROLES).filter(([k]) => k !== 'ADM' && k !== 'MGR').map(([k, r]) => `<option value="${k}">${esc(r)}</option>`).join('')}</select></div>
    <div class="fld wide"><label for="rq_note">Note to the department head</label><textarea id="rq_note" rows="2" placeholder="Anything else they should know"></textarea></div></div>
    <div class="bar"><button class="btn" type="submit">Send request</button><button class="ghost" type="button" id="rq_out">Sign out</button></div><p id="err" class="err" role="alert"></p></form>`;
   $('#rq_out').onclick = async () => { await S.sb.auth.signOut(); location.reload(); };
@@ -874,13 +886,14 @@ async function viewActivity(v) {
 function viewAdmin(v) {
   const ids = Object.keys(S.members).sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));
   const pend = ids.filter(id => S.members[id].status === 'pending'), rest = ids.filter(id => S.members[id].status !== 'pending');
-  const roleBoxes = (id, m) => Object.keys(ROLES).filter(r => r !== 'ADM').map(r => `<label class="ck" title="${esc(ROLES[r])}"><input type="checkbox" data-role="${r}" ${m.roles?.includes(r) ? 'checked' : ''}><span>${r}</span></label>`).join('');
+  const roleBoxes = (id, m) => Object.keys(ROLES).filter(r => r !== 'ADM' && r !== 'MGR').map(r => `<label class="ck" title="${esc(ROLES[r])}"><input type="checkbox" data-role="${r}" ${m.roles?.includes(r) ? 'checked' : ''}><span>${r}</span></label>`).join('');
   const permBoxes = m => Object.entries(PERMS).map(([k, l]) => `<label class="ck"><input type="checkbox" data-perm="${k}" ${m.perms?.includes(k) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('');
   const person = (id, m) => `<div class="card pcard" data-m="${esc(id)}"><div class="cardh"><b>${esc(m.name || '—')}</b><span class="pill ${m.admin ? 'st-act' : m.status === 'approved' ? 'st-act' : m.status === 'rejected' ? 'st-done' : 'st-rev'}">${m.admin ? 'Department head (admin)' : esc(m.status || 'pending')}</span></div>
     <span class="sub">${esc(m.job || '')}${m.job ? ' · ' : ''}${esc(m.email || '')}${m.mobile ? ' · ' + esc(m.mobile) : ''}</span>
     ${m.reqRole ? `<span class="sub">Asked for: <b>${esc(ROLES[m.reqRole] || m.reqRole)}</b> on <b>${esc(m.reqProject === 'HO' ? 'Head office / several' : m.reqProject || '')}</b>${m.note ? ' — “' + esc(m.note) + '”' : ''}</span>` : ''}
     ${m.admin && id === S.me ? '' : `<details ${m.status === 'pending' ? 'open' : ''}><summary>Permissions</summary>
       <p class="sub">Roles (who signs what) — leave all empty for a consultant / client with read-only access</p><div class="chks">${roleBoxes(id, m)}</div>
+      <p class="sub">Line manager — every request this person raises goes to him first for an electronic signature</p><select data-mgr><option value="">— none —</option>${ids.filter(o => o !== id && (S.members[o].admin || S.members[o].status === 'approved')).map(o => `<option value="${esc(o)}" ${m.manager === o ? 'selected' : ''}>${esc(S.members[o].name || 'User')}${S.members[o].job ? ' · ' + esc(S.members[o].job) : ''}</option>`).join('')}</select>
       <p class="sub">Projects they can see and work on — codes separated by commas, or ALL</p><input data-projs value="${esc((m.projects?.length ? m.projects : (m.status === 'pending' && m.reqProject && m.reqProject !== 'HO' ? [m.reqProject] : [])).join(', '))}" placeholder="e.g. GS389, GS387 or ALL">
       <p class="sub">Extra access</p><div class="chks">${permBoxes(m)}<label class="ck"><input type="checkbox" data-admin ${m.admin ? 'checked' : ''}><span>Department head (full control)</span></label></div>
       <div class="bar">${m.status !== 'approved' || m.admin ? '<button class="btn sm" data-act="approve">Approve with these permissions</button>' : '<button class="btn sm" data-act="save">Save changes</button>'}${m.status !== 'rejected' ? '<button class="ghost sm danger" data-act="reject">' + (m.status === 'approved' ? 'Revoke access' : 'Reject') + '</button>' : ''}</div></details>`}</div>`;
@@ -889,13 +902,14 @@ function viewAdmin(v) {
      <div class="stats"><div class="${pend.length ? 'warn' : ''}"><b>${pend.length}</b><span>Requests waiting</span></div><div><b>${rest.filter(id => S.members[id].status === 'approved' || S.members[id].admin).length}</b><span>Active users</span></div></div></div>
    <div class="band"><h2>Access requests <span class="n">${pend.length}</span></h2>${pend.length ? `<div class="cards">${pend.map(id => person(id, S.members[id])).join('')}</div>` : '<p class="empty">No requests waiting.</p>'}</div>
    <div class="band"><h2>People</h2><div class="cards">${rest.map(id => person(id, S.members[id])).join('')}</div>
-     <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. As department head you can also act as any role from “Acting as”.</p></div>
+     <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM' && k !== 'MGR').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. As department head you can also act as any role from “Acting as”.</p></div>
    <div class="band"><h2>Your WhatsApp for requests</h2><p class="sub">New sign-ups get a button to remind you on this number.</p><div class="filters"><input id="hm" type="tel" value="${esc(S.cfg.headMobile || '')}" placeholder="+9715…" style="max-width:260px"><button class="btn" id="hms">Save</button></div></div>
    <div class="band"><h2>Projects</h2><p class="sub">One per line: code, name. Codes are matched against “Project Number” in the weekly Excel reports (GS + 3 digits, INT, AVENA).</p><textarea id="pj" rows="8">${esc(S.cfg.projects.map(p => p.code + ', ' + p.name).join('\n'))}</textarea><div class="bar"><button class="btn" id="pjs">Save projects</button></div></div>
    <div class="band"><h2>Approval chains</h2><p class="sub">Defaults follow each form’s own signature blocks. Change the order or roles with role codes separated by commas (e.g. <code>HSE, CM</code>).</p><div class="scroll"><table class="reg"><thead><tr><th>Form</th><th>Approval chain</th><th>Close-out chain</th></tr></thead><tbody>${FORMS.map(f => { const fl = flowOf(f);
      return `<tr data-f="${f.id}"><td>${esc(f.title)}</td><td><input data-st value="${fl.steps.map(s => s.r).join(', ')}"></td><td>${f.flow.close ? `<input data-cl value="${fl.close.map(s => s.r).join(', ')}">` : '<span class="sub">no close-out</span>'}</td></tr>`; }).join('')}</tbody></table></div><div class="bar"><button class="btn" id="fls">Save chains</button><button class="ghost" id="flr">Reset to form defaults</button></div></div>`;
   $$('[data-m] [data-act]').forEach(b => b.onclick = async () => { const card = b.closest('[data-m]'), id = card.dataset.m, m = { ...S.members[id] }; delete m.id; const act = b.dataset.act;
     m.roles = $$('[data-role]:checked', card).map(e => e.dataset.role); m.perms = $$('[data-perm]:checked', card).map(e => e.dataset.perm); m.admin = $('[data-admin]', card)?.checked || false;
+    m.manager = $('[data-mgr]', card)?.value || null;
     m.projects = $('[data-projs]', card).value.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
     if (act === 'reject') m.status = 'rejected'; else { if (!m.admin && !m.projects.length) { toast('Give at least one project (or ALL)', 1); return; } m.status = 'approved'; m.approvedAt = Date.now(); m.approvedBy = S.me; }
     await Store.put('members', id, m); toast(act === 'reject' ? 'Access removed for ' + m.name : 'Saved — ' + m.name + ' can use the system');
@@ -950,7 +964,7 @@ async function boot() {
   await Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; render(); });
   await Store.sub('weekly', docs => { S.weekly = docs; render(); });
   await Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') render(); });
-  loadNotes(); subNotes(); banner(); Offline.flush();
+  loadNotes(); subNotes(); banner(); Offline.flush(); loadMySig(); checkPush();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (S.admin && window.SEED) {   // first run: the admin's browser fills the empty database with the projects and the first week
     for (const [c, id, v] of window.SEED) { if (c === 'config' && S.cfgLoaded) continue; if (c === 'weekly' && S.weekly.length) continue; try { await Store.put(c, id, v); } catch { break; } } }
@@ -962,19 +976,20 @@ async function boot() {
 /* ---------- notifications ---------- */
 S.notes = [];
 function targetsFor(x) {
-  const f = FORM[x.form], fl = flowOf(f); let role = null, ids = [];
-  if (x.status === 'review') role = fl.steps[x.step]?.r; else if (x.status === 'closing') role = fl.close[x.cstep]?.r; else if (x.status === 'findings') role = 'HSE';
+  const f = FORM[x.form], fl = flowOf(f, x); let role = null, ids = [];
+  if (x.status === 'review') role = fl.steps[x.step]?.r;
+  if (role === 'MGR') return { role, ids: x.mgr && x.mgr !== S.me ? [x.mgr] : [] }; else if (x.status === 'closing') role = fl.close[x.cstep]?.r; else if (x.status === 'findings') role = 'HSE';
   if (role) ids = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.admin ? false : (m.roles || []).includes(role)) && (m.projects || []).some(p => p === 'ALL' || p === x.proj)).map(([id]) => id);
   else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me) ids = [x.by];
   return { role, ids };
 }
 async function notify(ids, data) {
   ids = [...new Set(ids.filter(Boolean))]; if (!ids.length || !S.sb) return;
-  try { await S.sb.from('notifications').insert(ids.map(user_id => ({ user_id, data }))); } catch {}
+  try { await S.sb.from('notifications').insert(ids.map(user_id => ({ user_id, data }))); S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {}
 }
 async function notifyRecord(id, x) {
   const f = FORM[x.form], { role, ids } = targetsFor(x);
-  const title = role ? `${x.no} needs your signature` : `${x.no}: ${stLabel(x)[0]}`;
+  const title = role === 'MGR' ? `${x.no}: ${nm(x.by)} needs your approval as line manager` : role ? `${x.no} needs your signature` : `${x.no}: ${stLabel(x)[0]}`;
   const body = `${f.title} · ${projName(x.proj)}${x.data?.location ? ' · ' + x.data.location : ''}${x.log?.at(-1)?.n ? ' — “' + x.log.at(-1).n + '”' : ''}`;
   await notify(ids, { title, body, href: '#rec-' + id });
 }
@@ -986,7 +1001,7 @@ async function loadNotes() {
 function subNotes() {
   S.sb.channel('notes-' + S.me).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + S.me }, p => {
     S.notes.unshift(p.new); renderBell(); toast(p.new.data?.title || 'New notification');
-    try { if (window.Notification && Notification.permission === 'granted' && document.hidden) { const n = new Notification('GCC HSE Hub', { body: (p.new.data?.title || '') + '\n' + (p.new.data?.body || ''), tag: String(p.new.id) }); n.onclick = () => { window.focus(); location.hash = p.new.data?.href || ''; }; } } catch {}
+    try { if (!S.pushOn && window.Notification && Notification.permission === 'granted' && document.hidden) { const n = new Notification('GCC HSE Hub', { body: (p.new.data?.title || '') + '\n' + (p.new.data?.body || ''), tag: String(p.new.id) }); n.onclick = () => { window.focus(); location.hash = p.new.data?.href || ''; }; } } catch {}
   }).subscribe();
 }
 function renderBell() {
@@ -994,9 +1009,8 @@ function renderBell() {
   b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm0 18a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 21z" fill="currentColor"/></svg>${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}`;
   b.setAttribute('aria-label', n + ' unread notifications');
   const p = $('#ntp'); if (!p || p.hidden) return;
-  p.innerHTML = `<div class="ntph"><b>Notifications</b>${window.Notification && Notification.permission !== 'granted' ? '<button class="ghost sm" id="ntperm">Alert me on this device</button>' : ''}<button class="ghost sm" id="ntall">Mark all read</button></div>${S.notes.length ? S.notes.map(x => `<a class="nt ${x.read ? '' : 'unread'}" href="${esc(x.data?.href || '#inbox')}" data-nid="${x.id}"><b>${esc(x.data?.title || '')}</b><span>${esc(x.data?.body || '')}</span><i>${fmtDT(Date.parse(x.at))}</i></a>`).join('') : '<p class="empty">No notifications yet.</p>'}`;
+  p.innerHTML = `<div class="ntph"><b>Notifications</b>${!S.pushOn ? '<button class="ghost sm" id="ntperm">Notify me on this phone</button>' : ''}<button class="ghost sm" id="ntall">Mark all read</button></div>${S.notes.length ? S.notes.map(x => `<a class="nt ${x.read ? '' : 'unread'}" href="${esc(x.data?.href || '#inbox')}" data-nid="${x.id}"><b>${esc(x.data?.title || '')}</b><span>${esc(x.data?.body || '')}</span><i>${fmtDT(Date.parse(x.at))}</i></a>`).join('') : '<p class="empty">No notifications yet.</p>'}`;
   $('#ntall', p).onclick = async () => { const ids = S.notes.filter(x => !x.read).map(x => x.id); S.notes.forEach(x => x.read = true); renderBell(); if (ids.length) await S.sb.from('notifications').update({ read: true }).in('id', ids); };
-  const pm = $('#ntperm', p); if (pm) pm.onclick = async () => { try { await Notification.requestPermission(); } catch {} renderBell(); };
   $$('[data-nid]', p).forEach(a => a.onclick = async () => { p.hidden = true; const x = S.notes.find(n => String(n.id) === a.dataset.nid); if (x && !x.read) { x.read = true; renderBell(); await S.sb.from('notifications').update({ read: true }).eq('id', x.id); } });
 }
 document.addEventListener('click', e => { const p = $('#ntp'); if (!p) return; if (e.target.closest('#bell')) { p.hidden = !p.hidden; renderBell(); return; } if (!e.target.closest('#ntp')) p.hidden = true; });
@@ -1153,7 +1167,7 @@ function viewPrint(v, id) {
      <table class="kv"><tr><td>Project</td><td>${esc(r.proj)} · ${esc(projName(r.proj))}</td></tr><tr><td>Location</td><td>${esc(d.location || d.area || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(d.date))} ${esc(d.from || '')}${d.to ? '–' + esc(d.to) : ''}</td></tr><tr><td>Status when printed</td><td><span class="pill ${c}">${esc(l)}</span></td></tr></table></div>
      <div class="qrbox"><div id="qr"></div><small>Scan to check live status</small></div></div>
      ${formHTML(f, d, true)}
-     <h3>Signatures</h3><table class="log"><tbody>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? ' “' + esc(x.n) + '”' : ''}</td><td>${esc(nm(x.u))} · ${esc(ROLES[x.role] || '')}</td></tr>`).join('')}</tbody></table>
+     <h3>Signatures</h3><table class="log"><tbody>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? ' “' + esc(x.n) + '”' : ''}</td><td>${esc(nm(x.u))} · ${esc(ROLES[x.role] || '')}${x.sig && /^data:image\/png;base64,/.test(x.sig) ? `<br><img class="sigimg" alt="Signature" src="${x.sig}">` : ''}</td></tr>`).join('')}</tbody></table>
      ${(r.files || []).length ? '<h3>Photos</h3>' + filesHTML(r.files) : ''}</div>`;
   qrInto($('#qr'), verifyUrl(id)); $('#pp').onclick = () => window.print(); signFiles(v);
 }
@@ -1169,7 +1183,7 @@ async function viewVerify(v, id) {
   v.innerHTML = `<div class="band verify"><div class="vbox ${cls}"><span>${esc(word)}</span></div><p class="lede">${esc(hint)}</p>
     <h1>${esc(data.no || '')}</h1><p class="sub">${esc(f.title)}</p>
     <table class="kv"><tr><td>Project</td><td>${esc(data.proj)}</td></tr><tr><td>Location</td><td>${esc(data.location || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(data.date))} ${esc(data.from || '')}${data.to ? '–' + esc(data.to) : ''}</td></tr>${data.validTo ? `<tr><td>Valid until</td><td>${esc(fmtDT(data.validTo))}</td></tr>` : ''}<tr><td>Checked at</td><td>${esc(fmtDT(now))}</td></tr></table>
-    <h3>Signatures</h3><table class="log"><tbody>${(data.log || []).map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? '<br><span class="sub">' + esc(x.t) + '</span>' : ''}</td><td>${esc(x.name)}</td></tr>`).join('')}</tbody></table>
+    <h3>Signatures</h3><table class="log"><tbody>${(data.log || []).map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? '<br><span class="sub">' + esc(x.t) + '</span>' : ''}</td><td>${esc(x.name)}${x.esign ? '<br><span class="sub">✔ signed electronically</span>' : ''}</td></tr>`).join('')}</tbody></table>
     <p class="sub">GCC HSE Hub · live check · <a href="#inbox">Staff sign-in</a></p></div>`;
 }
 
@@ -1195,7 +1209,7 @@ const I18N = {
     'Draft': 'مسودة', 'Returned': 'مُعاد', 'Active — work may start': 'ساري — يمكن بدء العمل', 'Suspended — stop work': 'موقوف — أوقف العمل', 'Close-out in review': 'الإغلاق قيد المراجعة', 'Closed': 'مغلق', 'Approved': 'معتمد', 'Recorded': 'مسجّل', 'Open findings': 'ملاحظات مفتوحة', 'Cancelled': 'ملغي', 'Expired — close out': 'منتهي — يجب الإغلاق',
     'Corrective actions': 'الإجراءات التصحيحية', 'Open': 'مفتوح', 'Overdue': 'متأخر', 'Mine': 'المسندة لي', 'Assigned to me': 'مسندة لي', '+ New observation / action': '+ ملاحظة / إجراء جديد', 'Assign / edit': 'إسناد / تعديل', 'Close with photo': 'إغلاق بصورة', 'Reopen': 'إعادة فتح', 'Notifications': 'الإشعارات', 'Mark all read': 'تعليم الكل كمقروء',
     'Sign in': 'دخول', 'Create account': 'إنشاء حساب', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور', 'Full name': 'الاسم الكامل', 'Request access': 'طلب صلاحية', 'Send request': 'إرسال الطلب', 'Waiting for approval': 'بانتظار الموافقة', 'Project': 'المشروع', 'Job title': 'المسمى الوظيفي', 'Photos & attachments': 'الصور والمرفقات', 'Add photo': 'إضافة صورة',
-    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Alert me on this device': 'نبّهني على هذا الجهاز', 'Read-only access': 'صلاحية اطلاع فقط' },
+    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط' },
   ur: { 'My actions': 'میرے کام', 'Raise a form': 'فارم بنائیں', 'PTW register': 'پرمٹ رجسٹر', 'Actions': 'اصلاحی اقدامات', 'HSE dashboard': 'ایچ ایس ای ڈیش بورڈ', 'Weekly reports': 'ہفتہ وار رپورٹس', 'Activity log': 'سرگرمی لاگ', 'Settings': 'ترتیبات', 'Acting as': 'بطور', 'Sign out': 'لاگ آؤٹ', 'All projects': 'تمام پروجیکٹس',
     'Awaiting my sign-off': 'میرے دستخط کا انتظار', 'Returned / drafts': 'واپس / مسودے', 'My active permits — close out when done': 'میرے فعال پرمٹ — کام ختم ہونے پر بند کریں', 'Expired permits still open': 'میعاد ختم، ابھی کھلے پرمٹ', '+ Raise a new permit or form': '+ نیا پرمٹ یا فارم',
     'Live permits on site': 'سائٹ پر فعال پرمٹ', 'In review': 'جائزے میں', 'Expired, not closed': 'میعاد ختم، بند نہیں', 'Approve & sign': 'منظور اور دستخط', 'Return to originator': 'واپس بھیجیں', 'Request close-out': 'بند کرنے کی درخواست', 'Sign close-out': 'بندش پر دستخط', 'Return — not ready to close': 'واپس — بند کرنے کے لیے تیار نہیں',
@@ -1203,7 +1217,7 @@ const I18N = {
     'Draft': 'مسودہ', 'Returned': 'واپس', 'Active — work may start': 'فعال — کام شروع ہو سکتا ہے', 'Suspended — stop work': 'معطل — کام روکیں', 'Close-out in review': 'بندش جائزے میں', 'Closed': 'بند', 'Approved': 'منظور', 'Recorded': 'درج', 'Open findings': 'کھلے نکات', 'Cancelled': 'منسوخ', 'Expired — close out': 'میعاد ختم — بند کریں',
     'Corrective actions': 'اصلاحی اقدامات', 'Open': 'کھلا', 'Overdue': 'تاخیر', 'Mine': 'میرے', 'Assigned to me': 'میرے ذمے', '+ New observation / action': '+ نیا مشاہدہ / اقدام', 'Assign / edit': 'ذمہ لگائیں / ترمیم', 'Close with photo': 'تصویر کے ساتھ بند کریں', 'Reopen': 'دوبارہ کھولیں', 'Notifications': 'اطلاعات', 'Mark all read': 'سب پڑھ لیے',
     'Sign in': 'لاگ ان', 'Create account': 'اکاؤنٹ بنائیں', 'Email': 'ای میل', 'Password': 'پاس ورڈ', 'Full name': 'پورا نام', 'Request access': 'رسائی کی درخواست', 'Send request': 'درخواست بھیجیں', 'Waiting for approval': 'منظوری کا انتظار', 'Project': 'پروجیکٹ', 'Job title': 'عہدہ', 'Photos & attachments': 'تصاویر اور منسلکات', 'Add photo': 'تصویر شامل کریں',
-    'VALID': 'درست', 'EXPIRED': 'میعاد ختم', 'SUSPENDED': 'معطل', 'CLOSED': 'بند', 'NOT YET APPROVED': 'ابھی منظور نہیں', 'Signatures': 'دستخط', 'Location': 'مقام', 'Date / time': 'تاریخ / وقت', 'Valid until': 'تک درست', 'No access': 'رسائی نہیں', 'Nothing here.': 'یہاں کچھ نہیں۔', 'Nothing waiting for your signature.': 'آپ کے دستخط کے لیے کچھ نہیں۔', 'No returned or draft forms.': 'کوئی واپس یا مسودہ فارم نہیں۔', 'No active permits raised by you.': 'آپ کا کوئی فعال پرمٹ نہیں۔', 'No notifications yet.': 'ابھی کوئی اطلاع نہیں۔', 'Alert me on this device': 'اس ڈیوائس پر اطلاع دیں', 'Read-only access': 'صرف دیکھنے کی رسائی' }
+    'VALID': 'درست', 'EXPIRED': 'میعاد ختم', 'SUSPENDED': 'معطل', 'CLOSED': 'بند', 'NOT YET APPROVED': 'ابھی منظور نہیں', 'Signatures': 'دستخط', 'Location': 'مقام', 'Date / time': 'تاریخ / وقت', 'Valid until': 'تک درست', 'No access': 'رسائی نہیں', 'Nothing here.': 'یہاں کچھ نہیں۔', 'Nothing waiting for your signature.': 'آپ کے دستخط کے لیے کچھ نہیں۔', 'No returned or draft forms.': 'کوئی واپس یا مسودہ فارم نہیں۔', 'No active permits raised by you.': 'آپ کا کوئی فعال پرمٹ نہیں۔', 'No notifications yet.': 'ابھی کوئی اطلاع نہیں۔', 'Notify me on this phone': 'فون پر اطلاع دیں', 'Turn on notifications': 'اطلاعات آن کریں', 'Install app': 'ایپ انسٹال کریں', 'Not now': 'ابھی نہیں', 'Read-only access': 'صرف دیکھنے کی رسائی' }
 };
 let LANG = (() => { try { return localStorage.getItem('lang') || 'en'; } catch { return 'en'; } })();
 function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
@@ -1218,6 +1232,79 @@ function translateDOM(root = document.body) {
   $$('input[placeholder],textarea[placeholder]', root).forEach(e => { const t = dict[e.placeholder]; if (t) e.placeholder = t; });
 }
 if (LANG !== 'en') { document.documentElement.lang = LANG; document.documentElement.dir = 'rtl'; let tt; new MutationObserver(() => { clearTimeout(tt); tt = setTimeout(() => translateDOM(), 30); }).observe(document.body, { childList: true, subtree: true, characterData: false }); }
+
+/* ---------- electronic signature ---------- */
+S.mySig = null;
+async function loadMySig() { try { const { data } = await S.sb.from('signatures').select('sig').eq('user_id', S.me).maybeSingle(); S.mySig = data?.sig || null; } catch {} }
+function sigBlockHTML() {
+  return `<div class="sigbox"><p class="sub"><b>Electronic signature</b> — ${S.mySig ? 'your saved signature is shown; redraw it if you want to change it.' : 'draw your signature once with your finger or mouse; it is saved for next time.'}</p>
+    <canvas id="sigpad" width="520" height="160" aria-label="Signature pad"></canvas>
+    <div class="bar" style="margin-top:6px"><button type="button" class="ghost sm" id="sigclr">Clear</button><label class="ck"><input type="checkbox" id="sigok"><span>I, ${esc(S.myName)}, approve and sign this electronically.</span></label></div></div>`;
+}
+function initSigPad() {
+  const c = $('#sigpad'); if (!c) return; const x = c.getContext('2d'); let drawing = false, dirty = false;
+  const blank = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.lineWidth = 1; x.strokeStyle = '#cfd4da'; x.beginPath(); x.moveTo(20, c.height - 30); x.lineTo(c.width - 20, c.height - 30); x.stroke(); x.lineWidth = 2.4; x.lineCap = 'round'; x.strokeStyle = '#10243e'; };
+  blank();
+  if (S.mySig) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0, c.width, c.height); im.src = S.mySig; c.dataset.saved = '1'; }
+  const pt = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * c.width / b.width, (e.clientY - b.top) * c.height / b.height]; };
+  c.onpointerdown = e => { if (c.dataset.saved) { blank(); delete c.dataset.saved; } drawing = true; dirty = true; try { c.setPointerCapture(e.pointerId); } catch {} const [a, b] = pt(e); x.beginPath(); x.moveTo(a, b); };
+  c.onpointermove = e => { if (!drawing) return; const [a, b] = pt(e); x.lineTo(a, b); x.stroke(); };
+  c.onpointerup = c.onpointercancel = () => { drawing = false; c.dataset.drawn = dirty ? '1' : ''; };
+  $('#sigclr').onclick = () => { blank(); delete c.dataset.saved; c.dataset.drawn = ''; dirty = false; };
+}
+async function takeSignature() {
+  const c = $('#sigpad'); if (!c || !$('#sigok')?.checked) return null;
+  if (c.dataset.saved && S.mySig) return S.mySig;
+  if (!c.dataset.drawn) return null;
+  const t = document.createElement('canvas'); t.width = 300; t.height = 92; t.getContext('2d').drawImage(c, 0, 0, 300, 92);
+  const sig = t.toDataURL('image/png');
+  try { await S.sb.from('signatures').upsert({ user_id: S.me, sig, updated_at: new Date().toISOString() }); S.mySig = sig; } catch {}
+  return sig;
+}
+
+/* ---------- phone app: install + push notifications ---------- */
+S.pushOn = false; let deferredInstall = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (route() === 'inbox') render(); });
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function enablePush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !window.Notification) {
+    toast(isIOS() && !standalone() ? 'On iPhone: Safari → Share → Add to Home Screen, open GCC HSE from the icon, then turn notifications on' : 'This browser cannot receive phone notifications', 1); return; }
+  const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Notifications were not allowed — enable them in the phone settings for this app', 1); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const { data, error } = await S.sb.functions.invoke('push', { body: { action: 'key' } });
+    if (error || !data?.publicKey) throw new Error('key');
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(data.publicKey) });
+    const j = sub.toJSON(); const { error: e2 } = await S.sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: S.me, sub: j, ua: navigator.userAgent.slice(0, 200) });
+    if (e2) throw e2;
+    S.pushOn = true; toast('Notifications are on for this device'); render(); renderBell();
+  } catch (e) { toast('Could not turn on notifications: ' + (e.message || e), 1); }
+}
+async function checkPush() {
+  try { if (!('serviceWorker' in navigator) || !window.Notification || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager?.getSubscription(); if (!sub) return;
+    const j = sub.toJSON(); await S.sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: S.me, sub: j, ua: navigator.userAgent.slice(0, 200) }); S.pushOn = true; renderBell();
+  } catch {}
+}
+function appBandHTML() {
+  let x = ''; try { x = localStorage.getItem('appband-x') || ''; } catch {}
+  const parts = [];
+  if (!standalone()) {
+    if (deferredInstall) parts.push(`<p><b>Install GCC HSE on this phone</b> — opens full screen from an icon, like any app.</p><button class="btn sm" id="instbtn">Install app</button>`);
+    else if (isIOS()) parts.push(`<p><b>Install on iPhone:</b> in Safari tap <b>Share</b> <span aria-hidden="true">⎋</span> → <b>Add to Home Screen</b>, then open GCC HSE from the new icon.</p>`);
+  }
+  if (!S.pushOn && !(isIOS() && !standalone())) parts.push(`<p><b>Get notifications on this device</b> when a permit is waiting for your signature, even with the app closed.</p><button class="btn sm" id="pushbtn">Turn on notifications</button>`);
+  if (!parts.length || x === 'x') return '';
+  return `<div class="band"><div class="appband">${parts.join('')}<button class="ghost sm" id="appx">Not now</button></div></div>`;
+}
+document.addEventListener('click', async e => {
+  if (e.target.closest('#instbtn') && deferredInstall) { deferredInstall.prompt(); const r = await deferredInstall.userChoice; deferredInstall = null; if (r.outcome === 'accepted') toast('Installed — open GCC HSE from your home screen'); render(); }
+  if (e.target.closest('#pushbtn,#ntperm')) enablePush();
+  if (e.target.closest('#appx')) { try { localStorage.setItem('appband-x', 'x'); } catch {} render(); }
+});
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
 boot();
