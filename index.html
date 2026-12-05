@@ -548,11 +548,12 @@ function render() { const h = route(), v = $('#v'); if (!v) return; const gated 
   if (!S.session) return viewLogin(v);
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
-  const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
-  if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
-  if (h === 'activity') return viewActivity(v);
   $$('#nav a').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('rec-') && a.getAttribute('href') === '#register') || (h.startsWith('new-') && a.getAttribute('href') === '#forms')));
   renderTop();
+  const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
+  if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
+  if (h === 'activity') { if (S.curView !== 'activity') { S.curView = 'activity'; viewActivity(v); } return; }
+  S.curView = h;
   if (S.editing && document.activeElement && v.contains(document.activeElement) && h === S.editing) return; // don't clobber an open editor on remote updates
   if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
   if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
