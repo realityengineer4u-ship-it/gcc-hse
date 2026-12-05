@@ -220,6 +220,7 @@ body.out #offbar,body.editing #offbar{bottom:0;padding-bottom:calc(5px + var(--s
   .filters select{flex:1 1 140px}
   .kpis{grid-template-columns:1fr 1fr;gap:8px;border:0}.kpi{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}.kpi b{font-size:28px}.kpi span{font-size:13px;line-height:1.25}
   .brow{grid-template-columns:64px minmax(0,1fr) 64px}.bl em{display:none}
+  .league td:first-child .sub{display:none}   /* code only: the pinned first column must not cover the numbers */
   /* sticky action bar at the thumb */
   .sbar{position:sticky;bottom:0;z-index:3;margin:18px calc(-1*clamp(14px,3vw,32px)) calc(-1*clamp(14px,3vw,32px));padding:10px var(--pad) calc(10px + var(--sab));background:var(--paper);border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r);flex-wrap:nowrap}
   .sbar .btn{flex:2 1 0;padding-inline:8px}.sbar .ghost{flex:1 1 0;padding-inline:8px}
@@ -828,6 +829,7 @@ function viewEdit(v, h) {
       f.sec.forEach(s => s.f.forEach(([k, , t, o = {}]) => { if (o.def) S.draft.data[k] = o.def; if (t === 'd' && ['date', 'vdate', 'ddate'].includes(k)) S.draft.data[k] = today(); })); } }
   else { r = S.records.find(x => x.id === h.slice(5)); if (!r) return v.innerHTML = '<div class="band"><p class="empty">Loading…</p></div>'; f = FORM[r.form]; if (S.editing !== h || !S.draft) { const kept = Draft.load(h); S.draft = kept && kept.upd === r.upd ? kept : JSON.parse(JSON.stringify(r)); } }
   S.editing = h; const d = S.draft, fl = flowOf(f); v.dataset.np = S.cfg.projects.length;
+  if (!d.proj && h.startsWith('new-')) d.proj = S.proj || myProjects()[0] || '';   // opened before the project list arrived
   v.innerHTML = `<div class="band head"><div><span class="fno">${esc(f.no)}${d.no ? ' · ' + esc(d.no) : ''}</span><h1>${esc(f.title)}</h1>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}<p class="lede">Signs off: ${fl.steps.map(s => esc(ROLES[s.r])).join(' → ') || 'recorded on submit'}${fl.close ? '. Close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}</p></div></div>
    <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></div></div>
    ${formHTML(f, d.data, false)}<p id="err" class="err" role="alert"></p><div class="bar sbar"><a class="ghost" href="#forms" id="discard">Cancel</a><button type="button" class="ghost" id="saveD">Save draft</button><button type="submit" class="btn">Submit${fl.steps.length ? `<span class="only-wide">&nbsp;to ${esc(ROLES[fl.steps[0].r])}</span>` : ''}</button></div></form>`;
