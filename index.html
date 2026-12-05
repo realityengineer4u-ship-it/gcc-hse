@@ -18,6 +18,23 @@ a{color:inherit}.sub,.meta{color:var(--mute);font-size:14px}.empty{color:var(--m
 .band{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1320px;margin:0 auto}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.bell{position:relative;background:none;border:1px solid #444c53;color:#f4f2ec;border-radius:6px;min-height:36px;min-width:40px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bell b{position:absolute;top:-6px;right:-6px;background:var(--y);color:#1c2126;border-radius:99px;font:700 11px Barlow,sans-serif;padding:1px 5px;min-width:18px}
+.ntp{position:fixed;top:64px;right:12px;width:min(380px,94vw);max-height:70vh;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--y);border-radius:8px;z-index:8;box-shadow:0 10px 30px #0004}
+.ntph{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}.ntph b{flex:1}
+.nt{display:flex;flex-direction:column;padding:10px 12px;border-bottom:1px solid var(--line);text-decoration:none}.nt span{font-size:14px;color:var(--mute)}.nt i{font-size:12px;color:var(--mute);font-style:normal}.nt.unread{border-left:4px solid var(--y);background:var(--rvb)}.ntp .empty{padding:12px}
+.lang{flex:none;width:auto;max-width:90px;background:#2a3036;color:#f4f2ec;border:1px solid #444c53;border-radius:6px;min-height:36px;padding:0 6px}
+#offbar{position:sticky;top:0;z-index:7;background:var(--bad);color:#fff;text-align:center;padding:6px 12px;font-weight:600}#offbar[hidden]{display:none}
+.remind{background:var(--rvb);color:var(--rv);border-left:5px solid currentColor;border-radius:6px;padding:6px 14px}.remind p{margin:.4em 0}.remind a{font-weight:600}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.thumb{display:flex;flex-direction:column;gap:2px;width:132px;text-decoration:none}.thumb img{width:132px;height:100px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--dnb)}.thumb small{font-size:11px;color:var(--mute)}.thumb.pdf{height:100px;justify-content:center;align-items:center;border:1px solid var(--line);border-radius:6px;font-weight:700}
+.picker{cursor:pointer}.acard.od{border-top-color:var(--bad)}.acard textarea{width:100%;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}.seg button{min-height:38px;padding:4px 12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;font:600 14px Barlow,sans-serif;cursor:pointer}.seg button.on{background:var(--y);color:#1c2126;border-color:#1c2126}
+.ph{display:flex;gap:20px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}.ph .big{font:700 26px "Barlow Condensed",sans-serif;margin:0}.qrbox{text-align:center}.qrbox small{display:block;font-size:12px;color:var(--mute)}#qr img,#qr canvas{background:#fff;padding:6px;border:1px solid #ccc}
+.kv{border-collapse:collapse;margin:8px 0}.kv td{padding:3px 10px 3px 0;vertical-align:top}.kv td:first-child{color:var(--mute);white-space:nowrap}
+.verify{max-width:640px;margin:0 auto}.vbox{border-radius:10px;padding:26px 12px;text-align:center;margin:10px 0 6px}.vbox span{font:800 46px "Barlow Condensed",sans-serif;letter-spacing:.04em}.vbox.ok{background:var(--okb);color:var(--ok);border:3px solid var(--ok)}.vbox.bad{background:var(--badb);color:var(--bad);border:3px solid var(--bad)}.vbox.done{background:var(--dnb);color:var(--dn);border:3px solid var(--dn)}
+[dir=rtl] .ntp{right:auto;left:12px}[dir=rtl] .bell b{right:auto;left:-6px}[dir=rtl] .remind,[dir=rtl] .note{border-left:0;border-right:5px solid currentColor}[dir=rtl] fieldset,[dir=rtl] .printsheet,[dir=rtl] .paper{direction:ltr;text-align:left}
+@media print{header,#nav,.noprint,#toast,#offbar,.ntp{display:none!important}body{background:#fff;color:#000}.band{padding:0!important;margin:0!important}.printsheet{border:0}}
 </style></head><body>
 <style>
 .out #nav,.out #projsel,.out #who{display:none}
@@ -37,7 +54,7 @@ header select{background:#2b3238;color:#fff;border:1px solid #444c53;border-radi
 </style>
 <header><div class="hb"><a class="brand" href="#inbox"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="3" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>GCC HSE Hub</a>
 <select id="projsel" aria-label="Project"></select><div id="who"></div></div>
-<nav id="nav"><a href="#inbox">My actions</a><a href="#forms">Raise a form</a><a href="#register">PTW register</a><a href="#dashboard">HSE dashboard</a><a href="#weekly">Weekly reports</a><a href="#activity">Activity log</a><a href="#admin">Settings</a></nav>
+<nav id="nav"><a href="#inbox">My actions</a><a href="#forms">Raise a form</a><a href="#register">PTW register</a><a href="#actions">Actions</a><a href="#dashboard">HSE dashboard</a><a href="#weekly">Weekly reports</a><a href="#activity">Activity log</a><a href="#admin">Settings</a></nav>
 <p id="mode" hidden></p></header>
 <style>
 .head{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}.head>div:first-child{flex:1 1 420px}
@@ -117,6 +134,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:600}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>window.GCC_CONFIG={url:"https://esjvjvsnhrxtinbcbfej.supabase.co",key:"sb_publishable_V53ikRCyzITDkrpkSSwmUg_WYAVVs8i"};</script>
 <script>/* ===== GCC HSE form library: 18 forms, digitised field-for-field =====
    Field: [key, label, type, opts]
@@ -288,9 +306,9 @@ const FORMS = [
     ['excl','Road closure / exclusion zone','yesno'],['outr','Outrigger positions as per load chart','yesno'],['rig','Competent riggers','yesno'],['nrig','Number of riggers','n'],
     ['plan','Lifting plan — lift points, set down, slew, safe working radius, counterweight, boom length, outrigger condition (100% / FOW), lattice extension, boom angle, height','ta'],
     ['swl1','SWL at position 1 per load chart (kg)','n'],['swl2','SWL at position 2 per load chart (kg)','n']]},
-   {h:'The crane', f:[['owner','Crane owned by','t'],['rep','Plant representative','t'],['model','Crane make & model','t'],['reg','Registration / plant no.','t'],['cert','Certificate expiry date','d',{req:1}],
-    ['op','Operator’s name','t',{req:1}],['tp','3rd party training certificate','yesno'],['tpExp','Training expiry date','d'],['cRem','Remarks','t']]},
-   {h:'Lifting accessories', f:[['acc','Accessories','grid',{rows:3,cols:[['item','Item','t'],['ident','Identification','t'],['swl','SWL','t'],['exp','3rd party cert. expiry','d']]}]]},
+   {h:'The crane', f:[['owner','Crane owned by','t'],['rep','Plant representative','t'],['model','Crane make & model','t'],['reg','Registration / plant no.','t'],['cert','Certificate expiry date','d',{req:1,expiry:1}],
+    ['op','Operator’s name','t',{req:1}],['tp','3rd party training certificate','yesno'],['tpExp','Training expiry date','d',{expiry:1}],['cRem','Remarks','t']]},
+   {h:'Lifting accessories', f:[['acc','Accessories','grid',{rows:3,cols:[['item','Item','t'],['ident','Identification','t'],['swl','SWL','t'],['exp','3rd party cert. expiry','d',{expiry:1}]]}]]},
    {h:'Safe system of work communication', f:[['crew','Briefed personnel','grid',{rows:3,cols:[['name','Name','t'],['desig','Designation','t']]}]]}]},
 
 { id:'F016', code:'HEAT', no:'GCC/HSE/forms-016', title:'Permit to Work in Heat & Summer Break', cat:'Permits to work', ptw:1,
@@ -361,9 +379,9 @@ const Store = {
   sub(coll, cb) {
     const load = async () => { let all = [], from = 0;
       for (;;) { const { data, error } = await S.sb.from(coll).select('id,data').range(from, from + 999);
-        if (error) { toast('Could not load ' + coll + ': ' + error.message, 1); return; }
+        if (error) { const snap = Offline.snap(coll); if (snap) { cb(snap); return; } if (navigator.onLine) toast('Could not load ' + coll + ': ' + error.message, 1); return; }
         all = all.concat(data); if (data.length < 1000) break; from += 1000; }
-      cb(all.map(r => ({ ...r.data, id: r.id }))); };
+      const docs = all.map(r => ({ ...r.data, id: r.id })); Offline.save(coll, docs); cb(Offline.overlay(coll, docs)); };
     let t; const again = () => { clearTimeout(t); t = setTimeout(load, 250); };
     loaders[coll] = again;
     S.sb.channel('live-' + coll).on('postgres_changes', { event: '*', schema: 'public', table: coll }, again).subscribe();
@@ -371,11 +389,33 @@ const Store = {
   },
   async put(coll, id, obj) { const data = JSON.parse(JSON.stringify(obj)); delete data.id;
     const now = new Date().toISOString();
+    if (!navigator.onLine && Offline.queueable(coll)) { Offline.queue(coll, id, data); toast('Saved on this device — will sync when back online'); loaders[coll]?.(); return; }
     let { data: hit, error } = await S.sb.from(coll).update({ data, updated_at: now }).eq('id', id).select('id');
     if (!error && !(hit || []).length) ({ error } = await S.sb.from(coll).insert({ id, data, updated_at: now }));
+    if (error && /fetch|network|Failed/i.test(error.message || '') && Offline.queueable(coll)) { Offline.queue(coll, id, data); toast('No connection — saved on this device, will sync'); loaders[coll]?.(); return; }
     if (error) { toast('Not saved: ' + error.message, 1); throw error; } loaders[coll]?.(); },
   async del(coll, id) { const { error } = await S.sb.from(coll).delete().eq('id', id); if (error) { toast('Not deleted: ' + error.message, 1); throw error; } loaders[coll]?.(); }
 };
+
+/* ================= offline: last snapshot for reading, queue for writing ================= */
+const Offline = {
+  key: c => 'gcc-snap-' + (S.me || 'x') + '-' + c,
+  save(c, docs) { if (!['records', 'actions', 'config', 'members'].includes(c)) return; try { localStorage.setItem(this.key(c), JSON.stringify(docs)); } catch {} },
+  snap(c) { try { const d = JSON.parse(localStorage.getItem(this.key(c)) || 'null'); return d ? this.overlay(c, d) : null; } catch { return null; } },
+  queueable: c => ['records', 'actions'].includes(c),
+  q() { try { return JSON.parse(localStorage.getItem('gcc-queue-' + S.me) || '[]'); } catch { return []; } },
+  setQ(q) { try { localStorage.setItem('gcc-queue-' + S.me, JSON.stringify(q)); } catch {} banner(); },
+  queue(coll, id, data) { const q = this.q().filter(x => !(x.coll === coll && x.id === id)); q.push({ coll, id, data, at: Date.now() }); this.setQ(q); },
+  overlay(c, docs) { const q = this.q().filter(x => x.coll === c); if (!q.length) return docs; const m = new Map(docs.map(d => [d.id, d])); q.forEach(x => m.set(x.id, { ...x.data, id: x.id, _pending: 1 })); return [...m.values()]; },
+  async flush() { const q = this.q(); if (!q.length || !navigator.onLine || !S.sb) return; let ok = 0;
+    for (const x of q) { try { await Store.put(x.coll, x.id, x.data); this.setQ(this.q().filter(y => !(y.coll === x.coll && y.id === x.id))); ok++; } catch { break; } }
+    if (ok) toast(ok + ' offline change(s) synced'); }
+};
+function banner() { let b = $('#offbar'); if (!b) { b = document.createElement('div'); b.id = 'offbar'; document.body.prepend(b); }
+  const n = S.me ? Offline.q().length : 0; b.hidden = navigator.onLine && !n;
+  b.textContent = navigator.onLine ? `Syncing ${n} change(s) made offline…` : `Offline — showing the last saved copy. ${n ? n + ' change(s) waiting to sync.' : 'New forms you save will sync when the connection returns.'}`; }
+addEventListener('online', () => { banner(); Offline.flush(); Object.values(loaders).forEach(f => f()); });
+addEventListener('offline', banner);
 
 /* ================= identity, roles, names ================= */
 const member = () => S.members[S.me] || { roles: [], projects: [] };
@@ -383,6 +423,7 @@ const actingRoles = () => S.admin ? [S.acting] : (member().roles || []);
 const hasRole = r => actingRoles().includes(r);
 const approved = () => S.admin || member().status === 'approved';
 const can = p => S.admin || (approved() && (member().perms || []).includes(p));
+const readOnly = () => !S.admin && approved() && !(member().roles || []).length;
 const myProjects = () => { const all = S.cfg.projects.map(x => x.code), p = member().projects || []; return S.admin || p.includes('ALL') ? all : p; };
 const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c || '—';
 async function names() {}
@@ -441,7 +482,10 @@ async function act(r, type, note, extra = {}) {
   else if (type === 'fclose') { log('Findings closed'); x.status = 'recorded'; }
   else if (type === 'cancel') { log('Cancelled'); x.status = 'cancelled'; }
   x.upd = Date.now(); delete x.id;
-  try { await Store.put('records', r.id, x); toast(type === 'submit' ? 'Submitted — ' + x.no : 'Saved'); } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); }
+  try { await Store.put('records', r.id, x); toast(type === 'submit' ? 'Submitted — ' + x.no : 'Saved');
+    if (navigator.onLine) { notifyRecord(r.id, x);
+      if (['findings', 'recorded', 'approved', 'active'].includes(x.status) && ['submit', 'approve'].includes(type)) { const n = await raiseActionsFrom(r.id, x); if (n) toast(n + ' corrective action(s) raised from the No / ✗ items'); } }
+  } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); }
 }
 
 /* ================= form renderer ================= */
@@ -544,11 +588,13 @@ const wkLabel = wk => { if (!wk) return ''; const [y, m, d] = wk.split('-').map(
 /* ================= views ================= */
 const VIEWS = ['inbox', 'forms', 'register', 'dashboard', 'weekly', 'admin'];
 function route() { const h = location.hash.slice(1) || 'inbox'; return h; }
-function render() { const h = route(), v = $('#v'); if (!v) return; const gated = !S.session || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated);
+function render() { const h = route(), v = $('#v'); if (!v) return;
+  if (h.startsWith('verify-')) { document.body.classList.add('out'); return S.sb ? viewVerify(v, h.slice(7)) : null; } S.verifyShown = null;
+  const gated = !S.session || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated);
   if (!S.session) return viewLogin(v);
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
-  $$('#nav a').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('rec-') && a.getAttribute('href') === '#register') || (h.startsWith('new-') && a.getAttribute('href') === '#forms')));
+  $$('#nav a').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || (h.startsWith('new-') && a.getAttribute('href') === '#forms')));
   renderTop();
   const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
   if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
@@ -557,11 +603,13 @@ function render() { const h = route(), v = $('#v'); if (!v) return; const gated 
   if (S.editing && document.activeElement && v.contains(document.activeElement) && h === S.editing) return; // don't clobber an open editor on remote updates
   if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
   if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
-  ({ inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
+  if (h.startsWith('print-')) return viewPrint(v, h.slice(6));
+  ({ actions: viewActions, inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
 }
 function renderTop() {
   const roles = S.admin ? Object.keys(ROLES) : (member().roles || []);
-  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${roles.length ? `<label class="act">Acting as <select id="acting">${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<span class="norole">No role on this account</span>'}`;
+  if (!$('#bell')) { $('#who').insertAdjacentHTML('beforebegin', `<button id="bell" class="bell" type="button"></button><div id="ntp" class="ntp" hidden></div><select id="lang" class="lang" aria-label="Language">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${l}</option>`).join('')}</select>`); $('#lang').onchange = e => setLang(e.target.value); renderBell(); }
+  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${readOnly() ? '<span class="norole">Read-only access</span>' : roles.length ? `<label class="act">Acting as <select id="acting">${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<span class="norole">No role on this account</span>'}`;
   const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
   $('#mode').hidden = true;
   const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin };
@@ -583,8 +631,8 @@ function viewInbox(v) {
   const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
   v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">Everything waiting on you as <b>${esc(ROLES[S.acting] || '—')}</b>${S.proj ? ' on ' + esc(projName(S.proj)) : ''}. Permits flow Engineer → HSE → CM, come back active for the engineer to start, then return through close-out.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
-   <div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
-   <div class="band"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>`;
+   ${remindersHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
+   ${readOnly() ? '<div class="band"><p class="sub">You have read-only access: you can view permits, reports and actions on your projects, but not sign or raise forms.</p></div>' : '<div class="band"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>'}`;
 }
 function viewForms(v) {
   const cats = [...new Set(FORMS.map(f => f.cat))];
@@ -611,6 +659,10 @@ function viewEdit(v, h) {
   $('#discard').onclick = () => { S.editing = null; S.draft = null; };
   ed.onsubmit = async e => { e.preventDefault(); grab(); const m = missing(f, d.data); if (!d.proj) m.unshift('Project');
     if (m.length) { $('#err').textContent = 'Please complete: ' + m.join(', '); return; }
+    const ex = expiryProblems(f, d.data); if (ex.length) { $('#err').innerHTML = '<b>Cannot submit — expired certificate(s):</b><br>' + ex.map(esc).join('<br>') + '<br>Replace the crane, operator or gear, or renew the certificate first.'; return; }
+    const cf = conflictsFor(d); if (cf.length && !S.cfOk) { const hot = cf.filter(q => (DANGER[f.id] || []).includes(q.form));
+      $('#err').innerHTML = `<b>${hot.length ? 'Dangerous overlap' : 'Overlap'} — other permits at the same place and time:</b><br>${cf.map(q => `<a href="#rec-${esc(q.id)}" target="_blank">${esc(q.no)}</a> ${esc(FORM[q.form].title)} · ${esc(q.data.location || '')} · ${esc(q.data.from || '')}–${esc(q.data.to || '')} (${esc(stLabel(q)[0])})`).join('<br>')}<br>${hot.length ? 'For example, hot work next to confined space or excavation must be coordinated (SIMOPS). ' : ''}Coordinate with the other permit holder, then press Submit again to confirm.`;
+      S.cfOk = 1; return; } S.cfOk = 0;
     const id = d.id; S.editing = null; const dd = d; S.draft = null; await act({ ...dd, log: dd.log || [] }, 'submit'); location.hash = 'rec-' + id; };
 }
 function viewRec(v, id) {
@@ -635,7 +687,13 @@ function viewRec(v, id) {
      ${a.fclose ? '<button class="btn" data-a="fclose">Mark findings closed</button>' : ''}${a.edit ? `<a class="btn" href="#edit-${esc(r.id)}">Edit</a>${r.status === 'draft' ? '' : ''}` : ''}${a.cancel ? '<button class="ghost danger" data-a="cancel">Cancel form</button>' : ''}</div><p id="err" class="err" role="alert"></p></div>
    ${notifyHTML(r)}<div class="band paper" id="body">${formHTML(f, d, true, !!a.live)}${a.live && f.sec.some(s => s.f.some(x => x[3]?.live)) ? '<div class="bar"><button class="ghost" id="saveLive">Save log updates</button></div>' : ''}</div>
    <div class="band"><h3>Audit trail</h3><table class="log"><tbody>${r.log.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}<br><span class="sub">${esc(ROLES[x.role] || '')}</span></td></tr>`).join('') || '<tr><td>Not yet submitted.</td></tr>'}</tbody></table>
-   <div class="bar"><button class="ghost" id="dl">Download as Word (.doc)</button></div></div>`;
+   <div class="bar">${r.status !== 'draft' ? `<a class="btn" href="#print-${esc(r.id)}">Print / PDF with QR</a>` : ''}<button class="ghost" id="dl">Download as Word (.doc)</button></div></div>
+   <div class="band"><h3>Photos & attachments</h3>${filesHTML(r.files)}${!readOnly() && r.status !== 'cancelled' ? `<div class="bar">${pickerHTML('rfiles', 'Add photo')}<span class="sub" id="rfn"></span></div>` : ''}</div>
+   ${(S.actions || []).some(x => x.src?.id === r.id) ? `<div class="band"><h3>Corrective actions from this form</h3><div class="cards">${S.actions.filter(x => x.src?.id === r.id).map(actionCard).join('')}</div></div>` : ''}`;
+  const rf = $('#rfiles'); if (rf) rf.onchange = async () => { $('#rfn').textContent = 'Uploading…'; const files = await uploadFiles([...rf.files], r.proj, r.id); if (!files.length) { $('#rfn').textContent = ''; return; }
+    const x = JSON.parse(JSON.stringify(r)); delete x.id; x.files = [...(r.files || []), ...files]; x.log.push({ u: S.me, role: S.acting, a: files.length + ' photo(s) added', at: Date.now() }); await Store.put('records', r.id, x); toast('Photo added'); };
+  signFiles(v);
+  $$('.acard [data-aact]', v).forEach(b => b.onclick = () => { location.hash = 'actions'; });
   $$('[data-a]', v).forEach(b => b.onclick = async () => { const t = b.dataset.a, note = $('#note').value.trim();
     if ((t === 'ret' || t === 'cret' || t === 'suspend') && !note) { $('#err').textContent = 'Add a comment so the originator knows why.'; return; }
     const extra = t === 'closeReq' ? { result: $('input[name=cres]:checked').value, reason: note } : {};
@@ -689,7 +747,7 @@ function viewDash(v) {
   if (!S.wk) { v.innerHTML = `<div class="band head"><div><h1>Weekly HSE performance</h1><p class="lede">No weekly reports saved yet. Upload this week’s project reports (form GCC/IMS/HSE/009) to build the dashboard.</p><a class="btn" href="#weekly">Upload weekly reports</a></div></div>`; return; }
   const D = weekDocs(S.wk), prev = weekDocs(ws[ws.indexOf(S.wk) + 1]), T = (sn, c = 'w') => tot(D, sn, c), P = (sn) => prev.length ? tot(prev, sn) : null;
   const cumMH = T(2, 'c'), cumLTI = T(26, 'c'), ltifr = cumMH ? (cumLTI || 0) / cumMH * 1e6 : null, trcf = cumMH ? ((T(24, 'c') || 0) + (cumLTI || 0)) / cumMH * 1e6 : null;
-  const exp = S.cfg.projects.map(p => p.code), got = D.map(d => d.proj), miss = exp.filter(c => !got.includes(c));
+  const exp = S.cfg.projects.map(p => p.code), got = D.map(d => d.proj), miss = exp.filter(c => !got.includes(c)); setTimeout(() => { const b = $('#v'); if (b && route() === 'dashboard' && !$('#acsum')) b.insertAdjacentHTML('beforeend', '<div id="acsum">' + actionsSummaryHTML() + '</div>'); }, 0);
   const chg = (sn, good) => { const a = T(sn), b = P(sn); if (a == null || b == null || !b) return ''; const p = (a - b) / b * 100, up = p > 0; return `<i class="${(up === good) ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${nf(Math.abs(p), 0)}% vs prev. week</i>`; };
   const kpi = (sn, label, good = true, dp = 0) => `<div class="kpi"><span>${label}</span><b>${nf(T(sn), dp)}</b>${chg(sn, good)}</div>`;
   const m = S.metric, col = S.mcol, rows = D.map(d => { let x = d.items?.[m]?.[col]; if (col === 'c' && x == null) x = d.items?.[m]?.y; return { p: d.proj, v: typeof x === 'number' ? x : null }; }).sort((a, b) => (b.v ?? -1) - (a.v ?? -1)), mx = Math.max(1, ...rows.map(r => r.v || 0));
@@ -763,8 +821,12 @@ function entry() { const box = $('#entry'); if (!box || !S.ep || !S.ew) return;
   box.innerHTML = `<p class="sub">${cur ? 'Editing the saved report for ' : 'New report for '}${esc(S.ep)} · ${wkLabel(w)}${last && !cur ? ` — “This year” and “Cumulative” pre-fill from ${wkLabel(last.week)} + this week` : ''}</p>
    <form id="ef" class="paper"><div class="scroll"><table class="grid"><thead><tr><th>SN</th><th>Description</th><th>This week</th><th>This year</th><th>Cumulative</th></tr></thead><tbody>${WSEC.map(([c, h, a, b]) => `<tr class="subh"><td>${c}</td><td colspan="4">${esc(h)}</td></tr>` + Array.from({ length: b - a + 1 }, (_, k) => a + k).map(sn => TXT.has(sn) ? `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td><td colspan="3"><input data-sn="${sn}" data-c="t" value="${esc(it[sn]?.t || '')}"></td></tr>` :
      `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td>${['w', 'y', 'c'].map(cc => `<td><input type="number" step="any" data-sn="${sn}" data-c="${cc}" value="${esc(it[sn]?.[cc] ?? '')}" ${last && !cur && cc !== 'w' && ![1, 4, 5, 6].includes(sn) ? `data-base="${esc(last.items?.[sn]?.[cc] ?? '')}"` : ''}></td>`).join('')}</tr>`).join('')).join('')}</tbody></table></div>
-   <div class="bar"><button class="btn">Save week</button></div></form>`;
-  const ef = $('#ef'); ef.addEventListener('input', e => { const i = e.target; if (i.dataset.c !== 'w') return; $$(`[data-sn="${i.dataset.sn}"][data-base]`, ef).forEach(o => { if (o.dataset.base !== '') o.value = (Number(o.dataset.base) || 0) + (Number(i.value) || 0); }); });
+   <div class="bar"><button class="btn">Save week</button><button class="ghost" type="button" id="sysfill">Fill from system data</button></div><p class="sub" id="sysw"></p></form>`;
+  const ef = $('#ef');
+  $('#sysfill').onclick = () => { const { out, why } = systemCounts(S.ep, w); if (!why.length) { $('#sysw').textContent = 'No inductions, training, inspections or actions recorded in the system for this project and week.'; return; }
+    Object.entries(out).forEach(([sn, val]) => { const i = $(`[data-sn="${sn}"][data-c="w"]`, ef); if (i) { i.value = val; i.dispatchEvent(new Event('input', { bubbles: true })); } });
+    $('#sysw').innerHTML = 'Filled from the system — check before saving:<br>' + why.map(esc).join('<br>'); };
+  ef.addEventListener('input', e => { const i = e.target; if (i.dataset.c !== 'w') return; $$(`[data-sn="${i.dataset.sn}"][data-base]`, ef).forEach(o => { if (o.dataset.base !== '') o.value = (Number(o.dataset.base) || 0) + (Number(i.value) || 0); }); });
   ef.onsubmit = async e => { e.preventDefault(); const items = {}; $$('[data-sn]', ef).forEach(i => { const sn = i.dataset.sn; items[sn] ||= {}; items[sn][i.dataset.c] = i.dataset.c === 't' ? i.value : (i.value === '' ? null : Number(i.value)); });
     await Store.put('weekly', id, { week: w, proj: S.ep, items, issues: [], src: 'Entered online', range: wkLabel(w), by: S.me, at: Date.now() }); toast('Saved ' + S.ep + ' for ' + wkLabel(w)); };
 }
@@ -818,7 +880,7 @@ function viewAdmin(v) {
     <span class="sub">${esc(m.job || '')}${m.job ? ' · ' : ''}${esc(m.email || '')}${m.mobile ? ' · ' + esc(m.mobile) : ''}</span>
     ${m.reqRole ? `<span class="sub">Asked for: <b>${esc(ROLES[m.reqRole] || m.reqRole)}</b> on <b>${esc(m.reqProject === 'HO' ? 'Head office / several' : m.reqProject || '')}</b>${m.note ? ' — “' + esc(m.note) + '”' : ''}</span>` : ''}
     ${m.admin && id === S.me ? '' : `<details ${m.status === 'pending' ? 'open' : ''}><summary>Permissions</summary>
-      <p class="sub">Roles (who signs what)</p><div class="chks">${roleBoxes(id, m)}</div>
+      <p class="sub">Roles (who signs what) — leave all empty for a consultant / client with read-only access</p><div class="chks">${roleBoxes(id, m)}</div>
       <p class="sub">Projects they can see and work on — codes separated by commas, or ALL</p><input data-projs value="${esc((m.projects?.length ? m.projects : (m.status === 'pending' && m.reqProject && m.reqProject !== 'HO' ? [m.reqProject] : [])).join(', '))}" placeholder="e.g. GS389, GS387 or ALL">
       <p class="sub">Extra access</p><div class="chks">${permBoxes(m)}<label class="ck"><input type="checkbox" data-admin ${m.admin ? 'checked' : ''}><span>Department head (full control)</span></label></div>
       <div class="bar">${m.status !== 'approved' || m.admin ? '<button class="btn sm" data-act="approve">Approve with these permissions</button>' : '<button class="btn sm" data-act="save">Save changes</button>'}${m.status !== 'rejected' ? '<button class="ghost sm danger" data-act="reject">' + (m.status === 'approved' ? 'Revoke access' : 'Reject') + '</button>' : ''}</div></details>`}</div>`;
@@ -835,7 +897,7 @@ function viewAdmin(v) {
   $$('[data-m] [data-act]').forEach(b => b.onclick = async () => { const card = b.closest('[data-m]'), id = card.dataset.m, m = { ...S.members[id] }; delete m.id; const act = b.dataset.act;
     m.roles = $$('[data-role]:checked', card).map(e => e.dataset.role); m.perms = $$('[data-perm]:checked', card).map(e => e.dataset.perm); m.admin = $('[data-admin]', card)?.checked || false;
     m.projects = $('[data-projs]', card).value.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
-    if (act === 'reject') m.status = 'rejected'; else { if (!m.admin && (!m.roles.length || !m.projects.length)) { toast('Give at least one role and one project (or ALL)', 1); return; } m.status = 'approved'; m.approvedAt = Date.now(); m.approvedBy = S.me; }
+    if (act === 'reject') m.status = 'rejected'; else { if (!m.admin && !m.projects.length) { toast('Give at least one project (or ALL)', 1); return; } m.status = 'approved'; m.approvedAt = Date.now(); m.approvedBy = S.me; }
     await Store.put('members', id, m); toast(act === 'reject' ? 'Access removed for ' + m.name : 'Saved — ' + m.name + ' can use the system');
     if (act !== 'reject' && m.mobile && act === 'approve') { const t = encodeURIComponent(`Your GCC HSE Hub access is approved. Open: ${location.origin + location.pathname}`); window.open(`https://wa.me/${String(m.mobile).replace(/\D/g, '')}?text=${t}`, '_blank', 'noopener'); } });
   $('#hms').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, headMobile: $('#hm').value.trim() }); toast('Saved'); };
@@ -876,7 +938,7 @@ async function boot() {
   S.sb = supabase.createClient(C.url, C.key); S.live = true;
   const { data: { session } } = await S.sb.auth.getSession(); S.session = session;
   S.sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
-  if (!session) { render(); return; }
+  if (!session || route().startsWith('verify-')) { render(); if (!session) return; }
   const u = session.user; S.me = u.id; S.myName = u.user_metadata?.name || u.email;
   try { const a = localStorage.getItem('acting'); if (a && ROLES[a]) S.acting = a; } catch {}
   render();
@@ -887,9 +949,277 @@ async function boot() {
   await Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; S.cfgLoaded = !!a; render(); });
   await Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; render(); });
   await Store.sub('weekly', docs => { S.weekly = docs; render(); });
+  await Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') render(); });
+  loadNotes(); subNotes(); banner(); Offline.flush();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (S.admin && window.SEED) {   // first run: the admin's browser fills the empty database with the projects and the first week
     for (const [c, id, v] of window.SEED) { if (c === 'config' && S.cfgLoaded) continue; if (c === 'weekly' && S.weekly.length) continue; try { await Store.put(c, id, v); } catch { break; } } }
 }
+/* =====================================================================
+   v3 extensions: notifications · QR print & verify · photos · actions · checks · weekly auto-fill · languages
+   ===================================================================== */
+
+/* ---------- notifications ---------- */
+S.notes = [];
+function targetsFor(x) {
+  const f = FORM[x.form], fl = flowOf(f); let role = null, ids = [];
+  if (x.status === 'review') role = fl.steps[x.step]?.r; else if (x.status === 'closing') role = fl.close[x.cstep]?.r; else if (x.status === 'findings') role = 'HSE';
+  if (role) ids = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.admin ? false : (m.roles || []).includes(role)) && (m.projects || []).some(p => p === 'ALL' || p === x.proj)).map(([id]) => id);
+  else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me) ids = [x.by];
+  return { role, ids };
+}
+async function notify(ids, data) {
+  ids = [...new Set(ids.filter(Boolean))]; if (!ids.length || !S.sb) return;
+  try { await S.sb.from('notifications').insert(ids.map(user_id => ({ user_id, data }))); } catch {}
+}
+async function notifyRecord(id, x) {
+  const f = FORM[x.form], { role, ids } = targetsFor(x);
+  const title = role ? `${x.no} needs your signature` : `${x.no}: ${stLabel(x)[0]}`;
+  const body = `${f.title} · ${projName(x.proj)}${x.data?.location ? ' · ' + x.data.location : ''}${x.log?.at(-1)?.n ? ' — “' + x.log.at(-1).n + '”' : ''}`;
+  await notify(ids, { title, body, href: '#rec-' + id });
+}
+async function loadNotes() {
+  if (!S.sb || !S.me) return;
+  const { data } = await S.sb.from('notifications').select('*').eq('user_id', S.me).order('at', { ascending: false }).limit(40);
+  S.notes = data || []; renderBell();
+}
+function subNotes() {
+  S.sb.channel('notes-' + S.me).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + S.me }, p => {
+    S.notes.unshift(p.new); renderBell(); toast(p.new.data?.title || 'New notification');
+    try { if (window.Notification && Notification.permission === 'granted' && document.hidden) { const n = new Notification('GCC HSE Hub', { body: (p.new.data?.title || '') + '\n' + (p.new.data?.body || ''), tag: String(p.new.id) }); n.onclick = () => { window.focus(); location.hash = p.new.data?.href || ''; }; } } catch {}
+  }).subscribe();
+}
+function renderBell() {
+  const b = $('#bell'); if (!b) return; const n = S.notes.filter(x => !x.read).length;
+  b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm0 18a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 21z" fill="currentColor"/></svg>${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}`;
+  b.setAttribute('aria-label', n + ' unread notifications');
+  const p = $('#ntp'); if (!p || p.hidden) return;
+  p.innerHTML = `<div class="ntph"><b>Notifications</b>${window.Notification && Notification.permission !== 'granted' ? '<button class="ghost sm" id="ntperm">Alert me on this device</button>' : ''}<button class="ghost sm" id="ntall">Mark all read</button></div>${S.notes.length ? S.notes.map(x => `<a class="nt ${x.read ? '' : 'unread'}" href="${esc(x.data?.href || '#inbox')}" data-nid="${x.id}"><b>${esc(x.data?.title || '')}</b><span>${esc(x.data?.body || '')}</span><i>${fmtDT(Date.parse(x.at))}</i></a>`).join('') : '<p class="empty">No notifications yet.</p>'}`;
+  $('#ntall', p).onclick = async () => { const ids = S.notes.filter(x => !x.read).map(x => x.id); S.notes.forEach(x => x.read = true); renderBell(); if (ids.length) await S.sb.from('notifications').update({ read: true }).in('id', ids); };
+  const pm = $('#ntperm', p); if (pm) pm.onclick = async () => { try { await Notification.requestPermission(); } catch {} renderBell(); };
+  $$('[data-nid]', p).forEach(a => a.onclick = async () => { p.hidden = true; const x = S.notes.find(n => String(n.id) === a.dataset.nid); if (x && !x.read) { x.read = true; renderBell(); await S.sb.from('notifications').update({ read: true }).eq('id', x.id); } });
+}
+document.addEventListener('click', e => { const p = $('#ntp'); if (!p) return; if (e.target.closest('#bell')) { p.hidden = !p.hidden; renderBell(); return; } if (!e.target.closest('#ntp')) p.hidden = true; });
+
+/* ---------- reminders shown on My actions ---------- */
+function remindersHTML() {
+  const out = [], mine = myProjects();
+  const exp = S.records.filter(r => expired(r) && (r.by === S.me || hasRole('HSE') || hasRole('CM')));
+  if (exp.length) out.push(`<b>${exp.length}</b> permit(s) past their validity and not closed: ${exp.slice(0, 4).map(r => `<a href="#rec-${esc(r.id)}">${esc(r.no)}</a>`).join(', ')}`);
+  const od = (S.actions || []).filter(a => a.status === 'open' && a.due && a.due < today() && (a.owner === S.me || hasRole('HSE') || S.admin));
+  if (od.length) out.push(`<b>${od.length}</b> corrective action(s) overdue — <a href="#actions">open the actions list</a>`);
+  if (can('weekly')) { const lw = mondayOf(new Date(Date.now() - 7 * 864e5)), got = new Set(S.weekly.filter(w => w.week === lw).map(w => w.proj));
+    const miss = mine.filter(c => !got.has(c)); if (miss.length && miss.length < 30) out.push(`Weekly report for ${wkLabel(lw)} not received: ${miss.map(esc).join(', ')} — <a href="#weekly">upload</a>`); }
+  return out.length ? `<div class="band"><div class="remind">${out.map(x => `<p>${x}</p>`).join('')}</div></div>` : '';
+}
+
+/* ---------- conflict (SIMOPS) & certificate checks before submit ---------- */
+const STOP = new Set(['the', 'and', 'area', 'level', 'floor', 'block', 'zone', 'site', 'near', 'villa', 'plot']);
+const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !STOP.has(w));
+const mins = t => { const [h, m] = String(t || '').split(':').map(Number); return isNaN(h) ? null : h * 60 + (m || 0); };
+function conflictsFor(d) {
+  const f = FORM[d.form]; if (!f.ptw || !d.data.date) return [];
+  const a1 = mins(d.data.from), a2 = mins(d.data.to), w1 = words(d.data.location);
+  return S.records.filter(q => q.id !== d.id && q.proj === d.proj && FORM[q.form]?.ptw && ['active', 'review', 'suspended'].includes(q.status) && q.data?.date === d.data.date)
+    .filter(q => { const b1 = mins(q.data.from), b2 = mins(q.data.to); const timeHit = a1 == null || b1 == null || (a1 < (b2 ?? 1440) && b1 < (a2 ?? 1440));
+      const w2 = words(q.data.location); const locHit = !w1.length || !w2.length || w1.some(w => w2.includes(w)); return timeHit && locHit; });
+}
+const DANGER = { F008: ['F020', 'F010', 'F016'], F020: ['F008', 'F015', 'F014'], F015: ['F020', 'F011'], F014: ['F020', 'F011'], F011: ['F015', 'F014'] };
+function expiryProblems(f, d) {
+  const work = d.date || d.vdate || d.ddate || today(), out = [];
+  for (const s of f.sec) for (const [k, label, t, o = {}] of s.f) {
+    if (o.expiry && d[k] && d[k] < work) out.push(`${label}: expired on ${fmtD(d[k])}`);
+    if (t === 'grid') o.cols.forEach(c => { if (c[3]?.expiry) (d[k] || []).forEach((row, i) => { if (row[c[0]] && row[c[0]] < work) out.push(`${label} row ${i + 1} (${row.item || ''}): ${c[1]} expired on ${fmtD(row[c[0]])}`); }); });
+  } return out;
+}
+
+/* ---------- photos & attachments ---------- */
+S.urls = {};
+async function shrink(file) {
+  if (!/^image\//.test(file.type) || file.type === 'image/gif') return file;
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+}
+async function uploadFiles(files, proj, folder) {
+  const out = [];
+  for (const file of files) { const blob = await shrink(file), ext = blob.type === 'application/pdf' ? 'pdf' : 'jpg', path = `${proj}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    const { error } = await S.sb.storage.from('evidence').upload(path, blob, { contentType: blob.type || 'image/jpeg' });
+    if (error) { toast('Upload failed: ' + error.message, 1); continue; } out.push({ path, by: S.me, at: Date.now(), name: file.name }); }
+  return out;
+}
+async function signFiles(root = document) {
+  const els = $$('[data-path]', root).filter(e => !S.urls[e.dataset.path]); if (!els.length) { fillThumbs(root); return; }
+  const { data } = await S.sb.storage.from('evidence').createSignedUrls([...new Set(els.map(e => e.dataset.path))], 3600);
+  (data || []).forEach(x => { if (x.signedUrl) S.urls[x.path] = x.signedUrl; }); fillThumbs(root);
+}
+function fillThumbs(root) { $$('[data-path]', root).forEach(e => { const u = S.urls[e.dataset.path]; if (!u || !/^https:\/\//.test(u)) return; if (e.tagName === 'IMG') e.src = u; else e.href = u; }); }
+function filesHTML(list, opts = {}) {
+  return `<div class="thumbs">${(list || []).map(f => /\.pdf$/.test(f.path) ? `<a class="thumb pdf" target="_blank" rel="noopener" data-path="${esc(f.path)}">PDF<br><small>${esc(f.name || '')}</small></a>` :
+    `<a class="thumb" target="_blank" rel="noopener" data-path="${esc(f.path)}"><img alt="${esc(f.name || 'photo')}" data-path="${esc(f.path)}"><small>${esc(nm(f.by))} · ${fmtDT(f.at)}</small></a>`).join('') || (opts.empty === false ? '' : '<p class="empty">No photos yet.</p>')}</div>`;
+}
+const pickerHTML = (id, label = 'Add photo') => `<label class="ghost sm picker" for="${id}">📷 ${label}</label><input type="file" id="${id}" accept="image/*,application/pdf" capture="environment" multiple hidden>`;
+
+/* ---------- corrective actions ---------- */
+S.actions = [];
+function negItems(f, d) { const out = [];
+  for (const s of f.sec) for (const [k, label, t, o] of s.f) {
+    if (t === 'yn') { let n = 0; (o.items || []).forEach((it, i) => { if (it[0] === '#') return; n++; const a = d[k]?.[i] || {}; if ((a.g || []).some(v => ['NO', 'No', 'BAD'].includes(v)) || a.flag) out.push(`${s.h} · ${n}. ${it}${a.rem ? ' — ' + a.rem : ''}`); }); }
+    if (t === 'mx') (o.items || []).forEach((it, i) => { const bad = Object.entries(d[k]?.[i] || {}).filter(([, v]) => v === '✗').map(([c]) => c); if (bad.length) out.push(`${it} (${bad.join(', ')})`); });
+  } return out; }
+async function raiseActionsFrom(id, x) {
+  const f = FORM[x.form]; if (!f.flow.findings) return 0; const items = negItems(f, x.data); if (!items.length) return 0;
+  if ((S.actions || []).some(a => a.src?.id === id)) return 0;
+  const due = new Date(Date.now() + 3 * 864e5); const dueS = `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`;
+  for (const it of items) await Store.put('actions', uid(), { proj: x.proj, title: it.slice(0, 300), detail: '', src: { id, no: x.no, form: x.form }, owner: '', due: dueS, priority: 'Medium', status: 'open', by: S.me, at: Date.now(), files: [], log: [{ u: S.me, a: 'Raised from ' + x.no, at: Date.now() }] });
+  return items.length;
+}
+const prColor = p => p === 'High' ? 'st-ret' : p === 'Low' ? 'st-done' : 'st-rev';
+function actionCard(a) {
+  const od = a.status === 'open' && a.due && a.due < today(), canEdit = S.admin || hasRole('HSE') || a.by === S.me, canClose = a.status === 'open' && (a.owner === S.me || canEdit);
+  return `<div class="card acard ${od ? 'od' : ''}" data-aid="${esc(a.id)}"><div class="cardh"><span class="fno">${esc(a.proj)}${a.src?.no ? ' · from <a href="#rec-' + esc(a.src.id) + '">' + esc(a.src.no) + '</a>' : ''}</span><span class="pill ${a.status === 'open' ? (od ? 'st-ret' : 'st-rev') : 'st-act'}">${a.status === 'open' ? (od ? 'Overdue' : 'Open') : 'Closed'}</span></div>
+    <b>${esc(a.title)}</b>${a.detail ? `<span class="sub">${esc(a.detail)}</span>` : ''}
+    <span class="meta">Owner: <b>${esc(a.owner ? nm(a.owner) : 'not assigned')}</b> · Due ${esc(a.due ? fmtD(a.due) : '—')} · <span class="pill ${prColor(a.priority)}">${esc(a.priority || 'Medium')}</span></span>
+    ${filesHTML(a.files, { empty: false })}${a.status === 'closed' ? `<span class="sub">Closed by ${esc(nm(a.closedBy))} ${fmtDT(a.closedAt)}${a.closeNote ? ' — “' + esc(a.closeNote) + '”' : ''}</span>` : ''}
+    <div class="bar">${canEdit && a.status === 'open' ? '<button class="ghost sm" data-aact="edit">Assign / edit</button>' : ''}${canClose ? '<button class="btn sm" data-aact="close">Close with photo</button>' : ''}${a.status === 'closed' && canEdit ? '<button class="ghost sm" data-aact="reopen">Reopen</button>' : ''}</div></div>`;
+}
+function actionForm(a = {}) {
+  const proj = a.proj || S.proj || myProjects()[0] || '', people = Object.entries(S.members).filter(([, m]) => m.admin || (m.status === 'approved' && (m.projects || []).some(p => p === 'ALL' || p === proj)));
+  return `<form id="af" class="paper" style="padding:18px;margin:12px 0" novalidate><div class="flds">
+    <div class="fld"><label for="af_proj">Project<b class="req">*</b></label><select id="af_proj" ${a.id ? 'disabled' : ''}>${S.cfg.projects.filter(p => myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="fld"><label for="af_owner">Owner</label><select id="af_owner"><option value="">— not assigned —</option>${people.map(([id, m]) => `<option value="${esc(id)}" ${id === a.owner ? 'selected' : ''}>${esc(m.name || 'User')}${m.job ? ' · ' + esc(m.job) : ''}</option>`).join('')}</select></div>
+    <div class="fld"><label for="af_due">Due date<b class="req">*</b></label><input id="af_due" type="date" value="${esc(a.due || '')}"></div>
+    <div class="fld"><label for="af_pr">Priority</label><select id="af_pr">${['High', 'Medium', 'Low'].map(p => `<option ${p === (a.priority || 'Medium') ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+    <div class="fld wide"><label for="af_title">Observation / action required<b class="req">*</b></label><textarea id="af_title" rows="2">${esc(a.title || '')}</textarea></div>
+    <div class="fld wide"><label for="af_detail">Details</label><textarea id="af_detail" rows="2">${esc(a.detail || '')}</textarea></div>
+    ${a.id ? '' : `<div class="fld wide">${pickerHTML('af_files', 'Attach photo of the observation')}<span class="sub" id="af_fn"></span></div>`}</div>
+    <div class="bar"><button class="btn" type="submit">${a.id ? 'Save' : 'Raise action'}</button><button class="ghost" type="button" id="af_x">Cancel</button></div><p class="err" id="af_err"></p></form>`;
+}
+function viewActions(v) {
+  const q = S.aqf || { tab: 'open' }, mine = myProjects();
+  let list = (S.actions || []).filter(a => (!S.proj || a.proj === S.proj) && (S.admin || mine.includes(a.proj) || a.owner === S.me));
+  const cnt = { open: list.filter(a => a.status === 'open').length, od: list.filter(a => a.status === 'open' && a.due && a.due < today()).length, mine: list.filter(a => a.status === 'open' && a.owner === S.me).length, closed: list.filter(a => a.status === 'closed').length };
+  list = list.filter(a => q.tab === 'open' ? a.status === 'open' : q.tab === 'od' ? a.status === 'open' && a.due && a.due < today() : q.tab === 'mine' ? a.status === 'open' && a.owner === S.me : a.status === 'closed')
+    .sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  v.innerHTML = `<div class="band head"><div><h1>Corrective actions</h1><p class="lede">Every “No / Bad / ✗” in an inspection becomes an action with an owner and a due date. It closes only with a photo of the fix.</p></div>
+    <div class="stats"><div><b>${cnt.open}</b><span>Open</span></div><div class="${cnt.od ? 'warn' : ''}"><b>${cnt.od}</b><span>Overdue</span></div><div><b>${cnt.mine}</b><span>Assigned to me</span></div></div></div>
+   <div class="band"><div class="filters"><div class="seg">${[['open', 'Open'], ['od', 'Overdue'], ['mine', 'Mine'], ['closed', 'Closed']].map(([k, l]) => `<button class="${q.tab === k ? 'on' : ''}" data-atab="${k}">${l} (${cnt[k]})</button>`).join('')}</div>${approved() && !readOnly() ? '<button class="btn" id="anew">+ New observation / action</button>' : ''}</div>
+   <div id="aform"></div><div class="cards">${list.map(actionCard).join('') || '<p class="empty">Nothing here.</p>'}</div></div>`;
+  $$('[data-atab]').forEach(b => b.onclick = () => { S.aqf = { tab: b.dataset.atab }; render(); });
+  const nb = $('#anew'); if (nb) nb.onclick = () => openActionForm();
+  $$('[data-aid] [data-aact]').forEach(b => b.onclick = () => { const a = S.actions.find(x => x.id === b.closest('[data-aid]').dataset.aid); if (!a) return;
+    if (b.dataset.aact === 'edit') openActionForm(a); else if (b.dataset.aact === 'close') closeAction(a, b.closest('[data-aid]')); else reopenAction(a); });
+  signFiles(v);
+}
+function openActionForm(a = {}) {
+  S.editing = 'actions'; const box = $('#aform'); box.innerHTML = actionForm(a);
+  $('#af_proj').onchange = () => { const cur = { ...a, proj: $('#af_proj').value, title: $('#af_title').value, detail: $('#af_detail').value, due: $('#af_due').value }; box.innerHTML = actionForm(cur); openActionForm(cur); };
+  const fi = $('#af_files'); if (fi) fi.onchange = () => { $('#af_fn').textContent = [...fi.files].map(f => f.name).join(', '); };
+  $('#af_x').onclick = () => { box.innerHTML = ''; S.editing = null; };
+  $('#af').onsubmit = async e => { e.preventDefault(); const title = $('#af_title').value.trim(), due = $('#af_due').value, proj = a.proj || $('#af_proj').value;
+    if (!title || !due || !proj) { $('#af_err').textContent = 'Add the observation, the project and a due date.'; return; }
+    const id = a.id || uid(), x = { ...a, proj, title, detail: $('#af_detail').value.trim(), owner: $('#af_owner').value, due, priority: $('#af_pr').value }; delete x.id;
+    if (!a.id) { x.status = 'open'; x.by = S.me; x.at = Date.now(); x.log = [{ u: S.me, a: 'Raised', at: Date.now() }]; x.files = fi?.files.length ? await uploadFiles([...fi.files], proj, 'actions/' + id) : []; }
+    else x.log = [...(a.log || []), { u: S.me, a: 'Updated', at: Date.now() }];
+    await Store.put('actions', id, x); S.editing = null; box.innerHTML = ''; toast(a.id ? 'Action updated' : 'Action raised');
+    if (x.owner && x.owner !== a.owner && x.owner !== S.me) notify([x.owner], { title: 'Corrective action assigned to you', body: `${proj} · due ${fmtD(due)} — ${title.slice(0, 120)}`, href: '#actions' }); };
+}
+function closeAction(a, cardEl) {
+  const id = 'cl_' + a.id.replace(/\W/g, ''); const div = document.createElement('div'); div.className = 'paper'; div.style.padding = '12px';
+  div.innerHTML = `<p class="sub">Attach a photo of the corrected condition (required) and a short note.</p>${pickerHTML(id, 'Photo of the fix')}<span class="sub" id="${id}_n"></span><textarea id="${id}_t" rows="2" placeholder="What was done"></textarea><div class="bar"><button class="btn sm" id="${id}_ok">Close action</button></div><p class="err" id="${id}_e"></p>`;
+  cardEl.appendChild(div); S.editing = 'actions';
+  const fi = $('#' + id); fi.onchange = () => { $('#' + id + '_n').textContent = [...fi.files].map(f => f.name).join(', '); };
+  $('#' + id + '_ok').onclick = async () => { if (!fi.files.length) { $('#' + id + '_e').textContent = 'A photo of the fix is required to close.'; return; }
+    const files = await uploadFiles([...fi.files], a.proj, 'actions/' + a.id); if (!files.length) return;
+    const x = { ...a, status: 'closed', closedBy: S.me, closedAt: Date.now(), closeNote: $('#' + id + '_t').value.trim(), files: [...(a.files || []), ...files], log: [...(a.log || []), { u: S.me, a: 'Closed', at: Date.now() }] }; delete x.id;
+    await Store.put('actions', a.id, x); S.editing = null; toast('Action closed');
+    if (a.by && a.by !== S.me) notify([a.by], { title: 'Corrective action closed', body: `${a.proj} — ${a.title.slice(0, 120)}`, href: '#actions' }); };
+}
+async function reopenAction(a) { const x = { ...a, status: 'open', log: [...(a.log || []), { u: S.me, a: 'Reopened', at: Date.now() }] }; delete x.id; await Store.put('actions', a.id, x); if (a.owner) notify([a.owner], { title: 'Corrective action reopened', body: a.title.slice(0, 120), href: '#actions' }); }
+function actionsSummaryHTML() {
+  const list = (S.actions || []).filter(a => !S.proj || a.proj === S.proj); if (!list.length) return '';
+  const by = {}; list.forEach(a => { const o = by[a.proj] ||= { open: 0, od: 0, closed: 0 }; if (a.status === 'closed') o.closed++; else { o.open++; if (a.due && a.due < today()) o.od++; } });
+  return `<div class="band"><h2>Corrective actions by project</h2><div class="scroll"><table class="league"><thead><tr><th>Project</th><th>Open</th><th>Overdue</th><th>Closed</th></tr></thead><tbody>${Object.entries(by).sort((a, b) => b[1].od - a[1].od).map(([p, o]) => `<tr><td><b>${esc(p)}</b> <span class="sub">${esc(projName(p))}</span></td><td>${o.open}</td><td class="${o.od ? 'hneg' : ''}" style="--a:${o.od ? .35 : 0}">${o.od}</td><td>${o.closed}</td></tr>`).join('')}</tbody></table></div><p><a href="#actions">Open the actions list</a></p></div>`;
+}
+
+/* ---------- QR print view & public verification ---------- */
+function qrInto(el, text) { try { el.innerHTML = ''; new QRCode(el, { text, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.M }); } catch { el.textContent = text; } }
+const verifyUrl = id => location.origin + location.pathname + '#verify-' + id;
+function viewPrint(v, id) {
+  const r = S.records.find(x => x.id === id); if (!r) { v.innerHTML = `<div class="band"><p class="empty">${S.loaded.rec ? 'Record not found.' : 'Loading…'}</p></div>`; return; }
+  const f = FORM[r.form], d = r.data || {}, [l, c] = stLabel(r);
+  v.innerHTML = `<div class="band noprint"><div class="bar"><button class="btn" id="pp">Print / Save as PDF</button><a class="ghost" href="#rec-${esc(id)}">Back to permit</a></div><p class="sub">Print it and post it at the work location. Anyone can scan the code to see the live status — valid, expired, suspended or closed.</p></div>
+   <div class="band printsheet"><div class="ph"><div><div class="fno">GCC Contracting · ${esc(f.no)}</div><h1>${esc(f.title)}</h1><p class="big">${esc(r.no || '')}</p>
+     <table class="kv"><tr><td>Project</td><td>${esc(r.proj)} · ${esc(projName(r.proj))}</td></tr><tr><td>Location</td><td>${esc(d.location || d.area || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(d.date))} ${esc(d.from || '')}${d.to ? '–' + esc(d.to) : ''}</td></tr><tr><td>Status when printed</td><td><span class="pill ${c}">${esc(l)}</span></td></tr></table></div>
+     <div class="qrbox"><div id="qr"></div><small>Scan to check live status</small></div></div>
+     ${formHTML(f, d, true)}
+     <h3>Signatures</h3><table class="log"><tbody>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? ' “' + esc(x.n) + '”' : ''}</td><td>${esc(nm(x.u))} · ${esc(ROLES[x.role] || '')}</td></tr>`).join('')}</tbody></table>
+     ${(r.files || []).length ? '<h3>Photos</h3>' + filesHTML(r.files) : ''}</div>`;
+  qrInto($('#qr'), verifyUrl(id)); $('#pp').onclick = () => window.print(); signFiles(v);
+}
+async function viewVerify(v, id) {
+  if (S.verifyShown === id) return; S.verifyShown = id;
+  v.innerHTML = '<div class="band"><p class="empty">Checking permit…</p></div>';
+  const { data, error } = await S.sb.rpc('verify_permit', { rid: id });
+  if (error || !data) { v.innerHTML = `<div class="band head"><div><h1>Permit not found</h1><p class="lede">This code does not match a submitted permit. Treat the paper copy as invalid and contact HSE.</p></div></div>`; return; }
+  const f = FORM[data.form] || { title: data.form, ptw: true }, now = Date.now(), exp = data.status === 'active' && data.validTo && now > data.validTo + (data.form === 'F008' ? 36e5 : 0);
+  const [word, cls, hint] = data.status === 'active' ? (exp ? ['EXPIRED', 'bad', 'Validity has ended — work must stop until it is closed or renewed.'] : ['VALID', 'ok', 'Approved — work may proceed within the stated time and location.'])
+    : data.status === 'suspended' ? ['SUSPENDED', 'bad', 'Stop work — the permit has been suspended by HSE / CM.'] : data.status === 'closed' ? ['CLOSED', 'done', 'Work completed and permit closed. It cannot be reused.']
+    : ['review', 'closing'].includes(data.status) ? ['NOT YET APPROVED', 'bad', 'Signatures are still pending — work must not start.'] : data.status === 'returned' ? ['RETURNED', 'bad', 'Sent back for correction — not valid.'] : data.status === 'cancelled' ? ['CANCELLED', 'bad', 'Not valid.'] : [String(data.status).toUpperCase(), 'done', ''];
+  v.innerHTML = `<div class="band verify"><div class="vbox ${cls}"><span>${esc(word)}</span></div><p class="lede">${esc(hint)}</p>
+    <h1>${esc(data.no || '')}</h1><p class="sub">${esc(f.title)}</p>
+    <table class="kv"><tr><td>Project</td><td>${esc(data.proj)}</td></tr><tr><td>Location</td><td>${esc(data.location || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(data.date))} ${esc(data.from || '')}${data.to ? '–' + esc(data.to) : ''}</td></tr>${data.validTo ? `<tr><td>Valid until</td><td>${esc(fmtDT(data.validTo))}</td></tr>` : ''}<tr><td>Checked at</td><td>${esc(fmtDT(now))}</td></tr></table>
+    <h3>Signatures</h3><table class="log"><tbody>${(data.log || []).map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? '<br><span class="sub">' + esc(x.t) + '</span>' : ''}</td><td>${esc(x.name)}</td></tr>`).join('')}</tbody></table>
+    <p class="sub">GCC HSE Hub · live check · <a href="#inbox">Staff sign-in</a></p></div>`;
+}
+
+/* ---------- weekly report: fill from system ---------- */
+function systemCounts(proj, w) {
+  const end = (() => { const [y, m, d] = w.split('-').map(Number), e = new Date(y, m - 1, d + 6); return `${e.getFullYear()}-${pad(e.getMonth() + 1)}-${pad(e.getDate())}`; })();
+  const inW = s => s && s >= w && s <= end, recs = S.records.filter(r => r.proj === proj && !['draft', 'cancelled'].includes(r.status)), out = {}, why = [];
+  const ind = recs.filter(r => ['F006', 'F007'].includes(r.form) && inW(r.data?.vdate || r.data?.ddate)).length; if (ind) { out[7] = ind; why.push(`7 inductions: ${ind} visitor / driver inductions`); }
+  let ses = 0, att = 0; recs.filter(r => r.form === 'F003').forEach(r => (r.data?.sessions || []).forEach(s => { if (inW(s.date) && s.status === 'Conducted') { ses++; att += Number(s.att) || 0; } }));
+  if (ses) { out[12] = ses; out[13] = att; why.push(`12–13 training: ${ses} sessions, ${att} attendees (training schedule)`); }
+  const insp = recs.filter(r => ['F009', 'F010', 'F017', 'F018', 'F019'].includes(r.form) && inW(r.data?.date)).length; if (insp) { out[15] = insp; why.push(`15 inspections: ${insp} inspection checklists`); }
+  const obs = (S.actions || []).filter(a => a.proj === proj && inW(new Date(a.at).toISOString().slice(0, 10))).length; if (obs) { out[19] = obs; why.push(`19 observations: ${obs} corrective actions raised`); }
+  return { out, why };
+}
+
+/* ---------- languages (interface; the official forms stay in English) ---------- */
+const LANGS = { en: 'EN', ar: 'عربي', ur: 'اردو' };
+const I18N = {
+  ar: { 'My actions': 'مهامي', 'Raise a form': 'إنشاء نموذج', 'PTW register': 'سجل التصاريح', 'Actions': 'الإجراءات', 'HSE dashboard': 'لوحة السلامة', 'Weekly reports': 'التقارير الأسبوعية', 'Activity log': 'سجل الحركات', 'Settings': 'الإعدادات', 'Acting as': 'بصفة', 'Sign out': 'خروج', 'All projects': 'كل المشاريع',
+    'Awaiting my sign-off': 'بانتظار توقيعي', 'Returned / drafts': 'مُعاد / مسودات', 'My active permits — close out when done': 'تصاريحي السارية — أغلقها عند الانتهاء', 'Expired permits still open': 'تصاريح منتهية لم تُغلق', '+ Raise a new permit or form': '+ إنشاء تصريح أو نموذج جديد',
+    'Live permits on site': 'تصاريح سارية بالموقع', 'In review': 'قيد المراجعة', 'Expired, not closed': 'منتهية ولم تُغلق', 'Approve & sign': 'اعتماد وتوقيع', 'Return to originator': 'إعادة لمنشئ الطلب', 'Request close-out': 'طلب إغلاق', 'Sign close-out': 'توقيع الإغلاق', 'Return — not ready to close': 'إعادة — غير جاهز للإغلاق',
+    'Suspend — stop work': 'إيقاف — أوقف العمل', 'Reinstate permit': 'إعادة تفعيل التصريح', 'Mark findings closed': 'إغلاق الملاحظات', 'Edit': 'تعديل', 'Cancel form': 'إلغاء النموذج', 'Save draft': 'حفظ مسودة', 'Cancel': 'إلغاء', 'Start': 'ابدأ', 'Print / PDF with QR': 'طباعة / PDF مع QR', 'Audit trail': 'سجل التوقيعات',
+    'Draft': 'مسودة', 'Returned': 'مُعاد', 'Active — work may start': 'ساري — يمكن بدء العمل', 'Suspended — stop work': 'موقوف — أوقف العمل', 'Close-out in review': 'الإغلاق قيد المراجعة', 'Closed': 'مغلق', 'Approved': 'معتمد', 'Recorded': 'مسجّل', 'Open findings': 'ملاحظات مفتوحة', 'Cancelled': 'ملغي', 'Expired — close out': 'منتهي — يجب الإغلاق',
+    'Corrective actions': 'الإجراءات التصحيحية', 'Open': 'مفتوح', 'Overdue': 'متأخر', 'Mine': 'المسندة لي', 'Assigned to me': 'مسندة لي', '+ New observation / action': '+ ملاحظة / إجراء جديد', 'Assign / edit': 'إسناد / تعديل', 'Close with photo': 'إغلاق بصورة', 'Reopen': 'إعادة فتح', 'Notifications': 'الإشعارات', 'Mark all read': 'تعليم الكل كمقروء',
+    'Sign in': 'دخول', 'Create account': 'إنشاء حساب', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور', 'Full name': 'الاسم الكامل', 'Request access': 'طلب صلاحية', 'Send request': 'إرسال الطلب', 'Waiting for approval': 'بانتظار الموافقة', 'Project': 'المشروع', 'Job title': 'المسمى الوظيفي', 'Photos & attachments': 'الصور والمرفقات', 'Add photo': 'إضافة صورة',
+    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Alert me on this device': 'نبّهني على هذا الجهاز', 'Read-only access': 'صلاحية اطلاع فقط' },
+  ur: { 'My actions': 'میرے کام', 'Raise a form': 'فارم بنائیں', 'PTW register': 'پرمٹ رجسٹر', 'Actions': 'اصلاحی اقدامات', 'HSE dashboard': 'ایچ ایس ای ڈیش بورڈ', 'Weekly reports': 'ہفتہ وار رپورٹس', 'Activity log': 'سرگرمی لاگ', 'Settings': 'ترتیبات', 'Acting as': 'بطور', 'Sign out': 'لاگ آؤٹ', 'All projects': 'تمام پروجیکٹس',
+    'Awaiting my sign-off': 'میرے دستخط کا انتظار', 'Returned / drafts': 'واپس / مسودے', 'My active permits — close out when done': 'میرے فعال پرمٹ — کام ختم ہونے پر بند کریں', 'Expired permits still open': 'میعاد ختم، ابھی کھلے پرمٹ', '+ Raise a new permit or form': '+ نیا پرمٹ یا فارم',
+    'Live permits on site': 'سائٹ پر فعال پرمٹ', 'In review': 'جائزے میں', 'Expired, not closed': 'میعاد ختم، بند نہیں', 'Approve & sign': 'منظور اور دستخط', 'Return to originator': 'واپس بھیجیں', 'Request close-out': 'بند کرنے کی درخواست', 'Sign close-out': 'بندش پر دستخط', 'Return — not ready to close': 'واپس — بند کرنے کے لیے تیار نہیں',
+    'Suspend — stop work': 'معطل — کام روکیں', 'Reinstate permit': 'پرمٹ بحال کریں', 'Mark findings closed': 'نکات بند کریں', 'Edit': 'ترمیم', 'Cancel form': 'فارم منسوخ', 'Save draft': 'مسودہ محفوظ کریں', 'Cancel': 'منسوخ', 'Start': 'شروع', 'Print / PDF with QR': 'پرنٹ / PDF مع QR', 'Audit trail': 'دستخطوں کا ریکارڈ',
+    'Draft': 'مسودہ', 'Returned': 'واپس', 'Active — work may start': 'فعال — کام شروع ہو سکتا ہے', 'Suspended — stop work': 'معطل — کام روکیں', 'Close-out in review': 'بندش جائزے میں', 'Closed': 'بند', 'Approved': 'منظور', 'Recorded': 'درج', 'Open findings': 'کھلے نکات', 'Cancelled': 'منسوخ', 'Expired — close out': 'میعاد ختم — بند کریں',
+    'Corrective actions': 'اصلاحی اقدامات', 'Open': 'کھلا', 'Overdue': 'تاخیر', 'Mine': 'میرے', 'Assigned to me': 'میرے ذمے', '+ New observation / action': '+ نیا مشاہدہ / اقدام', 'Assign / edit': 'ذمہ لگائیں / ترمیم', 'Close with photo': 'تصویر کے ساتھ بند کریں', 'Reopen': 'دوبارہ کھولیں', 'Notifications': 'اطلاعات', 'Mark all read': 'سب پڑھ لیے',
+    'Sign in': 'لاگ ان', 'Create account': 'اکاؤنٹ بنائیں', 'Email': 'ای میل', 'Password': 'پاس ورڈ', 'Full name': 'پورا نام', 'Request access': 'رسائی کی درخواست', 'Send request': 'درخواست بھیجیں', 'Waiting for approval': 'منظوری کا انتظار', 'Project': 'پروجیکٹ', 'Job title': 'عہدہ', 'Photos & attachments': 'تصاویر اور منسلکات', 'Add photo': 'تصویر شامل کریں',
+    'VALID': 'درست', 'EXPIRED': 'میعاد ختم', 'SUSPENDED': 'معطل', 'CLOSED': 'بند', 'NOT YET APPROVED': 'ابھی منظور نہیں', 'Signatures': 'دستخط', 'Location': 'مقام', 'Date / time': 'تاریخ / وقت', 'Valid until': 'تک درست', 'No access': 'رسائی نہیں', 'Nothing here.': 'یہاں کچھ نہیں۔', 'Nothing waiting for your signature.': 'آپ کے دستخط کے لیے کچھ نہیں۔', 'No returned or draft forms.': 'کوئی واپس یا مسودہ فارم نہیں۔', 'No active permits raised by you.': 'آپ کا کوئی فعال پرمٹ نہیں۔', 'No notifications yet.': 'ابھی کوئی اطلاع نہیں۔', 'Alert me on this device': 'اس ڈیوائس پر اطلاع دیں', 'Read-only access': 'صرف دیکھنے کی رسائی' }
+};
+let LANG = (() => { try { return localStorage.getItem('lang') || 'en'; } catch { return 'en'; } })();
+function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
+function translateDOM(root = document.body) {
+  if (LANG === 'en') return; const dict = I18N[LANG]; if (!dict) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest('fieldset,.printsheet,textarea,script,style,select:not(#acting):not(#projsel)') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  for (const n of list) { const raw = n.nodeValue, k = raw.trim(); if (!k) continue; let tr = dict[k];
+    if (!tr && k.startsWith('Awaiting ')) tr = (LANG === 'ar' ? 'بانتظار ' : 'منتظر: ') + k.slice(9);
+    if (!tr && /^Settings \(\d+\)$/.test(k)) tr = dict['Settings'] + k.slice(8);
+    if (tr && tr !== k) n.nodeValue = raw.replace(k, tr); }
+  $$('input[placeholder],textarea[placeholder]', root).forEach(e => { const t = dict[e.placeholder]; if (t) e.placeholder = t; });
+}
+if (LANG !== 'en') { document.documentElement.lang = LANG; document.documentElement.dir = 'rtl'; let tt; new MutationObserver(() => { clearTimeout(tt); tt = setTimeout(() => translateDOM(), 30); }).observe(document.body, { childList: true, subtree: true, characterData: false }); }
+
+window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
 boot();
 }
 </script>
