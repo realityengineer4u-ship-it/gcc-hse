@@ -338,14 +338,60 @@ a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)
 #stamp.k-bad .st{--c:#a8221b}#stamp.k-go .st{--c:#1c2126;background:rgb(255 198 26/.97)}
 @keyframes stland{0%{opacity:0;transform:rotate(-9deg) scale(2.6)}60%{opacity:1}100%{transform:rotate(-9deg) scale(1)}}
 @keyframes stfade{0%,72%{opacity:1}100%{opacity:0}}
+/* ---------- opening: the hook lowers the permit tag and lets go; it falls, bounces and settles; the tick is stamped; "Safety First" ---------- */
+#splash{position:fixed;inset:0;z-index:20;background:#1c2126;color:#f4f2ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;overflow:hidden;animation:spl-out .55s 3.35s cubic-bezier(.7,0,.84,0) forwards}
+#splash svg{width:min(300px,74vw);height:auto;overflow:visible;margin-bottom:6px}
+#splash .tape{position:absolute;left:-10%;width:120%;height:16px;background:var(--hz)}
+#splash .tape.t1{top:calc(var(--sat) + 26px);transform:translateX(-105%) rotate(-2deg);animation:spl-tape .7s .1s var(--ease) forwards}
+#splash .tape.t2{bottom:calc(var(--sab) + 30px);transform:translateX(105%) rotate(-2deg);animation:spl-tape .7s .25s var(--ease) forwards}
+#splash .rig{animation:spl-rig 1.6s .15s both}
+#splash .tag{transform-origin:150px 250px;animation:spl-tag 1.6s .15s both}
+#splash .ground{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .5s .2s var(--ease) forwards}
+#splash .gs{animation:spl-shake .32s 1.03s}
+#splash .tick{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .4s 1.8s var(--ease) forwards}
+#splash .ringp{transform-box:fill-box;transform-origin:center;opacity:0;animation:spl-ring .8s 1.03s ease-out}
+#splash .ringp.r2{animation-delay:1.5s;animation-duration:.6s}
+#splash .dust{opacity:0;transform-box:fill-box;transform-origin:center;animation:spl-dust .6s 1.03s ease-out}
+#splash h1{margin:0;font:700 clamp(46px,14.5vw,70px)/.95 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.01em;display:flex;gap:.24em}
+#splash h1 span{display:inline-block;opacity:0;animation:spl-slam .42s cubic-bezier(.2,1.5,.4,1) forwards}
+#splash h1 span:nth-child(1){animation-delay:1.95s}#splash h1 span:nth-child(2){animation-delay:2.1s;color:var(--y)}
+#splash .ar{margin:2px 0 0;font:700 clamp(24px,7.4vw,34px)/1.3 system-ui,"Segoe UI",Tahoma,sans-serif;color:#f4f2ec;opacity:0;animation:fadeup .5s 2.3s var(--ease) forwards}
+#splash .br{margin:12px 0 0;color:#9aa3ab;font:600 15px Barlow,sans-serif;letter-spacing:.06em;opacity:0;animation:fadeup .5s 2.5s var(--ease) forwards}
+@keyframes spl-rig{0%{transform:translateY(-340px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}28%,36%{transform:translateY(0);animation-timing-function:cubic-bezier(.3,0,.6,1)}44%{transform:translateY(-16px)}52%{transform:translateY(-6px);animation-timing-function:cubic-bezier(.6,0,.9,.4)}100%{transform:translateY(-460px)}}
+/* free fall accelerates (ease-in), each rebound decelerates on the way up: that is what reads as gravity */
+@keyframes spl-tag{0%{transform:translateY(-450px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}28%,36%{transform:translateY(-110px);animation-timing-function:cubic-bezier(.55,0,1,.45)}
+  55%{transform:translateY(0) scale(1.1,.86);animation-timing-function:cubic-bezier(0,.55,.45,1)}70%{transform:translateY(-44px) scale(.98,1.03);animation-timing-function:cubic-bezier(.55,0,1,.45)}
+  84%{transform:translateY(0) scale(1.05,.94);animation-timing-function:cubic-bezier(0,.55,.45,1)}91%{transform:translateY(-12px);animation-timing-function:cubic-bezier(.55,0,1,.45)}97%,100%{transform:translateY(0) scale(1)}}
+@keyframes spl-shake{25%{transform:translateY(3px)}60%{transform:translateY(-2px)}}
+@keyframes spl-ring{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes spl-dust{0%{opacity:.7;transform:scale(.4)}100%{opacity:0;transform:scale(1.7) translateY(-6px)}}
+@keyframes spl-slam{0%{opacity:0;transform:scale(2.2)}100%{opacity:1;transform:none}}
+@keyframes spl-tape{to{transform:translateX(0) rotate(-2deg)}}
+@keyframes spl-out{to{transform:translateY(-100%);visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
+.pdfwrap{position:fixed;left:0;top:0;width:0;height:0;overflow:hidden}
+.pdfsheet{width:auto;padding:0;background:#fff;color:#15191d;color-scheme:light;font-size:14px;direction:ltr;text-align:left}
+.pdfsheet h1{font-size:30px}.pdfsheet .sigimg{height:54px}.plog{width:100%;border-collapse:collapse}.plog td{border-bottom:1px solid #ccc;padding:7px 6px;vertical-align:top;font-size:13px}.pdfsheet .ph{margin-bottom:8px}.pdfsheet>p:last-child{margin-bottom:0}.pdfsheet .flds{grid-template-columns:repeat(3,minmax(0,1fr))}.pdfsheet table{font-size:13px}.pdfsheet fieldset{margin-bottom:16px}.pdfsheet .pq img,.pdfsheet .pq canvas{background:#fff;padding:6px;border:1px solid #ccc}
+.preq{padding:14px;margin:0 0 18px;border-inline-start:5px solid var(--y)}.preq>p:first-child{margin-top:0}
+.rqcard{--s:var(--y)}.rqcard .bar{margin-top:8px}
 /* QR verify result */
 .vbox svg{display:block;width:74px;height:74px;margin:0 auto 6px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .vbox{animation:pop .45s var(--ease)}
 #offbar{background:var(--bad)}
 @media (prefers-reduced-motion:reduce){.dr,.brand svg path,.nbrand svg path,.boot svg path{stroke-dashoffset:0}.site .fl{opacity:1}}
 [dir=rtl] fieldset,[dir=rtl] .printsheet,[dir=rtl] .paper{direction:ltr;text-align:left}
-@media print{header,#nav,.noprint,#toast,#offbar,.ntp,#sheet{display:none!important}body{background:#fff;color:#000;padding:0!important}.band{padding:0!important;margin:0!important}.printsheet{border:0}}
+@media print{header,#nav,.noprint,#toast,#offbar,.ntp,#sheet,#splash{display:none!important}body{background:#fff;color:#000;padding:0!important}.band{padding:0!important;margin:0!important}.printsheet{border:0}}
 </style></head><body>
+<div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
+<svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g class="gs"><path class="ground" pathLength="1" d="M34 251h232" stroke="#8b949c" stroke-width="3"/><ellipse class="dust" cx="92" cy="247" rx="16" ry="5" fill="#8b949c"/><ellipse class="dust" cx="208" cy="247" rx="16" ry="5" fill="#8b949c"/></g>
+<circle class="ringp" cx="150" cy="196" r="62" stroke="#ffc61a" stroke-width="3"/><circle class="ringp r2" cx="150" cy="196" r="62" stroke="#ffc61a" stroke-width="2"/>
+<g class="rig"><path d="M150 -360V-2" stroke="#8b949c" stroke-width="3"/><path d="M138 -2h24l-4 14h-16z" fill="#8b949c" stroke="#8b949c" stroke-width="3"/><path d="M150 12v10a11 11 0 1 1-11 11" stroke="#8b949c" stroke-width="5"/></g>
+<g class="tag"><rect x="96" y="142" width="108" height="108" rx="24" fill="#ffc61a"/><circle cx="150" cy="156" r="5" fill="#1c2126"/>
+<path class="tick" pathLength="1" d="M122 200l19 19 38-41" stroke="#1c2126" stroke-width="14"/></g></g></svg>
+<h1><span>Safety</span><span>First</span></h1><p class="ar" dir="rtl">السلامة أولاً</p><p class="br">GCC HSE Hub</p></div>
+<script>(function(){var s=document.getElementById('splash'),skip=false;try{skip=!!sessionStorage.getItem('gcc-splash');sessionStorage.setItem('gcc-splash','1')}catch(e){}
+if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('type=recovery')>0||matchMedia('(prefers-reduced-motion: reduce)').matches)s.remove();else setTimeout(function(){s.remove()},4100)})()</script>
 <header><div class="hb">
 <button id="back" class="ib" type="button" aria-label="Back" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <a class="brand" href="#inbox"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>GCC HSE</a>
@@ -362,6 +408,7 @@ a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)
 <a href="#weekly" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Weekly reports</span></a>
 <a href="#activity" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity log</span></a>
 <a href="#admin" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Settings</span><b class="nb" hidden></b></a>
+<a href="#report" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 8v3.5M12 14v.2"/></svg><span>Report a problem</span></a>
 <a id="more" href="#more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span><b class="nb" hidden></b></a>
 </nav>
 <main id="v"><div class="boot"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="empty">Loading the permit board…</p><div class="skel"></div><div class="skel"></div></div></main>
@@ -617,11 +664,12 @@ const ARRIVE = (() => { const p = new URLSearchParams(location.hash.slice(1)); r
 const loaders = {};
 const Store = {
   sub(coll, cb) {
+    let last; const give = docs => { const sig = JSON.stringify(docs); if (sig === last) return; last = sig; cb(docs); };   // unchanged data: no redraw
     const load = async () => { let all = [], from = 0;
       for (;;) { const { data, error } = await S.sb.from(coll).select('id,data').order('id').range(from, from + 999);
-        if (error) { const snap = Offline.snap(coll); if (snap) { cb(snap); return; } if (navigator.onLine) toast('Could not load ' + coll + ': ' + error.message, 1); return; }
+        if (error) { const snap = Offline.snap(coll); if (snap) { give(snap); return; } if (navigator.onLine) toast('Could not load ' + coll + ': ' + error.message, 1); return; }
         all = all.concat(data); if (data.length < 1000) break; from += 1000; }
-      const docs = all.map(r => ({ ...r.data, id: r.id })); Offline.save(coll, docs); cb(Offline.overlay(coll, docs)); };
+      const docs = all.map(r => ({ ...r.data, id: r.id })); Offline.save(coll, docs); give(Offline.overlay(coll, docs)); };
     let t; const again = () => { clearTimeout(t); t = setTimeout(load, 250); };
     loaders[coll] = again;
     S.sb.channel('live-' + coll).on('postgres_changes', { event: '*', schema: 'public', table: coll }, again).subscribe();
@@ -633,7 +681,7 @@ const Store = {
     let { data: hit, error } = await S.sb.from(coll).update({ data, updated_at: now }).eq('id', id).select('id');
     if (!error && !(hit || []).length) ({ error } = await S.sb.from(coll).insert({ id, data, updated_at: now }));
     if (error && /fetch|network|Failed/i.test(error.message || '') && Offline.queueable(coll)) { Offline.queue(coll, id, data); toast('No connection — saved on this device, will sync'); loaders[coll]?.(); return; }
-    if (error) { toast('Not saved: ' + error.message, 1); throw error; } loaders[coll]?.(); },
+    if (error) { toast('Not saved: ' + error.message, 1); throw error; } S.dirty = null; loaders[coll]?.(); },   // saved: the screen may refresh again
   async del(coll, id) { const { error } = await S.sb.from(coll).delete().eq('id', id); if (error) { toast('Not deleted: ' + error.message, 1); throw error; } loaders[coll]?.(); }
 };
 
@@ -667,13 +715,16 @@ const readOnly = () => !S.admin && approved() && !(member().roles || []).length;
 const myProjects = () => { const all = S.cfg.projects.map(x => x.code), p = member().projects || []; return S.admin || p.includes('ALL') ? all : p; };
 const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c || '—';
 async function names() {}
+const myPos = () => { const m = member(); return m.job || (m.roles || []).map(r => ROLES[r] || r).join(' / '); };   // what a non-admin sees instead of the role switch
 const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' : '—'));
 
 /* ================= workflow engine ================= */
 ROLES.MGR = 'Line manager';
 const MGRSTEP = r => ({ r: 'MGR', t: 'Line manager approval — ' + (S.members[r.mgr]?.name || 'assigned manager'), u: r.mgr });
 function flowOf(f, r) { const fl = baseFlow(f); return r?.mgr ? { ...fl, steps: [MGRSTEP(r), ...fl.steps] } : fl; }
-const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.mgr === S.me || S.admin) : hasRole(st.r));
+const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.by !== S.me && (r.mgr === S.me || S.admin)) : hasRole(st.r));   // never your own request as its line manager
+// who can sign a role step on a project: people holding that role whose projects include it
+const signers = (role, proj) => Object.entries(S.members).filter(([, m]) => (m.admin || m.status === 'approved') && (m.roles || []).includes(role) && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === proj))).map(([id, m]) => ({ id, name: m.name || 'User' }));
 function baseFlow(f) {
   const o = S.cfg.flows?.[f.id]; if (!o) return f.flow;
   const lab = (arr, r) => (arr || []).find(s => s.r === r)?.t || (ROLES[r] + ' approval');
@@ -838,16 +889,22 @@ function chrome(h, inApp) { const b = document.body.classList, detail = inApp &&
   b.toggle('detail', detail); b.toggle('editing', inApp && /^(new|edit)-/.test(h)); $('#back').hidden = !detail;
   $('#ttl').textContent = !detail ? '' : h.startsWith('new-') ? (FORM[h.slice(4)]?.no || '') : h.startsWith('print-') ? 'Print' : rec ? (rec.no || FORM[rec.form].no) : '';
   if (!h.startsWith('rec-')) S.recKey = null; }
+// Background refreshes (new data, the minute timer, a notification) go through paint(). If the person has typed or ticked something on this
+// screen and not saved it yet, the redraw waits: it used to wipe the access-request form, Settings, weekly entry and others mid-typing.
+function paint() { if (!S.ready) return; if (S.dirty && S.dirty === route()) return; render(); }
+document.addEventListener('input', markDirty); document.addEventListener('change', markDirty);
+function markDirty(e) { const t = e.target; if (!t.closest || !t.closest('#v') || t.closest('.filters') || t.type === 'search' || t.matches('[data-acting]')) return; S.dirty = route(); }
 function render() { const h = route(), v = $('#v'); if (!v) return;
   document.body.classList.toggle('auth', (!S.session || !!S.recovery) && !h.startsWith('verify-'));
   if (h.startsWith('verify-')) { document.body.classList.add('out'); chrome(h, false); return S.sb ? viewVerify(v, h.slice(7)) : null; } S.verifyShown = null;
-  const gated = !S.session || !!S.recovery || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated); chrome(h, !gated);
+  const gated = !S.session || !!S.recovery || !S.ready || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated); chrome(h, !gated);
   if (!S.session) return viewLogin(v);
   if (S.recovery) return viewNewPw(v);
+  if (!S.ready) return;   // first open: keep the loading screen until all the data is in, then draw once (it used to redraw after every table)
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
-  $('#more').classList.toggle('on', ['more', 'dashboard', 'weekly', 'activity', 'admin'].includes(h));
+  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin'].includes(h));
   renderTop();
   const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
   if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
@@ -858,12 +915,12 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
   if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
   if (h.startsWith('print-')) return viewPrint(v, h.slice(6));
-  ({ more: viewMore, actions: viewActions, inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
+  ({ more: viewMore, report: viewReport, actions: viewActions, inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
 }
 function renderTop() {
   const roles = S.admin ? Object.keys(ROLES).filter(r => r !== 'MGR') : (member().roles || []);
   if (!$('#bell')) { $('#who').insertAdjacentHTML('beforebegin', `<button id="bell" class="bell" type="button"></button><div id="ntp" class="ntp" hidden></div><select id="lang" class="lang" aria-label="Language">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${l}</option>`).join('')}</select>`); $('#lang').onchange = e => setLang(e.target.value); renderBell(); }
-  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${readOnly() ? '<span class="norole">Read-only access</span>' : roles.length ? `<label class="act">Acting as <select id="acting" data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<span class="norole">No role on this account</span>'}`;
+  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${readOnly() ? '<span class="norole">Read-only access</span>' : !roles.length ? '<span class="norole">No role on this account</span>' : S.admin ? `<label class="act">Acting as <select id="acting" data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<span class="act pos">${esc(myPos())}</span>`}`;
   const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
   $('#mode').hidden = true;
   const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin };
@@ -883,7 +940,7 @@ function viewInbox(v) {
   const exp = rs.filter(r => expired(r) && (hasRole('HSE') || hasRole('CM') || r.by === S.me));
   const live = rs.filter(r => r.status === 'active' && FORM[r.form].ptw);
   const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : (h.startsWith('Awaiting') ? artHTML(empty) : `<p class="empty">${empty}</p>`)}</section>`;
-  v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(ROLES[S.acting] || '—')}</b>`}${S.proj ? ' on ' + esc(projName(S.proj)) : ''}.</p></div>
+  v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(S.admin ? (ROLES[S.acting] || '—') : (member().roles || []).map(r => ROLES[r] || r).join(' / ') || '—')}</b>`}${S.proj ? ' on ' + esc(projName(S.proj)) : ''}.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
    ${appBandHTML()}${remindersHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
    ${readOnly() ? '<div class="band"><p class="sub">You have read-only access: you can view permits, reports and actions on your projects, but not sign or raise forms.</p></div>' : '<div class="band only-wide"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>'}`;
@@ -914,9 +971,10 @@ function viewEdit(v, h) {
   S.editing = h; const d = S.draft, fl = flowOf(f); v.dataset.np = S.cfg.projects.length;
   if (!d.proj && h.startsWith('new-')) d.proj = defProj();   // opened before the project list arrived
   v.innerHTML = `<div class="band head"><div><span class="fno">${esc(f.no)}${d.no ? ' · ' + esc(d.no) : ''}</span><h1>${esc(f.title)}</h1>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}<p class="lede">Signs off: ${fl.steps.map(s => esc(ROLES[s.r])).join(' → ') || 'recorded on submit'}${fl.close ? '. Close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}</p></div></div>
-   <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></div></div>
+   <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}<option value="${NEWP}">My project is not in the list…</option></select></div></div><div id="pq_box"></div>
    ${formHTML(f, d.data, false)}<p id="err" class="err" role="alert"></p><div class="bar sbar"><a class="ghost" href="#forms" id="discard">Cancel</a><button type="button" class="ghost" id="saveD">Save draft</button><button type="submit" class="btn">Submit${fl.steps.length ? `<span class="only-wide">&nbsp;to ${esc(ROLES[fl.steps[0].r])}</span>` : ''}</button></div></form>`;
-  const ed = $('#ed'), grab = () => { d.data = collect(ed, f, d.data); const ps = $('#f_proj'); if (ps.options.length > 1) d.proj = ps.value; };   // an empty list means projects are still loading: keep the chosen one
+  const ed = $('#ed'), grab = () => { d.data = collect(ed, f, d.data); const ps = $('#f_proj'); if (ps.options.length > 2) d.proj = ps.value === NEWP ? '' : ps.value; };   // an empty list means projects are still loading: keep the chosen one
+  bindProjReq($('#f_proj'), $('#pq_box'));
   S.grab = grab; let keepT; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => { if (S.draft === d && $('#ed') === ed) { grab(); Draft.save(h, d); } }, 400); };
   const fail = html => { const e = $('#err'); e.innerHTML = html; e.scrollIntoView({ block: 'center' }); };
   ed.addEventListener('input', () => { refreshCalcs(ed); keep(); }); ed.addEventListener('change', keep);
@@ -947,7 +1005,7 @@ function viewRec(v, id) {
   const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
   v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projName(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
      ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
-     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
+     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(r.proj)} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
    <div class="band actions" ${Object.keys(a).filter(k => k !== 'live').length ? '' : 'hidden'}><h3>${pending ? 'Your sign-off: ' + esc(pending.t) : 'Actions'}</h3>
      ${a.closeReq ? `<div class="chks"><label class="ck"><input type="radio" name="cres" value="complete" checked><span>The work is complete</span></label><label class="ck"><input type="radio" name="cres" value="incomplete"><span>The work is incomplete — left in condition below</span></label></div>` : ''}
      ${a.approve || a.capprove ? sigBlockHTML() : ''}
@@ -957,7 +1015,8 @@ function viewRec(v, id) {
      ${a.fclose ? '<button class="btn" data-a="fclose">Mark findings closed</button>' : ''}${a.edit ? `<a class="btn" href="#edit-${esc(r.id)}">Edit</a>${r.status === 'draft' ? '' : ''}` : ''}${a.cancel ? '<button class="ghost danger" data-a="cancel">Cancel form</button>' : ''}</div><p id="err" class="err" role="alert"></p></div>
    ${notifyHTML(r)}<div class="band paper" id="body">${formHTML(f, d, true, !!a.live)}${a.live && f.sec.some(s => s.f.some(x => x[3]?.live)) ? '<div class="bar"><button class="ghost" id="saveLive">Save log updates</button></div>' : ''}</div>
    <div class="band"><h3>Audit trail</h3><table class="log"><tbody>${r.log.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}<br><span class="sub">${esc(ROLES[x.role] || '')}</span>${okSig(x.sig) ? `<br><img class="sigimg" alt="Signature of ${esc(nm(x.u))}" src="${x.sig}">` : ''}</td></tr>`).join('') || '<tr><td>Not yet submitted.</td></tr>'}</tbody></table>
-   <div class="bar">${r.status !== 'draft' ? `<a class="btn" href="#print-${esc(r.id)}">Print / PDF with QR</a>` : ''}<button class="ghost" id="dl">Download as Word (.doc)</button></div></div>
+   <div class="bar">${r.status !== 'draft' ? `<button class="btn" id="dlpdf">Download PDF (signed)</button><a class="ghost" href="#print-${esc(r.id)}">Print with QR</a>` : ''}<button class="ghost" id="dl">Word copy (no signatures)</button></div>
+   <p class="sub">The PDF carries the signatures and the QR code and cannot be edited. The Word copy is an unsigned working copy.</p></div>
    <div class="band"><h3>Photos & attachments</h3>${filesHTML(r.files)}${!readOnly() && r.status !== 'cancelled' ? `<div class="bar">${pickerHTML('rfiles', 'Add photo')}<span class="sub" id="rfn"></span></div>` : ''}</div>
    ${(S.actions || []).some(x => x.src?.id === r.id) ? `<div class="band"><h3>Corrective actions from this form</h3><div class="cards">${S.actions.filter(x => x.src?.id === r.id).map(actionCard).join('')}</div></div>` : ''}`;
   const rf = $('#rfiles'); if (rf) rf.onchange = async () => { $('#rfn').textContent = 'Uploading…'; const files = await uploadFiles([...rf.files], r.proj, r.id); if (!files.length) { $('#rfn').textContent = ''; return; }
@@ -974,6 +1033,7 @@ function viewRec(v, id) {
   const sl = $('#saveLive'); if (sl) { $('#body').addEventListener('input', () => refreshCalcs($('#body'))); $('#body').addEventListener('click', e => { const b = e.target.closest('[data-addrow]'); if (b) { const x = JSON.parse(JSON.stringify(r)); x.data = collect($('#body'), f, x.data); (x.data[b.dataset.addrow] ||= []).push({}); delete x.id; Store.put('records', r.id, x).catch(() => {}); } });
     sl.onclick = async () => { const x = JSON.parse(JSON.stringify(r)); x.data = collect($('#body'), f, x.data); x.upd = Date.now(); x.log.push({ u: S.me, role: S.acting, a: 'Log updated', at: Date.now() }); delete x.id; await Store.put('records', r.id, x); toast('Log updated'); }; }
   $('#dl').onclick = () => download(`${r.no || 'draft'} ${f.title}.doc`, docExport(r), 'application/msword');
+  const dp = $('#dlpdf'); if (dp) dp.onclick = async () => { dp.disabled = true; await downloadPDF(r); dp.disabled = false; };
 }
 function notifyHTML(r) {
   const f = FORM[r.form], fl = flowOf(f, r), url = location.origin + location.pathname + '#rec-' + r.id;
@@ -988,9 +1048,8 @@ function notifyHTML(r) {
 }
 function docExport(r) { const f = FORM[r.form], tmp = document.createElement('div'); tmp.innerHTML = formHTML(f, r.data, true);
   $$('input,select,textarea', tmp).forEach(e => { const s = document.createElement('span'); s.textContent = e.value || ''; e.replaceWith(s); });
-  return `<html><head><meta charset="utf-8"><style>body{font:11pt Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3px;font-size:9pt;vertical-align:top}fieldset{border:1px solid #333;margin:8px 0}legend{font-weight:bold}.fld{margin:3px 0}.fld label{font-weight:bold;display:block;font-size:9pt}</style></head><body>
-  <h2>${esc(f.title)} — ${esc(r.no || '')}</h2><p>${esc(f.no)} · Project: ${esc(projName(r.proj))} · Status: ${esc(stLabel(r)[0])}</p>${tmp.innerHTML}
-  <h3>Signatures / audit trail</h3><table>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td>${esc(x.a)} ${esc(x.t || '')}</td><td>${esc(nm(x.u))} (${esc(ROLES[x.role] || '')})</td><td>${esc(x.n || '')}</td></tr>`).join('')}</table></body></html>`; }
+  return `<html><head><meta charset="utf-8"><style>body{font:11pt Arial;background:#fff;color:#000}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3px;font-size:9pt;vertical-align:top;color:#000}fieldset{border:1px solid #333;margin:8px 0}legend{font-weight:bold}.fld{margin:3px 0}.fld label{font-weight:bold;display:block;font-size:9pt}</style></head><body>
+  <h2>${esc(f.title)} — ${esc(r.no || '')}</h2><p>${esc(f.no)} · Project: ${esc(projName(r.proj))}</p><p><b>Unsigned working copy.</b> The signed record is the PDF from GCC HSE Hub.</p>${tmp.innerHTML}</body></html>`; }
 async function download(filename, data, type) {
   const dl = window.claude?.use ? await claude.use('downloads').catch(() => null) : null;
   const blob = data instanceof Blob ? data : new Blob([data], { type });
@@ -1115,14 +1174,19 @@ function viewRequest(v) {
    <div class="flds"><div class="fld"><label for="rq_name">Full name<b class="req">*</b></label><input id="rq_name" value="${esc(u.user_metadata?.name || '')}"></div>
    <div class="fld"><label for="rq_mob">Mobile (WhatsApp)<b class="req">*</b></label><input id="rq_mob" type="tel" value="${esc(u.user_metadata?.mobile || '')}" placeholder="+9715…"></div>
    <div class="fld"><label for="rq_job">Job title<b class="req">*</b></label><input id="rq_job" placeholder="e.g. Site Engineer"></div>
-   <div class="fld"><label for="rq_proj">Project<b class="req">*</b></label><select id="rq_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}">${esc(p.code)} · ${esc(p.name)}</option>`).join('')}<option value="HO">Head office / several projects</option></select></div>
+   <div class="fld"><label for="rq_proj">Project<b class="req">*</b></label><select id="rq_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}">${esc(p.code)} · ${esc(p.name)}</option>`).join('')}<option value="HO">Head office / several projects</option><option value="${NEWP}">My project is not in the list…</option></select></div>
+   <div class="fld" id="rq_nc" hidden><label for="rq_ncode">Project code<b class="req">*</b></label><input id="rq_ncode" placeholder="e.g. GS391" maxlength="14" autocapitalize="characters"></div><div class="fld" id="rq_nn" hidden><label for="rq_nname">Project name<b class="req">*</b></label><input id="rq_nname" maxlength="80"></div>
    <div class="fld wide"><label for="rq_role">Role you need in the system<b class="req">*</b></label><select id="rq_role"><option value=""></option>${Object.entries(ROLES).filter(([k]) => k !== 'ADM' && k !== 'MGR').map(([k, r]) => `<option value="${k}">${esc(r)}</option>`).join('')}</select></div>
    <div class="fld wide"><label for="rq_note">Note to the department head</label><textarea id="rq_note" rows="2" placeholder="Anything else they should know"></textarea></div></div>
    <div class="bar"><button class="btn" type="submit">Send request</button><button class="ghost" type="button" id="rq_out">Sign out</button></div><p id="err" class="err" role="alert"></p></form>`;
   $('#rq_out').onclick = async () => { await S.sb.auth.signOut(); location.reload(); };
+  $('#rq_proj').onchange = () => { const on = $('#rq_proj').value === NEWP; $('#rq_nc').hidden = $('#rq_nn').hidden = !on; };
   $('#rq').onsubmit = async e => { e.preventDefault(); const g = id => $('#' + id).value.trim(), d = { name: g('rq_name'), mobile: g('rq_mob'), job: g('rq_job'), reqProject: g('rq_proj'), reqRole: g('rq_role'), note: g('rq_note'), email: u.email, requestedAt: Date.now() };
+    if (d.reqProject === NEWP) { const code = g('rq_ncode').toUpperCase().replace(/\s+/g, ''), name = g('rq_nname').replace(/\s+/g, ' ');
+      if (!/^[A-Z0-9][A-Z0-9_-]{1,11}$/.test(code) || !name) { $('#err').textContent = 'Enter the code and name of your project.'; return; }
+      d.reqProject = code; if (!S.cfg.projects.some(p => p.code === code)) d.reqProjectNew = { code, name }; }
     if (!d.name || !d.mobile || !d.job || !d.reqProject || !d.reqRole) { $('#err').textContent = 'Please fill name, mobile, job title, project and role.'; return; }
-    try { await Store.put('members', S.me, d); toast('Request sent to the department head'); } catch {} };
+    try { await Store.put('members', S.me, d); toast('Request sent to the department head'); try { S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {} } catch {} };
 }
 function viewPending(v) {
   const m = member(), rej = m.status === 'rejected', head = S.cfg.headMobile;
@@ -1146,6 +1210,7 @@ async function viewActivity(v) {
     $('#alist').innerHTML = `<div class="scroll"><table class="reg stack"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${rows.map(a => `<tr><td class="nowrap">${fmtDT(Date.parse(a.at))}</td><td>${esc(nm(a.actor))}</td><td>${esc(what(a))}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Nothing yet.</td></tr>'}</tbody></table></div>`; };
   $('#aq').oninput = draw; draw();
 }
+const TEAM = ['HSE', 'CM', 'PM', 'ENG', 'QC', 'LS'];   // the roles approval chains use
 function viewAdmin(v) {
   const ids = Object.keys(S.members).sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));
   const pend = ids.filter(id => S.members[id].status === 'pending'), rest = ids.filter(id => S.members[id].status !== 'pending');
@@ -1154,6 +1219,7 @@ function viewAdmin(v) {
   const person = (id, m) => `<div class="card pcard" data-m="${esc(id)}"><div class="cardh"><b>${esc(m.name || '—')}</b><span class="pill ${m.admin ? 'st-act' : m.status === 'approved' ? 'st-act' : m.status === 'rejected' ? 'st-done' : 'st-rev'}">${m.admin ? 'Department head (admin)' : esc(m.status || 'pending')}</span></div>
     <span class="sub">${esc(m.job || '')}${m.job ? ' · ' : ''}${esc(m.email || '')}${m.mobile ? ' · ' + esc(m.mobile) : ''}</span>
     ${m.reqRole ? `<span class="sub">Asked for: <b>${esc(ROLES[m.reqRole] || m.reqRole)}</b> on <b>${esc(m.reqProject === 'HO' ? 'Head office / several' : m.reqProject || '')}</b>${m.note ? ' — “' + esc(m.note) + '”' : ''}</span>` : ''}
+    ${m.reqProjectNew && !S.cfg.projects.some(p => p.code === m.reqProjectNew.code) ? `<p class="note" style="margin:6px 0">Project not in the list: <b>${esc(m.reqProjectNew.code)}</b> — ${esc(m.reqProjectNew.name)} <button type="button" class="btn sm" data-addp="${esc(m.reqProjectNew.code)}" data-addn="${esc(m.reqProjectNew.name)}">Add project</button></p>` : ''}
     ${m.admin && id === S.me ? '' : `<details ${m.status === 'pending' ? 'open' : ''}><summary>Permissions</summary>
       <p class="sub">Roles (who signs what) — leave all empty for a consultant / client with read-only access</p><div class="chks">${roleBoxes(id, m)}</div>
       <p class="sub">Line manager — every request this person raises goes to him first for an electronic signature</p><select data-mgr><option value="">— none —</option>${ids.filter(o => o !== id && (S.members[o].admin || S.members[o].status === 'approved')).map(o => `<option value="${esc(o)}" ${m.manager === o ? 'selected' : ''}>${esc(S.members[o].name || 'User')}${S.members[o].job ? ' · ' + esc(S.members[o].job) : ''}</option>`).join('')}</select>
@@ -1166,6 +1232,9 @@ function viewAdmin(v) {
    <div class="band"><h2>Access requests <span class="n">${pend.length}</span></h2>${pend.length ? `<div class="cards">${pend.map(id => person(id, S.members[id])).join('')}</div>` : '<p class="empty">No requests waiting.</p>'}</div>
    <div class="band"><h2>People</h2><div class="cards">${rest.map(id => person(id, S.members[id])).join('')}</div>
      <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM' && k !== 'MGR').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. As department head you can also act as any role from “Acting as”.</p></div>
+   <div class="band"><h2>Who signs on each project</h2><p class="sub">A permit goes to everyone holding the next role on its project. To put a person here — a construction manager, for example — they create an account, then under People you tick their role and add the project. An empty box means nobody can sign that step there.</p>
+     <div class="scroll"><table class="reg stack"><thead><tr><th>Project</th>${TEAM.map(k => `<th>${esc(ROLES[k])}</th>`).join('')}</tr></thead><tbody>${S.cfg.projects.map(p => `<tr><td><b>${esc(p.code)}</b> <span class="sub">${esc(p.name)}</span></td>${TEAM.map(k => { const w = signers(k, p.code); return `<td>${w.length ? w.map(x => esc(x.name)).join(', ') : '<span class="chip neg">nobody</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
+   ${headReqsHTML()}
    <div class="band"><h2>Your WhatsApp for requests</h2><p class="sub">New sign-ups get a button to remind you on this number.</p><div class="filters"><input id="hm" type="tel" value="${esc(S.cfg.headMobile || '')}" placeholder="+9715…" style="max-width:260px"><button class="btn" id="hms">Save</button></div></div>
    <div class="band"><h2>Projects</h2><p class="sub">One per line: code, name. Codes are matched against “Project Number” in the weekly Excel reports (GS + 3 digits, INT, AVENA).</p><textarea id="pj" rows="8">${esc(S.cfg.projects.map(p => p.code + ', ' + p.name).join('\n'))}</textarea><div class="bar"><button class="btn" id="pjs">Save projects</button></div></div>
    <div class="band"><h2>Approval chains</h2><p class="sub">Defaults follow each form’s own signature blocks. Change the order or roles with role codes separated by commas (e.g. <code>HSE, CM</code>).</p><div class="scroll"><table class="reg stack"><thead><tr><th>Form</th><th>Approval chain</th><th>Close-out chain</th></tr></thead><tbody>${FORMS.map(f => { const fl = flowOf(f);
@@ -1177,6 +1246,7 @@ function viewAdmin(v) {
     if (act === 'reject') m.status = 'rejected'; else { if (!m.admin && !m.projects.length) { toast('Give at least one project (or ALL)', 1); return; } m.status = 'approved'; m.approvedAt = Date.now(); m.approvedBy = S.me; }
     await Store.put('members', id, m); toast(act === 'reject' ? 'Access removed for ' + m.name : 'Saved — ' + m.name + ' can use the system');
     if (act !== 'reject' && m.mobile && act === 'approve') { const t = encodeURIComponent(`Your GCC HSE Hub access is approved. Open: ${location.origin + location.pathname}`); window.open(`https://wa.me/${String(m.mobile).replace(/\D/g, '')}?text=${t}`, '_blank', 'noopener'); } });
+  bindHeadReqs(v); $$('[data-addp]', v).forEach(b => b.onclick = async () => { b.disabled = true; await addProject(b.dataset.addp, b.dataset.addn); toast(b.dataset.addp + ' added to the project list'); });
   $('#hms').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, headMobile: $('#hm').value.trim() }); toast('Saved'); };
   $('#pjs').onclick = async () => { const projects = $('#pj').value.split('\n').map(l => l.split(',')).filter(a => a[0].trim()).map(([c, ...n]) => ({ code: c.trim().toUpperCase(), name: n.join(',').trim() })); await Store.put('config', 'app', { ...S.cfg, projects }); toast('Projects saved'); };
   $('#fls').onclick = async () => { const flows = {}; $$('[data-f]').forEach(tr => { const f = FORM[tr.dataset.f], st = $('[data-st]', tr).value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]), cl = $('[data-cl]', tr)?.value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]);
@@ -1237,7 +1307,7 @@ function viewNewPw(v) {
 /* ================= boot ================= */
 document.addEventListener('change', e => { if (e.target.matches('[data-acting]')) { S.acting = e.target.value; try { localStorage.setItem('acting', S.acting); } catch {} closeSheet(); render(); } if (e.target.id === 'projsel') { S.proj = e.target.value; render(); } });
 let hops = 0;
-window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; closeSheet(); if (!location.hash.startsWith('#new-') && !location.hash.startsWith('#edit-')) { S.editing = null; S.draft = null; } render(); window.scrollTo(0, 0); enter(); });
+window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; S.dirty = null; closeSheet(); if (!location.hash.startsWith('#new-') && !location.hash.startsWith('#edit-')) { S.editing = null; S.draft = null; } render(); window.scrollTo(0, 0); enter(); });
 /* ---------- app chrome: back key, More sheet, sign out, keyboard ---------- */
 function sheet(html) { const s = $('#sheet'); $('.shp', s).innerHTML = '<div class="grab" data-close></div>' + html; s.hidden = false; document.documentElement.classList.add('lock'); }
 function closeSheet() { const s = $('#sheet'); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove('lock'); } }
@@ -1246,7 +1316,7 @@ const langSegHTML = () => `<div class="seg">${Object.entries(LANGS).map(([k, l])
 function viewMore(v) {
   const m = member(), roles = S.admin ? Object.keys(ROLES).filter(r => r !== 'MGR') : (m.roles || []), name = S.myName || '', ini = name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
   v.innerHTML = `<div class="band"><div class="morep"><div class="prof"><span class="av">${esc(ini)}</span><div><b>${esc(name)}</b><span class="sub">${esc(m.job || m.email || '')}</span></div></div>
-    ${readOnly() ? '<div class="mrow"><span>Read-only access</span></div>' : roles.length ? `<label class="mrow"><span>Acting as</span><select data-acting ${roles.length < 2 ? 'disabled' : ''}>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<div class="mrow"><span>No role on this account</span></div>'}
+    ${readOnly() ? '<div class="mrow"><span>Read-only access</span></div>' : !roles.length ? '<div class="mrow"><span>No role on this account</span></div>' : S.admin ? `<label class="mrow"><span>Acting as</span><select data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<div class="mrow"><span>Position</span><b class="pos">${esc(myPos())}</b></div>`}
     <div class="mrow"><span>Language</span>${langSegHTML()}</div>
     <div class="mlist">${$$('#nav a.sec:not([hidden])').map(a => `<a class="mi" href="${a.getAttribute('href')}">${a.innerHTML}</a>`).join('')}
     ${!standalone() && deferredInstall ? '<button class="mi" type="button" id="instbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Install app</span></button>' : ''}
@@ -1273,14 +1343,16 @@ async function boot() {
   try { const a = localStorage.getItem('acting'); if (a && ROLES[a]) S.acting = a; } catch {}
   render();
   const tmo = setTimeout(() => { if (!S.loaded.rec) toast('Data is taking a while to load — check your connection', 1); }, 10000);
-  await Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); S.loadedMe = true; const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
-    if (!S.admin && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; render(); });
-
-  await Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; S.cfgLoaded = !!a; render(); });
-  await Store.sub('records', docs => { clearTimeout(tmo); const first = !S.loaded.rec; S.loaded.rec = true; S.records = docs; render(); if (first) enter(); });
-  await Store.sub('weekly', docs => { S.weekly = docs; render(); });
-  await Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') render(); });
-  loadNotes(); subNotes(); banner(); Offline.flush(); loadMySig().then(render); checkPush();
+  await Promise.all([
+    Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); S.loadedMe = true; const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
+      if (!S.admin && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; paint(); }),
+    Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; S.cfgLoaded = !!a; paint(); }),
+    Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; paint(); }),
+    Store.sub('weekly', docs => { S.weekly = docs; paint(); }),
+    Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') paint(); })]);
+  S.ready = true; render(); enter();
+  setInterval(() => { if (['inbox', 'register'].includes(route())) paint(); }, 60000);   // "expired" depends on the clock, not on new data
+  loadNotes(); subNotes(); banner(); Offline.flush(); loadMySig().then(() => { if (route().startsWith('rec-')) render(); }); checkPush();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (S.admin && window.SEED) {   // first run: the admin's browser fills the empty database with the projects and the first week
     for (const [c, id, v] of window.SEED) { if (c === 'config' && S.cfgLoaded) continue; if (c === 'weekly' && S.weekly.length) continue; try { await Store.put(c, id, v); } catch { break; } } }
@@ -1295,7 +1367,7 @@ function targetsFor(x) {
   const f = FORM[x.form], fl = flowOf(f, x); let role = null, ids = [];
   if (x.status === 'review') role = fl.steps[x.step]?.r;
   if (role === 'MGR') return { role, ids: x.mgr && x.mgr !== S.me ? [x.mgr] : [] }; else if (x.status === 'closing') role = fl.close[x.cstep]?.r; else if (x.status === 'findings') role = 'HSE';
-  if (role) ids = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.admin ? false : (m.roles || []).includes(role)) && (m.projects || []).some(p => p === 'ALL' || p === x.proj)).map(([id]) => id);
+  if (role) ids = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === x.proj))).map(([id]) => id);
   else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me) ids = [x.by];
   return { role, ids };
 }
@@ -1312,11 +1384,11 @@ async function notifyRecord(id, x) {
 async function loadNotes() {
   if (!S.sb || !S.me) return;
   const { data } = await S.sb.from('notifications').select('*').eq('user_id', S.me).order('at', { ascending: false }).limit(40);
-  S.notes = data || []; renderBell();
+  S.notes = data || []; renderBell(); if (route() === 'admin' && headReqs().length) paint();
 }
 function subNotes() {
   S.sb.channel('notes-' + S.me).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + S.me }, p => {
-    S.notes.unshift(p.new); renderBell(); toast(p.new.data?.title || 'New notification');
+    S.notes.unshift(p.new); renderBell(); toast(p.new.data?.title || 'New notification'); if (route() === 'admin') paint();
     try { if (!S.pushOn && window.Notification && Notification.permission === 'granted' && document.hidden) { const n = new Notification('GCC HSE Hub', { body: (p.new.data?.title || '') + '\n' + (p.new.data?.body || ''), tag: String(p.new.id) }); n.onclick = () => { window.focus(); location.hash = okHref(p.new.data?.href); }; } } catch {}
   }).subscribe();
 }
@@ -1526,7 +1598,7 @@ const I18N = {
     'Draft': 'مسودة', 'Returned': 'مُعاد', 'Active — work may start': 'ساري — يمكن بدء العمل', 'Suspended — stop work': 'موقوف — أوقف العمل', 'Close-out in review': 'الإغلاق قيد المراجعة', 'Closed': 'مغلق', 'Approved': 'معتمد', 'Recorded': 'مسجّل', 'Open findings': 'ملاحظات مفتوحة', 'Cancelled': 'ملغي', 'Expired — close out': 'منتهي — يجب الإغلاق',
     'Corrective actions': 'الإجراءات التصحيحية', 'Open': 'مفتوح', 'Overdue': 'متأخر', 'Mine': 'المسندة لي', 'Assigned to me': 'مسندة لي', '+ New observation / action': '+ ملاحظة / إجراء جديد', 'Assign / edit': 'إسناد / تعديل', 'Close with photo': 'إغلاق بصورة', 'Reopen': 'إعادة فتح', 'Notifications': 'الإشعارات', 'Mark all read': 'تعليم الكل كمقروء',
     'Sign in': 'دخول', 'Create account': 'إنشاء حساب', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور', 'Full name': 'الاسم الكامل', 'Request access': 'طلب صلاحية', 'Send request': 'إرسال الطلب', 'Waiting for approval': 'بانتظار الموافقة', 'Project': 'المشروع', 'Job title': 'المسمى الوظيفي', 'Photos & attachments': 'الصور والمرفقات', 'Add photo': 'إضافة صورة',
-    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
+    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'SENT': 'تم الإرسال', 'Download PDF (signed)': 'تحميل PDF موقّع', 'Word copy (no signatures)': 'نسخة Word بدون توقيعات', 'Print with QR': 'طباعة مع QR', 'Position': 'الوظيفة', 'Report a problem': 'بلاغ أو اقتراح', 'Send to department head': 'إرسال لرئيس القسم', 'Send request to department head': 'إرسال الطلب لرئيس القسم', 'Project code': 'كود المشروع', 'Project name': 'اسم المشروع', 'A fault in the app': 'عطل في التطبيق', 'A suggestion': 'اقتراح', 'A problem': 'مشكلة', 'Details': 'التفاصيل', 'Add project': 'إضافة المشروع', 'Mark as handled': 'تم التعامل', 'Dismiss': 'تجاهل', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
 };
 let LANG = (() => { try { const l = localStorage.getItem('lang'); return LANGS[l] ? l : 'en'; } catch { return 'en'; } })();   // a saved language that no longer exists falls back to English
 function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
@@ -1678,6 +1750,92 @@ function countUp(root) {
 let enterT;
 function enter() { const v = $('#v'); if (!v) return; clearTimeout(enterT); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); countUp(v); enterT = setTimeout(() => v.classList.remove('enter'), 1500); }
 document.addEventListener('gesturestart', e => e.preventDefault());   // iOS pinch
+
+/* ---------- requests to the department head: a project missing from the list, a fault, a suggestion, a problem ----------
+   They travel as notifications to every admin (no new table needed). The title prefix says what it is; Settings lists the unread ones. */
+const PREQ = 'Project request: ', FREQ = 'Report: ', NEWP = '__new';
+const heads = () => Object.entries(S.members).filter(([, m]) => m.admin).map(([id]) => id);
+async function sendToHead(title, body) {
+  const ids = heads(); if (!ids.length) { toast('There is no department head on the system yet', 1); return false; }
+  const { error } = await S.sb.from('notifications').insert(ids.map(user_id => ({ user_id, data: { title: title.slice(0, 200), body: body.slice(0, 600), href: '#admin' } })));
+  if (error) { toast('Not sent: ' + error.message, 1); return false; }
+  try { S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {} return true;
+}
+const projReqHTML = () => `<div class="preq paper" id="preq"><p class="sub">Send the project to the department head. When it is added you will be notified and can pick it from the list.</p>
+  <div class="flds"><div class="fld"><label for="pq_code">Project code<b class="req">*</b></label><input id="pq_code" placeholder="e.g. GS391" maxlength="14" autocapitalize="characters" autocomplete="off"></div>
+  <div class="fld"><label for="pq_name">Project name<b class="req">*</b></label><input id="pq_name" maxlength="80" autocomplete="off"></div></div>
+  <div class="bar"><button type="button" class="btn sm" id="pq_send">Send request to department head</button></div><p class="err" id="pq_err" role="alert"></p></div>`;
+function readProjReq() {
+  const code = $('#pq_code').value.toUpperCase().replace(/\s+/g, ''), name = $('#pq_name').value.trim().replace(/\s+/g, ' ').replace(/\|/g, '/');
+  if (!/^[A-Z0-9][A-Z0-9_-]{1,11}$/.test(code) || !name) return { err: 'Enter the project code (letters and numbers) and the project name.' };
+  if (S.cfg.projects.some(p => p.code === code)) return { err: code + ' is already in the list — pick it there.' };
+  return { code, name };
+}
+// wire a project <select> that has the "not in the list" option to a box where the request form appears
+function bindProjReq(sel, box) {
+  sel.addEventListener('change', () => {
+    if (sel.value !== NEWP) { box.innerHTML = ''; return; }
+    box.innerHTML = projReqHTML(); $('#pq_code').focus();
+    box.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#pq_send').click(); } };
+    $('#pq_send').onclick = async () => { const r = readProjReq(); if (r.err) { $('#pq_err').textContent = r.err; return; }
+      $('#pq_send').disabled = true;
+      if (await sendToHead(PREQ + r.code + ' | ' + r.name, 'Asked by ' + S.myName + (member().job ? ' (' + member().job + ')' : '') + '. Add it under Settings.')) { box.innerHTML = ''; sel.value = ''; toast('Request sent — ' + r.code + ' will appear in the list once the department head adds it'); }
+      else if ($('#pq_send')) $('#pq_send').disabled = false; };
+  });
+}
+async function addProject(code, name) {
+  if (!S.cfg.projects.some(p => p.code === code)) await Store.put('config', 'app', { ...S.cfg, projects: [...S.cfg.projects, { code, name }] });
+}
+const headReqs = () => (S.notes || []).filter(n => !n.read && [PREQ, FREQ].some(p => (n.data?.title || '').startsWith(p)));
+function headReqsHTML() {
+  const list = headReqs();
+  return `<div class="band"><h2>Requests from users <span class="n">${list.length}</span></h2>${list.length ? `<div class="cards">${list.map(n => { const t = n.data.title, isP = t.startsWith(PREQ);
+    return `<div class="card rqcard" data-rq="${n.id}"><span class="fno">${isP ? 'New project' : 'Report'} · ${esc(n.sender ? nm(n.sender) : '')} · ${fmtDT(Date.parse(n.at))}</span><b>${esc(isP ? t.slice(PREQ.length).replace(' | ', ' — ') : t.slice(FREQ.length))}</b><span class="sub ro">${esc(n.data.body || '')}</span>
+      <div class="bar">${isP ? '<button class="btn sm" data-rqa="add">Add project</button><button class="ghost sm" data-rqa="done">Dismiss</button>' : '<button class="btn sm" data-rqa="done">Mark as handled</button>'}</div></div>`; }).join('')}</div>` : '<p class="empty">No project requests or reports waiting.</p>'}</div>`;
+}
+function bindHeadReqs(root) {
+  $$('[data-rq] [data-rqa]', root).forEach(b => b.onclick = async () => { const id = b.closest('[data-rq]').dataset.rq, n = S.notes.find(x => String(x.id) === id); if (!n) return; b.disabled = true;
+    if (b.dataset.rqa === 'add') { const [code, ...rest] = n.data.title.slice(PREQ.length).split(' | '), name = rest.join(' | ');
+      try { await addProject(code.trim(), name.trim()); } catch { b.disabled = false; return; }
+      toast(code + ' added to the project list');
+      if (n.sender && n.sender !== S.me) notify([n.sender], { title: 'Project ' + code + ' was added', body: 'You can pick it from the project list now.', href: '#forms' }); }
+    n.read = true; renderBell(); await S.sb.from('notifications').update({ read: true }).eq('id', n.id); render(); });
+}
+function viewReport(v) {
+  v.innerHTML = `<div class="band head"><div><h1>Report a problem</h1><p class="lede">A fault in the app, a suggestion, or a problem you want the department head to know about. It goes straight to the department head.</p></div></div>
+   <form id="rp" class="band paper" style="padding:16px;max-width:720px" novalidate><div class="flds">
+   <div class="fld wide"><label>What is it?</label><div class="chks">${[['Fault', 'A fault in the app'], ['Suggestion', 'A suggestion'], ['Problem', 'A problem']].map(([k, l], i) => `<label class="ck"><input type="radio" name="rp_k" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div></div>
+   <div class="fld wide"><label for="rp_t">Details<b class="req">*</b></label><textarea id="rp_t" rows="6" maxlength="540" placeholder="What happened, on which screen, and what you expected"></textarea></div></div>
+   <p id="err" class="err" role="alert"></p><div class="bar"><button class="btn" type="submit">Send to department head</button></div></form>`;
+  $('#rp').onsubmit = async e => { e.preventDefault(); const text = $('#rp_t').value.trim().replace(/\s+/g, ' '), kind = $('input[name=rp_k]:checked').value;
+    if (text.length < 5) { $('#err').textContent = 'Write a few words about it.'; return; }
+    const btn = $('#rp button[type=submit]'); btn.disabled = true;
+    if (await sendToHead(FREQ + '[' + kind + '] ' + text.slice(0, 110) + (text.length > 110 ? '…' : ''), text + ' — ' + S.myName + (member().job ? ' (' + member().job + ')' : ''))) { toast('Sent to the department head'); stamp('sent'); location.hash = 'inbox'; }
+    else btn.disabled = false; };
+}
+STAMPS.sent = ['SENT', 'go'];
+
+/* ---------- signed PDF: the record as one fixed document — form, signatures with their images, QR to check it live ---------- */
+function loadPdfLib() { return window.html2pdf ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+async function downloadPDF(r) {
+  const f = FORM[r.form], d = r.data || {}, [l] = stLabel(r);
+  toast('Preparing the PDF…');
+  try { await loadPdfLib(); } catch { toast('The PDF tool could not load — check the connection and try again', 1); return; }
+  const box = document.createElement('div'); box.className = 'pdfsheet';
+  box.innerHTML = `<div class="ph"><div><div class="fno">GCC Contracting · ${esc(f.no)}</div><h1>${esc(f.title)}</h1><p class="big">${esc(r.no || '')}</p>
+     <table class="kv"><tr><td>Project</td><td>${esc(r.proj)} · ${esc(projName(r.proj))}</td></tr>${d.location || d.area ? `<tr><td>Location</td><td>${esc(d.location || d.area)}</td></tr>` : ''}${d.date ? `<tr><td>Date / time</td><td>${esc(fmtD(d.date))} ${esc(d.from || '')}${d.to ? '–' + esc(d.to) : ''}</td></tr>` : ''}<tr><td>Status</td><td>${esc(l)}</td></tr><tr><td>Issued</td><td>${esc(fmtDT(Date.now()))}</td></tr></table></div>
+     <div class="qrbox"><div class="pq"></div><small>Scan to check live status</small></div></div>
+     ${formHTML(f, d, true)}
+     <h3>Signatures</h3><table class="plog"><tbody>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? ' “' + esc(x.n) + '”' : ''}</td><td>${esc(nm(x.u))} · ${esc(ROLES[x.role] || '')}${okSig(x.sig) ? `<br><img class="sigimg" alt="" src="${x.sig}">` : ''}</td></tr>`).join('')}</tbody></table>
+     <p class="sub">Signed electronically in GCC HSE Hub. This PDF is a fixed copy; the QR code shows the live status of the record.</p>`;
+  $$('.stack,.yn,.mx', box).forEach(e => e.classList.remove('stack', 'yn', 'mx'));   // the paper copy keeps full tables whatever the phone's width
+  const wrap = document.createElement('div'); wrap.className = 'pdfwrap'; wrap.appendChild(box); document.body.appendChild(wrap); qrInto($('.pq', box), verifyUrl(r.id));   // kept out of sight, but laid out, so it can be photographed
+  try { await new Promise(res => setTimeout(res, 200));
+    const blob = await html2pdf().set({ margin: 9, image: { type: 'jpeg', quality: 0.93 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, logging: false }   /* scroll 0: otherwise a scrolled page photographs blank */, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.fld', 'h3', '.ph'] } }).from(box).outputPdf('blob');
+    await download(`${r.no || 'record'} ${f.title}.pdf`, blob, 'application/pdf'); toast('PDF ready');
+  } catch (e) { toast('The PDF could not be made: ' + (e.message || e), 1); }
+  wrap.remove();
+}
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
 boot();
