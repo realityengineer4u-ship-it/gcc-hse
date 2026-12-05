@@ -1173,7 +1173,7 @@ async function boot() {
     for (const [c, id, v] of window.SEED) { if (c === 'config' && S.cfgLoaded) continue; if (c === 'weekly' && S.weekly.length) continue; try { await Store.put(c, id, v); } catch { break; } } }
 }
 /* =====================================================================
-   v3 extensions: notifications · QR print & verify · photos · actions · checks · weekly auto-fill · languages
+   v3 extensions: notifications · QR print & verify · photos · actions · checks · weekly auto-fill · Arabic interface
    ===================================================================== */
 
 /* ---------- notifications ---------- */
@@ -1404,7 +1404,7 @@ function systemCounts(proj, w) {
 }
 
 /* ---------- languages (interface; the official forms stay in English) ---------- */
-const LANGS = { en: 'EN', ar: 'عربي', ur: 'اردو' };
+const LANGS = { en: 'EN', ar: 'عربي' };
 const I18N = {
   ar: { 'My actions': 'مهامي', 'Raise a form': 'إنشاء نموذج', 'PTW register': 'سجل التصاريح', 'Actions': 'الإجراءات', 'HSE dashboard': 'لوحة السلامة', 'Weekly reports': 'التقارير الأسبوعية', 'Activity log': 'سجل الحركات', 'Settings': 'الإعدادات', 'Acting as': 'بصفة', 'Sign out': 'خروج', 'All projects': 'كل المشاريع',
     'Awaiting my sign-off': 'بانتظار توقيعي', 'Returned / drafts': 'مُعاد / مسودات', 'My active permits — close out when done': 'تصاريحي السارية — أغلقها عند الانتهاء', 'Expired permits still open': 'تصاريح منتهية لم تُغلق', '+ Raise a new permit or form': '+ إنشاء تصريح أو نموذج جديد',
@@ -1413,24 +1413,16 @@ const I18N = {
     'Draft': 'مسودة', 'Returned': 'مُعاد', 'Active — work may start': 'ساري — يمكن بدء العمل', 'Suspended — stop work': 'موقوف — أوقف العمل', 'Close-out in review': 'الإغلاق قيد المراجعة', 'Closed': 'مغلق', 'Approved': 'معتمد', 'Recorded': 'مسجّل', 'Open findings': 'ملاحظات مفتوحة', 'Cancelled': 'ملغي', 'Expired — close out': 'منتهي — يجب الإغلاق',
     'Corrective actions': 'الإجراءات التصحيحية', 'Open': 'مفتوح', 'Overdue': 'متأخر', 'Mine': 'المسندة لي', 'Assigned to me': 'مسندة لي', '+ New observation / action': '+ ملاحظة / إجراء جديد', 'Assign / edit': 'إسناد / تعديل', 'Close with photo': 'إغلاق بصورة', 'Reopen': 'إعادة فتح', 'Notifications': 'الإشعارات', 'Mark all read': 'تعليم الكل كمقروء',
     'Sign in': 'دخول', 'Create account': 'إنشاء حساب', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور', 'Full name': 'الاسم الكامل', 'Request access': 'طلب صلاحية', 'Send request': 'إرسال الطلب', 'Waiting for approval': 'بانتظار الموافقة', 'Project': 'المشروع', 'Job title': 'المسمى الوظيفي', 'Photos & attachments': 'الصور والمرفقات', 'Add photo': 'إضافة صورة',
-    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة' },
-  ur: { 'My actions': 'میرے کام', 'Raise a form': 'فارم بنائیں', 'PTW register': 'پرمٹ رجسٹر', 'Actions': 'اصلاحی اقدامات', 'HSE dashboard': 'ایچ ایس ای ڈیش بورڈ', 'Weekly reports': 'ہفتہ وار رپورٹس', 'Activity log': 'سرگرمی لاگ', 'Settings': 'ترتیبات', 'Acting as': 'بطور', 'Sign out': 'لاگ آؤٹ', 'All projects': 'تمام پروجیکٹس',
-    'Awaiting my sign-off': 'میرے دستخط کا انتظار', 'Returned / drafts': 'واپس / مسودے', 'My active permits — close out when done': 'میرے فعال پرمٹ — کام ختم ہونے پر بند کریں', 'Expired permits still open': 'میعاد ختم، ابھی کھلے پرمٹ', '+ Raise a new permit or form': '+ نیا پرمٹ یا فارم',
-    'Live permits on site': 'سائٹ پر فعال پرمٹ', 'In review': 'جائزے میں', 'Expired, not closed': 'میعاد ختم، بند نہیں', 'Approve & sign': 'منظور اور دستخط', 'Return to originator': 'واپس بھیجیں', 'Request close-out': 'بند کرنے کی درخواست', 'Sign close-out': 'بندش پر دستخط', 'Return — not ready to close': 'واپس — بند کرنے کے لیے تیار نہیں',
-    'Suspend — stop work': 'معطل — کام روکیں', 'Reinstate permit': 'پرمٹ بحال کریں', 'Mark findings closed': 'نکات بند کریں', 'Edit': 'ترمیم', 'Cancel form': 'فارم منسوخ', 'Save draft': 'مسودہ محفوظ کریں', 'Cancel': 'منسوخ', 'Start': 'شروع', 'Print / PDF with QR': 'پرنٹ / PDF مع QR', 'Audit trail': 'دستخطوں کا ریکارڈ',
-    'Draft': 'مسودہ', 'Returned': 'واپس', 'Active — work may start': 'فعال — کام شروع ہو سکتا ہے', 'Suspended — stop work': 'معطل — کام روکیں', 'Close-out in review': 'بندش جائزے میں', 'Closed': 'بند', 'Approved': 'منظور', 'Recorded': 'درج', 'Open findings': 'کھلے نکات', 'Cancelled': 'منسوخ', 'Expired — close out': 'میعاد ختم — بند کریں',
-    'Corrective actions': 'اصلاحی اقدامات', 'Open': 'کھلا', 'Overdue': 'تاخیر', 'Mine': 'میرے', 'Assigned to me': 'میرے ذمے', '+ New observation / action': '+ نیا مشاہدہ / اقدام', 'Assign / edit': 'ذمہ لگائیں / ترمیم', 'Close with photo': 'تصویر کے ساتھ بند کریں', 'Reopen': 'دوبارہ کھولیں', 'Notifications': 'اطلاعات', 'Mark all read': 'سب پڑھ لیے',
-    'Sign in': 'لاگ ان', 'Create account': 'اکاؤنٹ بنائیں', 'Email': 'ای میل', 'Password': 'پاس ورڈ', 'Full name': 'پورا نام', 'Request access': 'رسائی کی درخواست', 'Send request': 'درخواست بھیجیں', 'Waiting for approval': 'منظوری کا انتظار', 'Project': 'پروجیکٹ', 'Job title': 'عہدہ', 'Photos & attachments': 'تصاویر اور منسلکات', 'Add photo': 'تصویر شامل کریں',
-    'VALID': 'درست', 'EXPIRED': 'میعاد ختم', 'SUSPENDED': 'معطل', 'CLOSED': 'بند', 'NOT YET APPROVED': 'ابھی منظور نہیں', 'Signatures': 'دستخط', 'Location': 'مقام', 'Date / time': 'تاریخ / وقت', 'Valid until': 'تک درست', 'No access': 'رسائی نہیں', 'Nothing here.': 'یہاں کچھ نہیں۔', 'Nothing waiting for your signature.': 'آپ کے دستخط کے لیے کچھ نہیں۔', 'No returned or draft forms.': 'کوئی واپس یا مسودہ فارم نہیں۔', 'No active permits raised by you.': 'آپ کا کوئی فعال پرمٹ نہیں۔', 'No notifications yet.': 'ابھی کوئی اطلاع نہیں۔', 'Notify me on this phone': 'فون پر اطلاع دیں', 'Turn on notifications': 'اطلاعات آن کریں', 'Install app': 'ایپ انسٹال کریں', 'Not now': 'ابھی نہیں', 'Read-only access': 'صرف دیکھنے کی رسائی', 'Permits': 'پرمٹس', 'More': 'مزید', 'Language': 'زبان', 'Active': 'فعال', 'Expired open': 'میعاد ختم، کھلے', 'Print': 'پرنٹ' }
+    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة' }
 };
-let LANG = (() => { try { return localStorage.getItem('lang') || 'en'; } catch { return 'en'; } })();
+let LANG = (() => { try { const l = localStorage.getItem('lang'); return LANGS[l] ? l : 'en'; } catch { return 'en'; } })();   // a saved language that no longer exists falls back to English
 function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
 function translateDOM(root = document.body) {
   if (LANG === 'en') return; const dict = I18N[LANG]; if (!dict) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest('fieldset,.printsheet,textarea,script,style,select:not([data-acting]):not(#projsel)') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
   const list = []; while (w.nextNode()) list.push(w.currentNode);
   for (const n of list) { const raw = n.nodeValue, k = raw.trim(); if (!k) continue; let tr = dict[k];
-    if (!tr && k.startsWith('Awaiting ')) tr = (LANG === 'ar' ? 'بانتظار ' : 'منتظر: ') + k.slice(9);
+    if (!tr && k.startsWith('Awaiting ')) tr = 'بانتظار ' + k.slice(9);
     if (tr && tr !== k) n.nodeValue = raw.replace(k, tr); }
   $$('input[placeholder],textarea[placeholder]', root).forEach(e => { const t = dict[e.placeholder]; if (t) e.placeholder = t; });
 }
