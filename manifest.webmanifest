@@ -25,5 +25,20 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "id": "./",
+ "shortcuts": [
+  {
+   "name": "Raise a form",
+   "url": "./#forms"
+  },
+  {
+   "name": "My actions",
+   "url": "./#inbox"
+  },
+  {
+   "name": "Permit register",
+   "url": "./#register"
+  }
  ]
 }
