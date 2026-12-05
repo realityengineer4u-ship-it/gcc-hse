@@ -94,6 +94,7 @@ body.out,body.editing{padding-bottom:0}body.editing #nav,body.kb #nav{display:no
 .av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--y);color:#1c2126;display:grid;place-items:center;font:700 20px "Barlow Condensed",sans-serif}
 .mlist{border-top:1px solid var(--line);margin:0 calc(-1*var(--pad))}
 .mi{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:0 var(--pad);border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:17px;font-weight:500;text-decoration:none;text-align:start;cursor:pointer}.mi:active{background:var(--dnb)}.mi svg{flex:none;width:24px;height:24px;color:var(--mute)}.mi .nb{margin-inline-start:auto}.mi.danger{color:var(--bad)}.mi.danger svg{color:inherit}
+.morep{max-width:560px}.morep .mlist{margin-top:6px}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;font-size:16px;font-weight:500;border-bottom:1px solid var(--line)}.mrow select{width:auto;max-width:62%}
 @media (max-width:899px){
   .ntp{top:auto;bottom:0;inset-inline:0;width:auto;max-height:82dvh;border:0;border-radius:22px 22px 0 0;padding-bottom:var(--sab);box-shadow:0 0 0 100vmax #000a;animation:rise .24s cubic-bezier(.2,.8,.2,1)}
@@ -354,7 +355,7 @@ a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)
 <a href="#weekly" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Weekly reports</span></a>
 <a href="#activity" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity log</span></a>
 <a href="#admin" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Settings</span><b class="nb" hidden></b></a>
-<button id="more" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span><b class="nb" hidden></b></button>
+<a id="more" href="#more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span><b class="nb" hidden></b></a>
 </nav>
 <main id="v"><div class="boot"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="empty">Loading the permit board…</p><div class="skel"></div><div class="skel"></div></div></main>
 <div id="sheet" hidden><div class="shbg" data-close></div><div class="shp" role="dialog" aria-modal="true" aria-label="Menu"></div></div>
@@ -839,7 +840,7 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
-  $('#more').classList.toggle('on', ['dashboard', 'weekly', 'activity', 'admin'].includes(h));
+  $('#more').classList.toggle('on', ['more', 'dashboard', 'weekly', 'activity', 'admin'].includes(h));
   renderTop();
   const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
   if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
@@ -850,7 +851,7 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
   if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
   if (h.startsWith('print-')) return viewPrint(v, h.slice(6));
-  ({ actions: viewActions, inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
+  ({ more: viewMore, actions: viewActions, inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
 }
 function renderTop() {
   const roles = S.admin ? Object.keys(ROLES).filter(r => r !== 'MGR') : (member().roles || []);
@@ -1234,19 +1235,19 @@ window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; closeSheet(); 
 function sheet(html) { const s = $('#sheet'); $('.shp', s).innerHTML = '<div class="grab" data-close></div>' + html; s.hidden = false; document.documentElement.classList.add('lock'); }
 function closeSheet() { const s = $('#sheet'); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove('lock'); } }
 const langSegHTML = () => `<div class="seg">${Object.entries(LANGS).map(([k, l]) => `<button type="button" data-lang="${k}" class="${k === LANG ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-function openMore() {
+// "More" is an ordinary screen reached by a link, like every other tab (it used to be a pop-up sheet that did not open on some phones)
+function viewMore(v) {
   const m = member(), roles = S.admin ? Object.keys(ROLES).filter(r => r !== 'MGR') : (m.roles || []), name = S.myName || '', ini = name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
-  sheet(`<div class="prof"><span class="av">${esc(ini)}</span><div><b>${esc(name)}</b><span class="sub">${esc(m.job || m.email || '')}</span></div></div>
+  v.innerHTML = `<div class="band"><div class="morep"><div class="prof"><span class="av">${esc(ini)}</span><div><b>${esc(name)}</b><span class="sub">${esc(m.job || m.email || '')}</span></div></div>
     ${readOnly() ? '<div class="mrow"><span>Read-only access</span></div>' : roles.length ? `<label class="mrow"><span>Acting as</span><select data-acting ${roles.length < 2 ? 'disabled' : ''}>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<div class="mrow"><span>No role on this account</span></div>'}
     <div class="mrow"><span>Language</span>${langSegHTML()}</div>
     <div class="mlist">${$$('#nav a.sec:not([hidden])').map(a => `<a class="mi" href="${a.getAttribute('href')}">${a.innerHTML}</a>`).join('')}
     ${!standalone() && deferredInstall ? '<button class="mi" type="button" id="instbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Install app</span></button>' : ''}
     ${!S.pushOn && !(isIOS() && !standalone()) ? '<button class="mi" type="button" id="pushbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg><span>Turn on notifications</span></button>' : ''}
-    <button class="mi danger" type="button" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/></svg><span>Sign out</span></button></div>`);
+    <button class="mi danger" type="button" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/></svg><span>Sign out</span></button></div></div></div>`;
 }
 document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#back')) { if (hops > 0) history.back(); else location.hash = 'inbox'; return; }
-  if (t.closest('#more')) return openMore();
   if (t.closest('[data-lang]')) return setLang(t.closest('[data-lang]').dataset.lang);
   if (t.closest('[data-signout]')) { try { await S.sb.auth.signOut(); } catch {} location.hash = ''; location.reload(); return; }
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
