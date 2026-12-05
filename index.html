@@ -603,7 +603,7 @@ const okSig = s => typeof s === 'string' && s.length < 60000 && /^data:image\/pn
 const okHref = h => typeof h === 'string' && /^#[\w-]*$/.test(h) ? h : '#inbox';                                        // notification links stay inside the app
 const FORM = Object.fromEntries(FORMS.map(f => [f.id, f]));
 let toastT;
-function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = bad ? 'on bad' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 3600); }
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = bad ? 'on bad' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', Math.min(12000, Math.max(3600, String(msg).length * 75))); }
 
 /* ================= state ================= */
 const S = { live: false, db: null, user: null, me: null, myName: 'You', admin: false, acting: 'HSE',
@@ -1579,7 +1579,12 @@ const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + 
 async function enablePush() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !window.Notification) {
     toast(isIOS() && !standalone() ? 'On iPhone: Safari → Share → Add to Home Screen, open GCC HSE from the icon, then turn notifications on' : 'This browser cannot receive phone notifications', 1); return; }
-  const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Notifications were not allowed — enable them in the phone settings for this app', 1); return; }
+  // already refused earlier: the phone will not ask again, so say exactly where to switch it back on
+  const where = isIOS() ? 'iPhone Settings → Notifications → GCC HSE → Allow Notifications' : 'the lock icon next to the address (or Android Settings → Apps → GCC HSE → Notifications) → Allow';
+  if (Notification.permission === 'denied') { toast('Notifications are switched off for this app. Turn them on in ' + where + ', then press this button again.', 1); return; }
+  const p = await new Promise(res => { try { const r = Notification.requestPermission(res); if (r && r.then) r.then(res, () => res('default')); } catch { res('default'); } });   // older Safari only takes a callback
+  if (p === 'default') { toast('No choice was made. Press the button again and choose Allow.', 1); return; }
+  if (p !== 'granted') { toast('Notifications were not allowed. To change it: ' + where + '.', 1); return; }
   try {
     const reg = await navigator.serviceWorker.ready;
     const { data, error } = await S.sb.functions.invoke('push', { body: { action: 'key' } });
