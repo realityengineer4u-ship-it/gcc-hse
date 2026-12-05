@@ -34,7 +34,7 @@ header{background:var(--bar);color:#f4f2ec;position:sticky;top:0;z-index:7;/* ab
 .hb .sp{flex:1}
 .ib{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:none;background:none;border:0;color:inherit;border-radius:50%;cursor:pointer}.ib[hidden]{display:none}.ib:active{background:#ffffff22}
 [dir=rtl] #back svg{transform:scaleX(-1)}
-header select{background:#2b3238;color:#fff;border:1px solid #444c53;border-radius:99px;padding:4px 10px;font-size:14px;min-height:38px;width:auto;max-width:230px}
+header select{background-color:#2b3238;color:#fff;border:1px solid #444c53;border-radius:99px;padding:4px 10px;font-size:14px;min-height:38px;width:auto;max-width:230px}
 #who{display:flex;gap:6px 12px;align-items:center;font-size:14px}.me{font-weight:600;white-space:nowrap}.norole{color:var(--y)}
 .act{display:flex;gap:6px;align-items:center;color:#c8ccd0;white-space:nowrap}
 .hbtn{background:none;border:1px solid #444c53;color:#fff;border-radius:99px;min-height:38px;padding:4px 14px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -138,6 +138,12 @@ fieldset{border:0;border-top:3px solid var(--ink);margin:0 0 26px;padding:10px 0
 .flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px 18px}.flds.top{margin-bottom:18px}.fld{display:flex;flex-direction:column;gap:4px}.fld.wide{grid-column:1/-1}
 .fld>label{font-size:14px;font-weight:600}.req{color:var(--bad);margin-inline-start:2px}.tag{font-weight:400;font-size:12px;background:var(--rvb);color:var(--rv);padding:1px 6px;border-radius:4px}
 input,select,textarea{font-size:16px;color:var(--ink);background:var(--paper);border:1px solid light-dark(#b9b6ad,#454c53);border-radius:10px;padding:8px 10px;min-height:46px;width:100%}
+/* iPhone: native date/time boxes keep their own width and spill into the next column, and native selects ignore the height.
+   Drawing them ourselves makes every box obey the grid and line up. */
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px;padding-inline-end:32px;text-overflow:ellipsis}
+[dir=rtl] select:not(fieldset select){background-position:left 12px center}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:start;line-height:1.4}
+input::-webkit-date-and-time-value{text-align:start;min-height:1.4em}
 textarea{resize:vertical;min-height:60px}input:disabled,select:disabled,textarea:disabled{background:var(--dnb);color:var(--ink);opacity:1;border-color:transparent}
 input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;flex:none;accent-color:#1c2126}
 .chks{display:flex;flex-wrap:wrap;gap:6px}.ck{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:46px;cursor:pointer;font-size:15px}.ck:has(:checked){border-color:var(--ink);background:light-dark(#fff6d6,#3a3010)}
@@ -247,7 +253,8 @@ body.out #offbar,body.editing #offbar{bottom:0;padding-bottom:calc(5px + var(--s
   .grid.stack td{display:block;padding:0;font-size:15px}.grid.stack td::before{display:block;float:none;width:auto;margin:0 0 2px;font-size:12.5px}
   .grid.stack td.sn{grid-column:1/-1;width:auto;text-align:start;font-weight:700;color:var(--ink)}.grid.stack td.sn::before{content:"Row ";display:inline;font-size:inherit;color:inherit}
   .grid.stack td:has(textarea){grid-column:1/-1}
-  .grid.stack td input,.grid.stack td select,.grid.stack td textarea{min-height:46px}
+  .grid.stack td input,.grid.stack td select,.grid.stack td textarea{min-height:46px;min-width:0;width:100%}
+  .grid.stack td{overflow:hidden}
   /* checklists: question, then answer keys */
   .yn thead,.mx thead{display:none}.yn tbody,.mx tbody{display:block}
   .yn tr{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
