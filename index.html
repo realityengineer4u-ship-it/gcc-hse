@@ -37,14 +37,14 @@ header select{background:#2b3238;color:#fff;border:1px solid #444c53;border-radi
 </style>
 <header><div class="hb"><a class="brand" href="#inbox"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="3" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>GCC HSE Hub</a>
 <select id="projsel" aria-label="Project"></select><div id="who"></div></div>
-<nav id="nav"><a href="#inbox">My actions</a><a href="#forms">Raise a form</a><a href="#register">PTW register</a><a href="#dashboard">HSE dashboard</a><a href="#weekly">Weekly reports</a><a href="#admin">Settings</a></nav>
+<nav id="nav"><a href="#inbox">My actions</a><a href="#forms">Raise a form</a><a href="#register">PTW register</a><a href="#dashboard">HSE dashboard</a><a href="#weekly">Weekly reports</a><a href="#activity">Activity log</a><a href="#admin">Settings</a></nav>
 <p id="mode" hidden></p></header>
 <style>
 .head{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}.head>div:first-child{flex:1 1 420px}
 .lede{color:var(--mute);max-width:70ch;margin:.2em 0}.fno{font-size:15px;color:var(--yd);letter-spacing:.02em}
 .note{background:var(--rvb);color:var(--rv);border-left:4px solid currentColor;padding:6px 10px;border-radius:4px;max-width:80ch;font-size:15px}.note.bad{background:var(--badb);color:var(--bad)}
 .stats{display:flex;gap:10px;flex-wrap:wrap}.stats>div{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 16px;min-width:110px}.stats b{display:block;font-size:34px;line-height:1}.stats span{font-size:13px;color:var(--mute)}.stats .warn{border-color:var(--bad)}.stats .warn b{color:var(--bad)}
-.lanes{display:grid;gap:22px}.lane h3 .n,h2 .n{font-size:15px;background:var(--dnb);border-radius:99px;padding:1px 9px;vertical-align:middle}
+.lanes{display:grid;gap:22px}.pcard{border-top-color:var(--line)}.pcard details{margin-top:8px}.pcard .chks{margin:4px 0 8px}.pcard input[data-projs]{margin-bottom:8px}#nav a[hidden]{display:none}.lane h3 .n,h2 .n{font-size:15px;background:var(--dnb);border-radius:99px;padding:1px 9px;vertical-align:middle}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
 .card{display:flex;flex-direction:column;gap:4px;background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--y);border-radius:6px;padding:12px 14px;text-decoration:none;transition:transform .15s}
 a.card:hover,a.card:focus-visible{transform:translateY(-2px);outline:2px solid var(--y)}.card b{font-size:17px}.cardh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
@@ -381,7 +381,9 @@ const Store = {
 const member = () => S.members[S.me] || { roles: [], projects: [] };
 const actingRoles = () => S.admin ? [S.acting] : (member().roles || []);
 const hasRole = r => actingRoles().includes(r);
-const myProjects = () => { const p = member().projects || []; return p.length ? p : S.cfg.projects.map(x => x.code); };
+const approved = () => S.admin || member().status === 'approved';
+const can = p => S.admin || (approved() && (member().perms || []).includes(p));
+const myProjects = () => { const all = S.cfg.projects.map(x => x.code), p = member().projects || []; return S.admin || p.includes('ALL') ? all : p; };
 const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c || '—';
 async function names() {}
 const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' : '—'));
@@ -542,7 +544,13 @@ const wkLabel = wk => { if (!wk) return ''; const [y, m, d] = wk.split('-').map(
 /* ================= views ================= */
 const VIEWS = ['inbox', 'forms', 'register', 'dashboard', 'weekly', 'admin'];
 function route() { const h = location.hash.slice(1) || 'inbox'; return h; }
-function render() { const h = route(), v = $('#v'); if (!v) return; document.body.classList.toggle('out', !S.session); if (!S.session) return viewLogin(v);
+function render() { const h = route(), v = $('#v'); if (!v) return; const gated = !S.session || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated);
+  if (!S.session) return viewLogin(v);
+  if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
+  if (S.loadedMe && !approved()) return viewPending(v);
+  const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
+  if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
+  if (h === 'activity') return viewActivity(v);
   $$('#nav a').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('rec-') && a.getAttribute('href') === '#register') || (h.startsWith('new-') && a.getAttribute('href') === '#forms')));
   renderTop();
   if (S.editing && document.activeElement && v.contains(document.activeElement) && h === S.editing) return; // don't clobber an open editor on remote updates
@@ -552,9 +560,12 @@ function render() { const h = route(), v = $('#v'); if (!v) return; document.bod
 }
 function renderTop() {
   const roles = S.admin ? Object.keys(ROLES) : (member().roles || []);
-  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${roles.length ? `<label class="act">Acting as <select id="acting">${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<span class="norole">No role yet — the HSE admin assigns it in Settings</span>'}`;
+  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${roles.length ? `<label class="act">Acting as <select id="acting">${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : '<span class="norole">No role on this account</span>'}`;
   const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
   $('#mode').hidden = true;
+  const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin };
+  $$('#nav a').forEach(a => { const k = a.getAttribute('href'); if (k in vis) a.hidden = !vis[k]; });
+  const reqs = Object.values(S.members).filter(m => m.status === 'pending').length; const al = $('#nav a[href="#admin"]'); if (al) al.textContent = 'Settings' + (S.admin && reqs ? ` (${reqs})` : '');
   $('#who').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="signout" style="color:#fff;border-color:#444c53">Sign out</button>');
   $('#signout').onclick = async () => { await S.sb.auth.signOut(); location.hash = ''; location.reload(); };
 }
@@ -758,24 +769,78 @@ function entry() { const box = $('#entry'); if (!box || !S.ep || !S.ew) return;
 }
 
 /* ---------- admin ---------- */
+const PERMS = { dashboard: 'All-projects HSE dashboard', weekly: 'Upload weekly reports (own projects)', audit: 'Activity log (every change)' };
+function viewRequest(v) {
+  const u = S.session.user;
+  v.innerHTML = `<div class="band head"><div><h1>Request access</h1><p class="lede">Tell the department head who you are and what you need. You can use the system once they approve your request and set your permissions.</p></div></div>
+   <form id="rq" class="band paper" style="max-width:620px;margin:0 auto 40px;padding:28px" novalidate>
+   <div class="flds"><div class="fld"><label for="rq_name">Full name<b class="req">*</b></label><input id="rq_name" value="${esc(u.user_metadata?.name || '')}"></div>
+   <div class="fld"><label for="rq_mob">Mobile (WhatsApp)<b class="req">*</b></label><input id="rq_mob" type="tel" value="${esc(u.user_metadata?.mobile || '')}" placeholder="+9715…"></div>
+   <div class="fld"><label for="rq_job">Job title<b class="req">*</b></label><input id="rq_job" placeholder="e.g. Site Engineer"></div>
+   <div class="fld"><label for="rq_proj">Project<b class="req">*</b></label><select id="rq_proj"><option value=""></option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}">${esc(p.code)} · ${esc(p.name)}</option>`).join('')}<option value="HO">Head office / several projects</option></select></div>
+   <div class="fld wide"><label for="rq_role">Role you need in the system<b class="req">*</b></label><select id="rq_role"><option value=""></option>${Object.entries(ROLES).filter(([k]) => k !== 'ADM').map(([k, r]) => `<option value="${k}">${esc(r)}</option>`).join('')}</select></div>
+   <div class="fld wide"><label for="rq_note">Note to the department head</label><textarea id="rq_note" rows="2" placeholder="Anything else they should know"></textarea></div></div>
+   <div class="bar"><button class="btn" type="submit">Send request</button><button class="ghost" type="button" id="rq_out">Sign out</button></div><p id="err" class="err" role="alert"></p></form>`;
+  $('#rq_out').onclick = async () => { await S.sb.auth.signOut(); location.reload(); };
+  $('#rq').onsubmit = async e => { e.preventDefault(); const g = id => $('#' + id).value.trim(), d = { name: g('rq_name'), mobile: g('rq_mob'), job: g('rq_job'), reqProject: g('rq_proj'), reqRole: g('rq_role'), note: g('rq_note'), email: u.email, requestedAt: Date.now() };
+    if (!d.name || !d.mobile || !d.job || !d.reqProject || !d.reqRole) { $('#err').textContent = 'Please fill name, mobile, job title, project and role.'; return; }
+    try { await Store.put('members', S.me, d); toast('Request sent to the department head'); } catch {} };
+}
+function viewPending(v) {
+  const m = member(), rej = m.status === 'rejected', head = S.cfg.headMobile;
+  const msg = `GCC HSE Hub — access request from ${m.name} (${m.job || ''}, ${m.reqProject || ''}) for role ${ROLES[m.reqRole] || ''}. Please review it in Settings: ${location.origin + location.pathname}#admin`;
+  v.innerHTML = `<div class="band head"><div><h1>${rej ? 'Request not approved' : 'Waiting for approval'}</h1><p class="lede">${rej ? 'The department head did not approve this request. Contact them if you think this is a mistake.' : 'Your request is with the department head. Once they approve it and set your permissions, this page opens the system for you automatically.'}</p>
+   <table class="kv" style="max-width:520px"><tr><td>Name</td><td>${esc(m.name)}</td></tr><tr><td>Job title</td><td>${esc(m.job || '')}</td></tr><tr><td>Project</td><td>${esc(m.reqProject === 'HO' ? 'Head office / several' : projName(m.reqProject))}</td></tr><tr><td>Role requested</td><td>${esc(ROLES[m.reqRole] || '')}</td></tr></table>
+   <div class="bar">${head && !rej ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(String(head).replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">Remind the department head on WhatsApp</a>` : ''}<button class="ghost" id="pd_out">Sign out</button></div></div></div>`;
+  $('#pd_out').onclick = async () => { await S.sb.auth.signOut(); location.reload(); };
+}
+async function viewActivity(v) {
+  v.innerHTML = `<div class="band head"><div><h1>Activity log</h1><p class="lede">Every change on the system: permits raised and signed, weekly reports, people and permission changes, settings. Newest first.</p></div></div><div class="band"><div class="filters"><input id="aq" type="search" placeholder="Search name, permit no., project…" value="${esc(S.aq || '')}"></div><div id="alist"><p class="empty">Loading…</p></div></div>`;
+  const { data, error } = await S.sb.from('activity').select('*').order('at', { ascending: false }).limit(1000);
+  if (error) { $('#alist').innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+  const what = a => { const s = a.summary || {};
+    if (a.tbl === 'records') return `${s.no || 'Draft'} · ${FORM[s.form]?.title || ''} · ${s.proj || ''} → ${s.last?.a || a.action}${s.last?.n ? ' — “' + s.last.n + '”' : ''}`;
+    if (a.tbl === 'weekly') return `Weekly report ${s.proj || ''} · week ${s.week || ''} (${a.action})`;
+    if (a.tbl === 'members') return `${s.name || 'User'}: ${a.action === 'insert' ? 'access request' : 'status ' + (s.mstatus || '') + ' · roles ' + (s.roles || []).join(',') + ' · projects ' + (s.projects || []).join(',') + ' · perms ' + (s.perms || []).join(',')}`;
+    return `Settings ${a.row_id} (${a.action})`; };
+  const draw = () => { const q = ($('#aq').value || '').toLowerCase(); S.aq = q;
+    const rows = data.filter(a => !q || (nm(a.actor) + ' ' + what(a)).toLowerCase().includes(q));
+    $('#alist').innerHTML = `<div class="scroll"><table class="reg stack"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${rows.map(a => `<tr><td class="nowrap">${fmtDT(Date.parse(a.at))}</td><td>${esc(nm(a.actor))}</td><td>${esc(what(a))}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Nothing yet.</td></tr>'}</tbody></table></div>`; };
+  $('#aq').oninput = draw; draw();
+}
 function viewAdmin(v) {
-  if (!S.admin) { v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">Only the HSE admin can assign roles and change workflows.</p><p>Your roles: ${(member().roles || []).map(r => esc(ROLES[r])).join(', ') || 'none yet'}.</p></div></div>`; return; }
   const ids = Object.keys(S.members).sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));
-  const pending = ids.filter(id => !(S.members[id].roles || []).length && !S.members[id].admin).length;
-  v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">Everyone who signs up appears here with no role. Tick their role(s) and projects — their inbox then shows exactly what waits for them.${pending ? ` <b>${pending} new sign-up(s) waiting for a role.</b>` : ''}</p>
-     <p class="sub">Share this link with staff: <code>${esc(location.origin + location.pathname)}</code></p></div></div>
-   <div class="band"><h2>People & roles</h2><div class="scroll"><table class="reg"><thead><tr><th>Person</th>${Object.keys(ROLES).filter(r => r !== 'ADM').map(r => `<th title="${esc(ROLES[r])}">${r}</th>`).join('')}<th>Projects (blank = all)</th><th>Admin</th></tr></thead><tbody>${ids.map(id => { const m = S.members[id];
-     return `<tr data-m="${esc(id)}"><td><b>${esc(m.name || '—')}</b><br><span class="sub">${esc(m.email || '')}${m.mobile ? ' · ' + esc(m.mobile) : ''}</span></td>${Object.keys(ROLES).filter(r => r !== 'ADM').map(r => `<td><input type="checkbox" data-role="${r}" ${m.roles?.includes(r) ? 'checked' : ''} aria-label="${esc(ROLES[r])}"></td>`).join('')}<td><input data-projs value="${esc((m.projects || []).join(', '))}" placeholder="e.g. GS389, GS387"></td><td><input type="checkbox" data-admin ${m.admin ? 'checked' : ''} ${id === S.me ? 'disabled' : ''} aria-label="Admin"></td></tr>`; }).join('') || `<tr><td colspan="14" class="empty">No one has signed up yet.</td></tr>`}</tbody></table></div>
-   <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. Admins can also act as any role from “Acting as” (for cover and testing).</p></div>
+  const pend = ids.filter(id => S.members[id].status === 'pending'), rest = ids.filter(id => S.members[id].status !== 'pending');
+  const roleBoxes = (id, m) => Object.keys(ROLES).filter(r => r !== 'ADM').map(r => `<label class="ck" title="${esc(ROLES[r])}"><input type="checkbox" data-role="${r}" ${m.roles?.includes(r) ? 'checked' : ''}><span>${r}</span></label>`).join('');
+  const permBoxes = m => Object.entries(PERMS).map(([k, l]) => `<label class="ck"><input type="checkbox" data-perm="${k}" ${m.perms?.includes(k) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('');
+  const person = (id, m) => `<div class="card pcard" data-m="${esc(id)}"><div class="cardh"><b>${esc(m.name || '—')}</b><span class="pill ${m.admin ? 'st-act' : m.status === 'approved' ? 'st-act' : m.status === 'rejected' ? 'st-done' : 'st-rev'}">${m.admin ? 'Department head (admin)' : esc(m.status || 'pending')}</span></div>
+    <span class="sub">${esc(m.job || '')}${m.job ? ' · ' : ''}${esc(m.email || '')}${m.mobile ? ' · ' + esc(m.mobile) : ''}</span>
+    ${m.reqRole ? `<span class="sub">Asked for: <b>${esc(ROLES[m.reqRole] || m.reqRole)}</b> on <b>${esc(m.reqProject === 'HO' ? 'Head office / several' : m.reqProject || '')}</b>${m.note ? ' — “' + esc(m.note) + '”' : ''}</span>` : ''}
+    ${m.admin && id === S.me ? '' : `<details ${m.status === 'pending' ? 'open' : ''}><summary>Permissions</summary>
+      <p class="sub">Roles (who signs what)</p><div class="chks">${roleBoxes(id, m)}</div>
+      <p class="sub">Projects they can see and work on — codes separated by commas, or ALL</p><input data-projs value="${esc((m.projects?.length ? m.projects : (m.status === 'pending' && m.reqProject && m.reqProject !== 'HO' ? [m.reqProject] : [])).join(', '))}" placeholder="e.g. GS389, GS387 or ALL">
+      <p class="sub">Extra access</p><div class="chks">${permBoxes(m)}<label class="ck"><input type="checkbox" data-admin ${m.admin ? 'checked' : ''}><span>Department head (full control)</span></label></div>
+      <div class="bar">${m.status !== 'approved' || m.admin ? '<button class="btn sm" data-act="approve">Approve with these permissions</button>' : '<button class="btn sm" data-act="save">Save changes</button>'}${m.status !== 'rejected' ? '<button class="ghost sm danger" data-act="reject">' + (m.status === 'approved' ? 'Revoke access' : 'Reject') + '</button>' : ''}</div></details>`}</div>`;
+  v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">You decide who uses the system, what each person signs, which projects they see and who sees the all-projects dashboard and activity log. The database enforces these rules.</p>
+     <p class="sub">Link for staff: <code>${esc(location.origin + location.pathname)}</code></p></div>
+     <div class="stats"><div class="${pend.length ? 'warn' : ''}"><b>${pend.length}</b><span>Requests waiting</span></div><div><b>${rest.filter(id => S.members[id].status === 'approved' || S.members[id].admin).length}</b><span>Active users</span></div></div></div>
+   <div class="band"><h2>Access requests <span class="n">${pend.length}</span></h2>${pend.length ? `<div class="cards">${pend.map(id => person(id, S.members[id])).join('')}</div>` : '<p class="empty">No requests waiting.</p>'}</div>
+   <div class="band"><h2>People</h2><div class="cards">${rest.map(id => person(id, S.members[id])).join('')}</div>
+     <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. As department head you can also act as any role from “Acting as”.</p></div>
+   <div class="band"><h2>Your WhatsApp for requests</h2><p class="sub">New sign-ups get a button to remind you on this number.</p><div class="filters"><input id="hm" type="tel" value="${esc(S.cfg.headMobile || '')}" placeholder="+9715…" style="max-width:260px"><button class="btn" id="hms">Save</button></div></div>
    <div class="band"><h2>Projects</h2><p class="sub">One per line: code, name. Codes are matched against “Project Number” in the weekly Excel reports (GS + 3 digits, INT, AVENA).</p><textarea id="pj" rows="8">${esc(S.cfg.projects.map(p => p.code + ', ' + p.name).join('\n'))}</textarea><div class="bar"><button class="btn" id="pjs">Save projects</button></div></div>
    <div class="band"><h2>Approval chains</h2><p class="sub">Defaults follow each form’s own signature blocks. Change the order or roles with role codes separated by commas (e.g. <code>HSE, CM</code>).</p><div class="scroll"><table class="reg"><thead><tr><th>Form</th><th>Approval chain</th><th>Close-out chain</th></tr></thead><tbody>${FORMS.map(f => { const fl = flowOf(f);
      return `<tr data-f="${f.id}"><td>${esc(f.title)}</td><td><input data-st value="${fl.steps.map(s => s.r).join(', ')}"></td><td>${f.flow.close ? `<input data-cl value="${fl.close.map(s => s.r).join(', ')}">` : '<span class="sub">no close-out</span>'}</td></tr>`; }).join('')}</tbody></table></div><div class="bar"><button class="btn" id="fls">Save chains</button><button class="ghost" id="flr">Reset to form defaults</button></div></div>`;
-  $$('[data-m]').forEach(tr => tr.onchange = async () => { const id = tr.dataset.m, m = { ...S.members[id] }; delete m.id;
-    m.roles = $$('[data-role]:checked', tr).map(e => e.dataset.role); m.projects = $('[data-projs]', tr).value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean); m.admin = id === S.me ? true : $('[data-admin]', tr).checked;
-    await Store.put('members', id, m); toast('Saved ' + (m.name || '')); });
+  $$('[data-m] [data-act]').forEach(b => b.onclick = async () => { const card = b.closest('[data-m]'), id = card.dataset.m, m = { ...S.members[id] }; delete m.id; const act = b.dataset.act;
+    m.roles = $$('[data-role]:checked', card).map(e => e.dataset.role); m.perms = $$('[data-perm]:checked', card).map(e => e.dataset.perm); m.admin = $('[data-admin]', card)?.checked || false;
+    m.projects = $('[data-projs]', card).value.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    if (act === 'reject') m.status = 'rejected'; else { if (!m.admin && (!m.roles.length || !m.projects.length)) { toast('Give at least one role and one project (or ALL)', 1); return; } m.status = 'approved'; m.approvedAt = Date.now(); m.approvedBy = S.me; }
+    await Store.put('members', id, m); toast(act === 'reject' ? 'Access removed for ' + m.name : 'Saved — ' + m.name + ' can use the system');
+    if (act !== 'reject' && m.mobile && act === 'approve') { const t = encodeURIComponent(`Your GCC HSE Hub access is approved. Open: ${location.origin + location.pathname}`); window.open(`https://wa.me/${String(m.mobile).replace(/\D/g, '')}?text=${t}`, '_blank', 'noopener'); } });
+  $('#hms').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, headMobile: $('#hm').value.trim() }); toast('Saved'); };
   $('#pjs').onclick = async () => { const projects = $('#pj').value.split('\n').map(l => l.split(',')).filter(a => a[0].trim()).map(([c, ...n]) => ({ code: c.trim().toUpperCase(), name: n.join(',').trim() })); await Store.put('config', 'app', { ...S.cfg, projects }); toast('Projects saved'); };
-  $('#fls').onclick = async () => { const flows = {}; $$('[data-f]').forEach(tr => { const f = FORM[tr.dataset.f], st = $('[data-st]', tr).value.split(',').map(s => s.trim().toUpperCase()).filter(r => ROLES[r]), cl = $('[data-cl]', tr)?.value.split(',').map(s => s.trim().toUpperCase()).filter(r => ROLES[r]);
-      if (st.join() !== f.flow.steps.map(s => s.r).join() || (cl && cl.join() !== f.flow.close.map(s => s.r).join())) flows[f.id] = { steps: st, close: cl || null }; });
+  $('#fls').onclick = async () => { const flows = {}; $$('[data-f]').forEach(tr => { const f = FORM[tr.dataset.f], st = $('[data-st]', tr).value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]), cl = $('[data-cl]', tr)?.value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]);
+      if (st.join() !== f.flow.steps.map(x => x.r).join() || (cl && cl.join() !== f.flow.close.map(x => x.r).join())) flows[f.id] = { steps: st, close: cl || null }; });
     await Store.put('config', 'app', { ...S.cfg, flows }); toast('Approval chains saved'); };
   $('#flr').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, flows: {} }); toast('Reset to defaults'); };
 }
@@ -783,7 +848,7 @@ function viewAdmin(v) {
 /* ---------- login / sign-up ---------- */
 function viewLogin(v) {
   const up = S.signup;
-  v.innerHTML = `<div class="band head"><div><h1>GCC HSE Hub</h1><p class="lede">Permits to work, HSE forms and the weekly HSE dashboard for GCC Contracting projects. ${up ? 'Create your account — the HSE admin then assigns your role.' : 'Sign in with your work email.'}</p></div></div>
+  v.innerHTML = `<div class="band head"><div><h1>GCC HSE Hub</h1><p class="lede">Permits to work, HSE forms and the weekly HSE dashboard for GCC Contracting projects. ${up ? 'Create your account, then send your access request to the department head.' : 'Sign in with your work email.'}</p></div></div>
    <form id="lg" class="band paper" style="max-width:520px;margin:0 auto 40px;padding:28px" novalidate>
    ${up ? `<div class="fld"><label for="lg_name">Full name<b class="req">*</b></label><input id="lg_name" autocomplete="name" required></div><div class="fld" style="margin-top:12px"><label for="lg_mob">Mobile (WhatsApp)</label><input id="lg_mob" type="tel" placeholder="+9715…" autocomplete="tel"></div>` : ''}
    <div class="fld" style="margin-top:12px"><label for="lg_email">Email<b class="req">*</b></label><input id="lg_email" type="email" autocomplete="email" required></div>
@@ -815,11 +880,10 @@ async function boot() {
   try { const a = localStorage.getItem('acting'); if (a && ROLES[a]) S.acting = a; } catch {}
   render();
   const tmo = setTimeout(() => { if (!S.loaded.rec) toast('Data is taking a while to load — check your connection', 1); }, 10000);
-  await Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
+  await Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); S.loadedMe = true; const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
     if (!S.admin && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; render(); });
-  if (!S.members[S.me]) { try { await Store.put('members', S.me, { name: u.user_metadata?.name || u.email, email: u.email, mobile: u.user_metadata?.mobile || '', roles: [], projects: [] }); } catch {}
-    const { data: me } = await S.sb.from('members').select('id,data').eq('id', S.me); if (me?.[0]) { S.members[S.me] = { ...me[0].data, id: S.me }; S.admin = !!me[0].data.admin; if (S.admin) S.acting = 'HSE'; } }
-  await Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {} }; S.cfgLoaded = !!a; render(); });
+
+  await Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; S.cfgLoaded = !!a; render(); });
   await Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; render(); });
   await Store.sub('weekly', docs => { S.weekly = docs; render(); });
   if (S.admin && window.SEED) {   // first run: the admin's browser fills the empty database with the projects and the first week
