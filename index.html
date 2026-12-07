@@ -870,6 +870,8 @@ function detectProj(meta, fname) {
   const m = s.match(/G\s*S?\s*[#@\-.]?\s*(3\d\d)/i) || String(meta['Project Number'] || '').match(/\b(3\d\d)\b/); return m ? 'GS' + m[1] : null; }
 function parseSheet(rows, fname) {
   const meta = {}, items = {}, issues = [];
+  // the head office's consolidated log has a Current week / Cumulative pair per project — it is the result of these files, not one of them
+  if (rows.slice(0, 15).some(row => row.filter(x => /^\s*current\s*week\s*$/i.test(String(x ?? ''))).length >= 3)) return { src: fname, err: 'This is the consolidated log of all projects, not a project report — left out', items: {}, issues: [] };
   for (const row of rows) { const txt = row.slice(0, 3).filter(x => x != null).join(' ').trim();
     for (const k of ['Project Name', 'Project Number', 'Division', 'Week']) if (!meta[k] && txt.startsWith(k)) { const rest = row.slice(1, 6).filter(x => x != null && String(x).trim()); meta[k] = String(rest[0] ?? txt.slice(k.length)).replace(/^[\s:]+/, '').trim() || txt.slice(k.length).replace(/^[\s:]+/, ''); }
     const sn = parseInt(String(row[0] ?? '').trim(), 10); if (!(sn >= 1 && sn <= 53) || !row[1] || String(row[0]).trim() !== String(sn)) continue;
@@ -1070,7 +1072,7 @@ function notifyHTML(r) {
   return `<div class="band"><h3>${role ? 'Tell the next signer' : 'Tell the originator'} on WhatsApp</h3><div class="bar">${who.map(([id, m]) => `<a class="ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(String(m.mobile || '').replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">${esc(m.name || 'User')}${m.mobile ? '' : ' (no mobile saved)'}</a>`).join('')}</div></div>`;
 }
 function docExport(r) { const f = FORM[r.form];   // the company layout, left unsigned: names, signatures and dates are blank for wet signing
-  return `<html><head><meta charset="utf-8"><style>body{margin:24px;background:#fff}${OF_CSS}</style></head><body><div class="of">${ofHeaderHTML(f, location.origin + location.pathname.replace(/[^/]*$/, '') + 'gcc-logo.png')}
+  return `<html><head><meta charset="utf-8"><style>body{margin:24px;background:#fff}${OF_CSS}</style></head><body><div class="of">${ofHeaderHTML(f, location.origin + location.pathname.replace(/[^/]*$/, '') + 'gcc-logo2.png')}
   <p class="ofn" style="margin:6px 0"><b>Unsigned working copy.</b> The signed record is the PDF from GCC HSE Hub.</p>${officialHTML(r, false)}</div></body></html>`; }
 async function download(filename, data, type) {
   const dl = window.claude?.use ? await claude.use('downloads').catch(() => null) : null;
@@ -1848,7 +1850,7 @@ async function downloadPDF(r) {
   try { await loadPdfLib(); } catch { toast('The PDF tool could not load — check the connection and try again', 1); return; }
   ofStyle();
   const wrap = document.createElement('div'); wrap.className = 'pdfwrap';   // kept out of sight, but laid out, so it can be photographed
-  const head = document.createElement('div'); head.className = 'of'; head.innerHTML = ofHeaderHTML(f, 'gcc-logo.png');
+  const head = document.createElement('div'); head.className = 'of'; head.innerHTML = ofHeaderHTML(f, 'gcc-logo2.png');
   const box = document.createElement('div'); box.className = 'of';
   box.innerHTML = officialHTML(r, true) + `<table class="blk"><tr><td class="ofn">Signed electronically in GCC HSE Hub. Status when issued: <b>${esc(l)}</b> · issued ${esc(fmtDT(Date.now()))}.<br>This PDF is a fixed copy. Scan the code to see the live status of this record.</td><td class="c" style="width:96px"><div class="pq"></div></td></tr></table>`;
   wrap.append(head, box); document.body.appendChild(wrap); qrInto($('.pq', box), verifyUrl(r.id));
@@ -1912,63 +1914,341 @@ function showRoute(f, d, plan, go, keepDraft) {
 /* ---------- the company's own form layout: header with logo / title / form no. · rev · issue date, ruled tables with grey label cells,
               tick boxes, checklist columns, review-and-authorization block. Used for the signed PDF and the Word copy. ---------- */
 const OF_TITLE = { F004: 'Health & Safety Risk Assessment', F005: 'Environmental Aspect & Impact Assessment', F006: 'VIP / Authorities Inspectors / Visitor’s HSE Induction', F007: 'Driver / Supplier HSE Induction',
-  F009: 'Housekeeping Checklist', F010: 'Excavation Permit - Checklist', F015: 'Lifting Operation Assessment Form', F017: 'Concrete Pump & Extension Pipeline Inspection Checklist', F018: 'Weekly Inspection Checklist — Temporary Light' };
-const OF_LAND = new Set(['F004', 'F005', 'F017', 'F018', 'F019']);   // the forms the company prints landscape
+  F009: 'Housekeeping Checklist', F010: 'Excavation Permit - Checklist', F015: 'Lifting Operation Assessment Form', F017: 'Concrete Pump & Extension Pipeline Inspection Checklist', F018: 'Weekly Inspection Checklist — Temporary Light',
+  F013: 'Extended Hours Communication Sheet', F014: 'Lifting Assessment and Crane Co-ordination Permit' };
+const OF_LAND = new Set(['F003', 'F004', 'F005', 'F017', 'F018', 'F019']);   // the forms the company prints landscape
+const OF_NO = { F009: 'GCC/forms-009', F010: 'GCC/forms-010', F018: 'GCC/forms-018' };   // as printed on the paper forms
 const OF_REV = 'Rev 00', OF_ISSUE = 'Issue Date: 25/02/2025';
 const OF_CSS = `.of{font:11px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#fff;direction:ltr;text-align:left}.of table{border-collapse:collapse;width:100%;table-layout:fixed;margin:0}
 .of td,.of th{border:1px solid #000;padding:3px 5px;vertical-align:top;font-size:11px;font-family:Arial,Helvetica,sans-serif;color:#000;overflow-wrap:anywhere;word-wrap:break-word}
 .of th,.of .lb{background:#d9d9d9;font-weight:bold;text-align:left}.of .lb{text-transform:uppercase}.of .sec td{background:#bfbfbf;font-weight:bold;text-transform:uppercase;font-size:12px}
-.of .hd td{vertical-align:middle;text-align:center;padding:4px}.of .hd img{width:104px;height:48px;display:block;margin:0 auto}.of .hd .ti{font-size:17px;font-weight:bold;text-transform:uppercase}.of .hd .dc{font-size:10px;text-align:left;padding:0}
+.of .hd td{vertical-align:middle;text-align:center;padding:4px}.of .hd img{width:104px;height:auto;max-width:100%;display:block;margin:0 auto}.of .hd .ti{font-size:17px;font-weight:bold;text-transform:uppercase}.of .hd .dc{font-size:10px;text-align:left;padding:0}
 .of .hd .dc div{padding:3px 6px;border-bottom:1px solid #000}.of .hd .dc div:last-child{border-bottom:0}.of .c{text-align:center}
 .of .bx{display:inline-block;width:10px;height:10px;border:1px solid #000;margin:0 4px 0 0;vertical-align:-1px;text-align:center;font-size:10px;line-height:10px}
-.of .op{display:inline-block;margin:1px 14px 1px 0;white-space:nowrap}.of .sg{height:46px}.of .sg img{height:40px}.of .sub2 td{background:#e2efd9;font-weight:bold}.of .ofn{font-size:10px}.of .blk{margin-top:8px}.of .v{min-height:15px}`;
+.of .op{display:inline-block;margin:1px 14px 1px 0;white-space:nowrap}.of .sg{height:46px}.of .sg img{height:40px}.of .sub2 td{background:#e2efd9;font-weight:bold}.of .ofn{font-size:10px}.of .blk{margin-top:8px}.of .v{min-height:15px}
+.of .sh{background:#d9d9d9;font-weight:bold}.of .fl{font-weight:bold}.of .fl .fv,.of .fl .op{font-weight:normal}.of .pv .fv{font-weight:bold}.of .pv .op{font-weight:normal}.of .ofp{margin:7px 0 3px;font-size:11px}.of .si{height:30px;vertical-align:middle}.of .sl{margin-top:3px}.of .sp{display:inline-block}.of .sec td{text-transform:none}`;
 const ofBox = on => `<span class="bx">${on ? '&#10003;' : ''}</span>`;
 const ofTxt = v => esc(v ?? '').replace(/\n/g, '<br>');
-const ofHeaderHTML = (f, logo) => `<table class="hd"><colgroup><col style="width:18%"><col style="width:57%"><col style="width:25%"></colgroup><tr><td>${logo ? `<img src="${logo}" alt="GCC" width="104" height="48">` : '<b style="font-size:22px">GCC</b>'}</td><td class="ti">${esc(OF_TITLE[f.id] || f.title)}</td><td class="dc"><div>Form # ${esc(f.no)}</div><div>${OF_REV}</div><div>${OF_ISSUE}</div></td></tr></table>`;
+const ofHeaderHTML = (f, logo) => `<table class="hd"><colgroup><col style="width:18%"><col style="width:57%"><col style="width:25%"></colgroup><tr><td>${logo ? `<img src="${logo}" alt="GCC" width="104" height="48">` : '<b style="font-size:22px">GCC</b>'}</td><td class="ti">${esc(OF_TITLE[f.id] || f.title)}</td><td class="dc"><div>Form # ${esc(OF_NO[f.id] || f.no)}</div><div>${OF_REV}</div><div>${OF_ISSUE}</div></td></tr></table>`;
+/* ---------- each form laid out like its own paper form ----------
+   OF_LAY[form] = list of blocks, top to bottom:
+     { n, rows, w? }   a ruled table on an n-column grid. A row is a list of cells, or { h: heading }, { close: 1 } (complete / incomplete ticks),
+                       { rep: gridKey, row: cells } (one row per line of a repeating field) or { opts: chkKey, row: cells } (one row per option: # $ ?)
+     { p: template }   a line of text outside the tables
+     { yn | grid | mx: key, o }   checklist / repeating table / matrix with the paper form's own column headings
+     { fn }            something drawn by hand (calendar, risk matrix)
+   Cells: ['L', label, span] shaded label · ['T', text, span] printed text · ['V', key, span] the value · ['F', template, span] printed label (bold) with {key} values
+          ['P', template, span] running text with {key} values · ['O', key, option, span] one tick box · ['I', key, span] the form's notes list
+          ['S', who, text, span] a signature — who = by | creq | s:ROLE (approval step) | c:ROLE (close-out step) · ['X', fn, span] hand drawn.
+   A last element { rs, c, b, st, pre, use } = rowspan, centred, bold, stacked signature lines, prefix, keys to count as placed.
+   {key} = the field's value · {key!} = its options as tick boxes · {key#i} = the answer to checklist line i · @no @proj @by = record no., project, originator.
+   Whatever a layout does not place (a field, a signature step) is printed after it, so nothing is ever lost. */
+const OF_DOTS = '……………………';
+const OF_SIGN_RA = { n: 12, rows: [
+  [['L', 'DATE', 2], ['L', 'REVIEW PERIOD', 2], ['L', 'DATE OF NEXT REVIEW', 2], ['L', 'SIGNATURE', 6]],
+  [['V', 'revdate', 2], ['V', 'period', 2], ['V', 'next', 2], ['S', 'by', '<b>Prepared by:</b>', 3], ['S', 's:HSE', '<b>Reviewed by:</b>', 3]],
+  [['T', '<b>Issued by:</b><br>Name:<br>Designation:<br>Sign &amp; Date:', 6], ['S', 's:CM', '<b>Approved by:</b>', 6]]] };
+const OF_PTW_SIGN = (perf, appr, coord, cperf, cappr, ccoord, n) => [{ h: 'REVIEW AND AUTHORIZATION:' }, [['S', 's:CM', appr, n]], [['S', 's:HSE', coord, n]], [['S', 'by', perf, n]],
+  { h: 'CLOSE OUT:' }, { close: 1 }, [['S', 'creq', cperf, n]], [['S', 'c:CM', cappr, n]], [['S', 'c:HSE', ccoord, n]]];
+function ofCalendar(d, h) {
+  h.used.add('sessions'); const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday', 'Sunday'], WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], weeks = new Map(), loose = [];
+  for (const s of d.sessions || []) { if (!s.date && !s.topic) continue; let day = s.day, key = '';
+    if (s.date) { const dt = new Date(s.date + 'T00:00:00'); if (!isNaN(dt)) { day = WD[dt.getDay()]; const m = new Date(dt); m.setDate(dt.getDate() - (dt.getDay() + 6) % 7); key = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0'); } }
+    if (key && DAYS.includes(day)) { if (!weeks.has(key)) weeks.set(key, {}); const w = weeks.get(key); if (!w[day]) { w[day] = s; continue; } }
+    loose.push({ ...s, day: DAYS.includes(day) ? day : 'Monday' }); }
+  const list = [...weeks.keys()].sort().map(k => weeks.get(k));
+  for (const s of loose) { let w = list.find(x => !x[s.day]); if (!w) { w = {}; list.push(w); } w[s.day] = s; }
+  while (list.length < 5) list.push({});
+  const line = (w, label, cls, fn) => `<tr><td class="${cls}">${label}</td>${DAYS.map(x => `<td>${w[x] ? fn(w[x]) : ''}</td>`).join('')}</tr>`;
+  return `<table class="blk"><colgroup>${'<col style="width:14.28%">'.repeat(7)}</colgroup><tr><td class="sh">Day</td>${DAYS.map(x => `<td class="sh c">${x}</td>`).join('')}</tr>${list.map(w =>
+    line(w, 'Date', 'sh', s => esc(fmtD(s.date))) + line(w, 'Topic of Training', '', s => ofTxt(s.topic)) + line(w, 'Status of Training conducted', '', s => esc(s.status || '') + (s.att ? ' (' + esc(s.att) + ' attendees)' : ''))).join('')}</table>`;
+}
+function ofNumbered(d, h) { let n = 0;   // the paper form numbers these 1, 2, 4 … 27
+  return `<table class="blk"><colgroup><col style="width:6%"><col style="width:40%"><col style="width:54%"></colgroup>${FORM.F004.sec[1].f.map(x => { n++; if (n === 3) n++;
+    return `<tr><td class="sh c">${n}</td><td class="sh">${esc(x[1])}:</td><td>${h.val(x[0])}</td></tr>`; }).join('')}</table>`; }
+function ofTraining(d, h) { h.used.add('training'); const rows = d.training && d.training.length ? d.training : [], n = Math.max(rows.length, 4);
+  const line = (label, k) => `<tr><td class="sh">${label}</td>${Array.from({ length: n }, (_, i) => `<td>${ofTxt(rows[i]?.[k])}</td>`).join('')}</tr>`;
+  return `<table class="blk"><colgroup><col style="width:24%">${`<col style="width:${76 / n}%">`.repeat(n)}</colgroup><tr class="sec"><td colspan="${n + 1}">IDENTIFY TRAINING REQUIREMENTS</td></tr>${line('JOB TITLE', 'job')}${line('CORE COMPETENCY SKILLS<br>(List training required to carry out the job safely).', 'skills')}</table>`; }
+function ofMatrix() {
+  const COL = { Low: '#92d050', Medium: '#ffff00', High: '#ffc000', Extreme: '#ff0000' }, cc = t => `<td class="c" style="background:${COL[t.split(' ')[0]]};font-weight:bold">${t}</td>`;
+  const cons = ['Insignificant<br>Negligible injury (1st aid)<br>Slight environmental damage<br>Slight damage to assets<br>Negligible damage to reputation', 'Minor<br>Minor injury (outpatient) or health effect<br>Minor localised environmental damage<br>Minor damage to assets<br>Minor damage to reputation',
+    'Moderate<br>Major injury (hospitalization) or illness<br>Moderate localized environmental damage<br>Damage to assets<br>Local damage to reputation', 'Major<br>Single fatality / permanent disabling injury or illness<br>Widespread environmental damage<br>Widespread loss of assets<br>National damage to reputation',
+    'Catastrophic<br>Multiple fatalities / permanent disabling injury or illness<br>Widespread permanent environmental damage<br>Widespread permanent loss of assets<br>International damage to reputation'];
+  const like = [[5, 'Almost certain to occur in most circumstances', ['Medium (M) 5', 'High (H) 10', 'Extreme (X) 15', 'Extreme (X) 20', 'Extreme (X) 25']], [4, 'Likely to occur frequently', ['Medium (M) 4', 'High (H) 8', 'High (H) 12', 'Extreme (X) 16', 'Extreme (X) 20']],
+    [3, 'Possible and likely to occur at some time', ['Low (L) 3', 'Medium (M) 6', 'High (H) 9', 'High (H) 12', 'Extreme (X) 15']], [2, 'Unlikely – but may occur in exceptional circumstances', ['Low (L) 2', 'Medium (M) 4', 'Medium (M) 6', 'High (H) 8', 'High (H) 10']],
+    [1, 'No recorded occurrence', ['Low (L) 1', 'Low (L) 2', 'Low (L) 3', 'Medium (M) 4', 'Medium (M) 5']]];
+  const steps = [['Extreme (15-25)', 'Don’t start work, or continue working until the risk has been reduced, regardless of the cost of the control measures. If it’s not possible to reduce the risk, don’t start work', 2],
+    ['High (8-12)', 'Delay work or restrict activities until the risk has been reduced to a more acceptable level. Considerable resources may be needed to reduce the risk. If work is in progress, take urgent and immediate action to reduce the risk. Review the risk frequently. Breach of legal requirements is always considered high risk.', 2],
+    ['Medium (4-6)', 'Introduce control measures to reduce the risk – including a timescale for implementing the controls. Consider the cost-effectiveness of the control measures. Review the risk on a regular basis', 1],
+    ['Low (1-3)', 'Control measures are not necessarily needed but consider better solutions that don’t involve extra costs. Monitor the situation to keep risk under control.', 1]];
+  const hier = ['Eliminate / avoid at source', 'Substitute / replace – with a less hazardous activity / equipment', 'Isolate - enclose / barricade', 'Administrative Controls - training, standard operating procedures, policies etc', 'Personal Protective Equipment (PPE) – must always be the last line of defence', 'Monitor – the level of risk will determine the frequency of monitoring'];
+  let hi = 0; const hrow = () => { const i = hi++; return `<td class="c">${i + 1}.</td><td>${hier[i]}</td>`; };
+  return `<table class="blk" style="page-break-before:always"><colgroup><col style="width:4%"><col style="width:3%"><col style="width:18%">${'<col style="width:15%">'.repeat(5)}</colgroup>
+    <tr><td colspan="3" rowspan="2" class="c" style="vertical-align:middle;font-weight:bold;font-size:14px">HSE Risk Matrix</td><td colspan="5" class="sh c">Consequences</td></tr><tr>${[1, 2, 3, 4, 5].map(i => `<td class="c"><b>${i}</b></td>`).join('')}</tr>
+    <tr><td colspan="3"></td>${cons.map(t => `<td class="ofn">${t.replace(/^([^<]+)/, '<b>$1</b>')}</td>`).join('')}</tr>
+    ${like.map((l, i) => `<tr>${i ? '' : '<td rowspan="5" class="sh c" style="vertical-align:middle">L<br>i<br>k<br>e<br>l<br>i<br>h<br>o<br>o<br>d</td>'}<td class="c"><b>${l[0]}</b></td><td>${l[1]}</td>${l[2].map(cc).join('')}</tr>`).join('')}</table>
+    <table class="blk"><colgroup><col style="width:14%"><col style="width:46%"><col style="width:4%"><col style="width:36%"></colgroup><tr><td class="sh">Risk Level</td><td class="sh">Steps to Control the risk</td><td class="sh" colspan="2">Hierarchy of Controls</td></tr>
+    ${steps.map(s => `<tr><td rowspan="${s[2]}" style="background:${COL[s[0].split(' ')[0]]};font-weight:bold">${s[0]}</td><td rowspan="${s[2]}">${s[1]}</td>${hrow()}</tr>${s[2] > 1 ? `<tr>${hrow()}</tr>` : ''}`).join('')}</table>`;
+}
+const OF_LAY = {
+F003: [{ p: '<b>Month:</b> {month}' }, { fn: ofCalendar }],
+F004: [{ p: '<b>Pre- Checklist for Risk Assessment</b>' }, { grid: 'team', o: { sn: false, sh: 1, w: [50, 31, 19], hd: { cat: 'Category', name: 'Name', tel: 'Contact No.' } } }, { fn: ofNumbered },
+  { n: 12, rows: [[['T', 'Project Name', 2, { b: 1 }], ['V', '@proj', 5], ['T', 'Department', 2, { b: 1 }], ['V', 'dept', 3]], [['T', 'Activity/ Task:', 2, { b: 1 }], ['V', 'activity', 10]]] },
+  { grid: 'risks', o: { sn: false, w: [12, 15, 10, 7, 7, 5, 21, 4, 4, 6, 9], top: [['ASSESS THE INITIAL RISK', 3], ['Assessment of Initial Risk', 3], ['2 : Recommended Remedial Actions (extra controls required to achieve ALARP)', 1], ['Residual Risk', 3], ['ALARP?', 1]],
+    hd: { step: 'Work activity (steps in the task)', hazard: 'Hazard, hazardous event and expected consequence', people: 'Number and occupation of people affected', L: 'L (Likelihood)', S: 'S (Severity level)', R: 'Risk', ctrl: 'Consider the following to reduce the risks', L2: 'L', S2: 'S', R2: 'L x S = R', alarp: 'Yes / No' } } },
+  { fn: ofTraining }, { n: 12, rows: [[['F', 'Notes: {notes}', 6], ['F', 'Legal Compliances: {legal}', 6]]] }, OF_SIGN_RA, { fn: ofMatrix }],
+F005: [{ grid: 'rows', o: { sn: false, t: 'Environmental Aspect &amp; Impact Assessment for {activity}', w: [10, 12, 15, 4, 4, 4, 39, 4, 4, 4], top: [null, null, null, ['Impact Assessment', 3], null, ['Residual', 3]],
+    hd: { act: 'Work Activity', asp: 'Environmental Aspects', imp: 'Environmental Impacts', ctrl: 'Controls Measures', R2: 'R' } } },
+  { grid: 'area', o: { sn: false, hd: { area: 'Area Impacted (a)', c1: 'Insignificant Consequences (Score #1)', c2: 'Minor Consequences (Score #2)', c3: 'Moderate Consequences (Score #3)', c4: 'Major Consequences (Score #4)', c5: 'Catastrophic Consequences (Score #5)' } } },
+  OF_SIGN_RA, { n: 1, rows: [[['I', 'm', 1]]] }],
+F006: [{ p: '<b>HSE Induction Points:</b>' }, { p: 'This Induction points was written to brief/ assist people who visit the Project Construction Site and who may not be familiar with construction worksite hazards or changing conditions. Each person who visits the site is required to read and comply with all the information in this guide.' },
+  { n: 1, rows: [[['I', 'i', 1]]] }, { p: '<b>IN CASE OF EMERGENCY, THE PROJECT EMERGENCY NUMBER IS: {emerg}</b>' },
+  { n: 1, rows: [[['P', 'I, Mr./ Ms. {name}, (Designation) {desig} from (Company) {company}, confirm that I have read the above Site Visitor’s Guide and that I fully understand and agree to abide by the above listed regulations.<br>{ack}<br>Purpose of visit: {purpose} &nbsp; PPE issued: {ppe}<br>Signature: ' + OF_DOTS + ' &nbsp; Date: {vdate}', 1]],
+    [['P', '<b>Accompanying Staff declaration:</b><br>I will ensure the visitor is provided with PPE and basic safety information as above.<br>{sack}<br>Name: {staff} &nbsp; Designation: {sdesig} &nbsp; Sign: ' + OF_DOTS, 1]]] }],
+F007: [{ p: '<b>YOUR SAFETY IS OUR UTMOST PRIORITY.</b>' }, { n: 1, rows: [[['I', 'i', 1]]] }, { p: '<b>I have read and understood all above instructions.</b> {ack}' },
+  { n: 2, rows: [[['F', 'Drivers Name: {driver}<br>Company: {company}<br>Vehicle reg. no.: {vehicle} &nbsp; Site entry vehicle pass no.: {pass}<br>Valid driving licence for vehicle capacity: {licence}<br>Signature: ' + OF_DOTS, 1],
+    ['F', 'Assistant/ Helper / Flagman<br>Name: {helper}<br>Signature: ' + OF_DOTS + '<br>Date: {ddate}', 1]]] }, { p: '<b>SAFETY IS EVERYBODY’S RESPONSIBILITY</b>' }],
+F008: [{ n: 24, rows: [
+  [['L', 'PERMIT TO WORK NO:', 4], ['V', '@no', 4], ['L', 'DATE:', 2], ['V', 'date', 4], ['L', 'TIME:', 3], ['F', 'From: {from} Hrs &nbsp; To: {to} Hrs', 7]],
+  [['L', 'PROJECT:', 4], ['V', '@proj', 8], ['L', 'LOCATION:', 4], ['V', 'location', 8]],
+  [['L', 'CONTRACTOR:', 4], ['V', 'contractor', 5], ['L', 'CONSULTANT:', 4], ['V', 'consultant', 4], ['L', 'EMPLOYER', 3], ['V', 'employer', 4]],
+  [['L', 'PMC:', 4], ['V', 'pmc', 5], ['L', 'SUB-CONTRACTOR NAME:', 7], ['V', 'subcon', 8]],
+  [['L', 'NATURE OF HOT WORK:', 5], ['O', 'nature', 'Welding', 3], ['O', 'nature', 'Gas cutting', 4], ['O', 'nature', 'Grinding', 4], ['O', 'nature', 'Disc cutting', 4], ['O', 'nature', 'Others', 4]],
+  [['F', 'Description of hot work: {desc}', 24]],
+  [['L', 'IGNITION SOURCE:', 5], ['O', 'ign', 'Electrical equipment', 8], ['O', 'ign', 'Tools', 7], ['O', 'ign', 'Other', 4]],
+  [['O', 'ign', 'Open flame', 5], ['O', 'ign', 'Vehicle', 8], ['O', 'ign', 'Extension leads', 7], ['T', '', 4]],
+  [['L', 'PARTICULAR HAZARDS &amp; CONTROL MEASURES:', 12], ['T', '', 12]], [['V', 'haz', 24]],
+  [['L', 'SPECIFIC PPE:', 4], ['O', 'ppe', 'Hearing protection', 5], ['O', 'ppe', 'Safety harness', 4], ['O', 'ppe', 'Dust mask', 4], ['O', 'ppe', 'Face shield', 3], ['O', 'ppe', 'Chemical suit', 4]],
+  [['O', 'ppe', 'Hot work clothing', 4], ['O', 'ppe', 'Rubber boots', 5], ['O', 'ppe', 'Goggles', 4], ['O', 'ppe', 'Other', 4], ['O', 'ppe', 'Gloves', 7]],
+  [['L', 'SPECIFIC EQUIPMENT:', 5], ['O', 'equip', 'Fire blanket', 7], ['O', 'equip', 'Safety barriers / signs', 8], ['O', 'equip', 'Other', 4]],
+  [['O', 'equip', 'Fire extinguisher', 5], ['O', 'equip', 'Fire hose', 7], ['O', 'equip', 'Portable gas detector', 8], ['T', '', 4]],
+  { h: 'GAS TEST RECORD:' },
+  [['F', 'Frequency of tests: {freq}', 8], ['F', 'Continuous monitoring: {cont} (For continuous monitoring, attach a log of gas test)', 16]],
+  { rep: 'gas', row: [['T', 'Date/Time', 3], ['V', 'dt', 4], ['T', 'Tester', 2], ['V', 'tester', 4], ['T', 'O2 % (19.5 &lt; % &lt; 22.5)', 4], ['V', 'o2', 2], ['T', 'LEL % (% &lt; 10)', 3], ['V', 'lel', 2]] },
+  ...OF_PTW_SIGN('I, the performing authority, accept the conditions stipulated in this permit and confirm that all control measures and isolations are in place.',
+    'I, the approving authority, have inspected the work area and hereby confirm it is safe to perform this task under the conditions of this permit.',
+    'I, the permit coordinator, have reviewed this permit and supporting doc’s and confirm that they are in compliance with the permit procedure.',
+    'Performing authority: I declare that the work for which this permit was issued has been properly performed, and that the area has been left in a safe, clean, condition.',
+    'Approving authority: I have inspected the work area and declare that the work for which this permit was issued has been properly performed, and that the area has been left in a safe, clean, condition.',
+    'PTW coordinator: I declare that this permit to work has been closed out as per permit to work procedure and been logged into the permit to work register under the document control group (DCG).', 24)] },
+  { p: '<b>Hot work performer</b> &nbsp; Name: {perf} &nbsp; ID no: {perfid} &nbsp; Sign: ' + OF_DOTS }, { p: '<b>Fire Watcher</b> &nbsp; Name: {fw} &nbsp; ID no: {fwid} &nbsp; Sign: ' + OF_DOTS },
+  { p: '<b>Note:</b> Hot work permit will be closed 60 minutes after the work completion time' },
+  { yn: 'chk', o: { t: 'HOTWORK PERMIT CHECKLIST', sn: 'S. N.', d: 'Description' } },
+  { grid: 'insp', o: { sn: false, hd: { time: 'Time of inspection', by: 'Inspected by', obs: 'Comments observed &amp; Action taken' }, x: ['Signature'] } }],
+F009: [{ p: '<b>Area / Zone Inspected:</b> {area} &nbsp; &nbsp; <b>Level:</b> {level} &nbsp; &nbsp; <b>Date:</b> {date}' }, { yn: 'chk', o: { sn: 'Sl. No', d: 'CHECK POINTS' } },
+  { p: '<b>Comments if any:</b> {comments}' }, { n: 1, rows: [[['S', 'by', '<b>Inspected by:</b>', 1, { st: 0 }]], [['F', 'Time: {time}', 1]]] }],
+F010: [{ n: 12, rows: [[['F', 'Location: {location}', 5], ['F', 'Date: {date}', 3], ['F', 'Excavation work permit no.: {ptw}', 4]]] },
+  { yn: 'c1', o: { t: 'Trial Pit / Digging', sn: 'Sl. No', d: 'Check Points', x: ['Signature'] } }, { yn: 'c2', o: { t: 'Main Excavation using Excavator machine', sn: 'Sl. No', d: 'Check Points', x: ['Signature'] } },
+  { yn: 'c3', o: { t: 'Backfilling', sn: 'Sl. No', d: 'Check Points', x: ['Signature'] } }],
+F011: [{ n: 24, rows: [
+  [['L', 'PERMIT TO WORK NO:', 5], ['V', '@no', 6], ['L', 'DATE:', 2], ['V', 'date', 4], ['L', 'TIME:', 3], ['F', 'From: {from}<br>To: {to}', 4]],
+  [['L', 'LOCATION/ AREA:', 5], ['V', 'location', 9], ['L', 'CONTRACTOR:', 4], ['V', 'contractor', 6]],
+  [['L', 'GRID LINE:', 5], ['V', 'grid', 3], ['L', 'FLOOR/LEVEL:', 4], ['V', 'floor', 2], ['L', 'CONSULTANT:', 4], ['V', 'consultant', 6]],
+  [['L', 'SUBCONTRACTOR NAME:', 5, { rs: 2 }], ['V', 'subcon', 9, { rs: 2 }], ['L', 'PMC:', 4], ['V', 'pmc', 6]], [['L', 'EMPLOYER:', 4], ['V', 'employer', 6]],
+  [['F', 'Description of Activity: {desc}', 24]],
+  [['L', 'HAZARDS:', 5], ['O', 'haz', 'Energy sources', 6], ['O', 'haz', 'Moving plant / equipment', 7], ['O', 'haz', 'Hot surfaces', 6]],
+  [['O', 'haz', 'Working at height', 5], ['O', 'haz', 'Falling materials', 6], ['O', 'haz', 'Hazardous substances', 7], ['O', 'haz', 'Other', 6, { rs: 2 }]],
+  [['O', 'haz', 'Lifting operations', 5], ['O', 'haz', 'Confined space', 6], ['O', 'haz', 'Environmental', 7]],
+  [['L', 'SUPPORTING DOCUMENTS:', 5], ['P', '{docs}', 19]],
+  [['L', 'CONTROLS:', 5], ['O', 'ctrl', 'Area lighting available', 6], ['O', 'ctrl', 'Proper access / egress', 7], ['O', 'ctrl', 'Area barricaded', 6]],
+  [['O', 'ctrl', 'Signs / posters', 5], ['O', 'ctrl', 'Temporary work platform', 6], ['O', 'ctrl', 'Access ladders secured', 7], ['O', 'ctrl', 'Hot work permit (if required)', 6]],
+  [['O', 'ctrl', 'Shaft entry permit (if required)', 5], ['O', 'ctrl', 'Supervision', 4], ['P', '{ppe}', 10], ['O', 'ctrl', 'Openings protected', 5]],
+  [['O', 'ctrl', 'Others', 5], ['T', '', 19]],
+  { h: 'REVIEW AND AUTHORIZATION:' },
+  [['S', 'by', '<b>Permit Requested by Sub-contractor Project / Site Engineer:</b><br>All the conditions stipulated in this permit is ensured and I confirm that all control measures and Supervision are in place.', 24]],
+  [['T', 'Permit Reviewed by (HSE &amp; QA/QC Department):', 24, { b: 1 }]],
+  [['S', 's:HSE', 'Checked and found Safety requirements implemented', 12], ['S', 's:QC', 'Reviewed this permit and supporting documents and confirm that it is OK as per QA/QC procedure.', 12]],
+  [['S', 's:CM', '<b>Permit Approved by (Construction Manager/ Project Engineer/ Site Engineer):</b><br>Hereby I confirm it is safe to perform this task under the conditions of this permit.', 24]], [['F', 'Contact no: {tel}', 24]],
+  { h: 'CLOSING THE PERMIT:' }, { close: 'THE WORK IS COMPLETE/ CANCELLED' },
+  [['S', 'creq', '<b>Permit Requester by (Project / Site Engineer):</b><br>All the work is complete. All work equipment, persons and materials under my control have been withdrawn. All safeguards have been reinstated and the work area returned in safe condition.', 24]],
+  [['S', 'c:HSE', '<b>Permit Reviewed by (HSE &amp; QA/QC Department):</b> Permit to work has been closed out as per work procedure.', 24]],
+  [['S', 'c:CM', '<b>Permit Closed by CM/ Engineer</b><br>Permit to work has been closed out as per permit to work procedure and been logged into the permit to work register. Area has been inspected and reinstated in safe working condition.', 24]]], rs: 1 },
+  { n: 24, rows: [{ h: 'SAFETY MEASURES THAT SHALL BE FOLLOWED' }, [['I', 'i', 24]], [['F', 'Other precautions to be taken if any: {other}', 24]], { h: 'LIST OF WORKFORCE' },
+    [['T', 'SN', 2, { b: 1, c: 1 }], ['T', 'NAME', 8, { b: 1 }], ['T', 'DESIGNATION', 5, { b: 1 }], ['T', 'EMPLOYEE NO.', 5, { b: 1 }], ['T', 'SIGNATURE', 4, { b: 1 }]],
+    { rep: 'crew', row: [['V', '#', 2, { c: 1 }], ['V', 'name', 8], ['V', 'desig', 5], ['V', 'emp', 5], ['T', '', 4]] },
+    [['L', 'ARE ALL RISK?', 6], ['P', '{4c}', 18]], [['L', 'TBT conducted by (Engineer/ Supervisor/ Foreman)', 10], ['F', 'Name: {tbt} &nbsp; Signature: ' + OF_DOTS, 14]]] }],
+F012: [{ n: 12, rs: 1, rows: [
+  [['F', 'Permit Number: {@no}', 4], ['F', 'Date: {date}', 4], ['T', 'Time', 1, { b: 1 }], ['F', 'From: {from}<br>To: {to}', 3]],
+  [['X', d => `${ofBox(!d.subcon)}GCC &nbsp; &nbsp; ${ofBox(!!d.subcon)}Subcontractor (Name): ${esc(d.subcon || '')}`, 12, { use: ['subcon'] }]],
+  [['T', 'Area / Location:', 3, { b: 1 }], ['V', 'location', 3], ['F', 'Description of Activity: {desc}', 6, { rs: 2 }]], [['T', 'Floor / Level No.', 3, { b: 1 }], ['V', 'floor', 3]],
+  [['F', 'Tools to be used: {tools}', 12]]] },
+  { yn: 'chk', o: { sn: false, d: 'Precautionary Requirements:', top: 'Provided' } },
+  { n: 12, rows: [[['F', 'Remarks: {remarks}', 12]], [['L', 'User:', 6], ['L', 'Authorized by:', 6]], [['F', 'Name: {user}<br>Signature: ' + OF_DOTS, 6], ['S', 's:HSE', '', 6]]] }],
+F013: [{ n: 24, rows: [{ h: 'Section 1:' },
+  [['L', 'Employer:', 4], ['V', 'employer', 8], ['L', 'PMC', 4], ['V', 'pmc', 8]], [['L', 'Consultant', 4], ['V', 'consultant', 8], ['L', 'Contractor', 4], ['V', 'contractor', 8]],
+  { h: 'Section 2:' }, [['L', 'From', 4], ['V', 'contractor', 8], ['L', 'To', 4], ['V', 'tofrom', 8]], [['L', 'Location', 4], ['V', 'location', 8], ['L', 'Date', 4], ['V', 'date', 8]],
+  [['L', 'Subject', 4], ['V', 'subject', 8], ['L', 'Time', 4], ['F', 'Start: {from} &nbsp; Finish: {to}', 8]],
+  { h: 'Section 3:' }, [['L', 'Provide Brief Work Description', 6], ['V', 'desc', 18]],
+  [['L', 'Total Numbers of Employees', 6], ['F', 'Civil: {nCivil}', 4], ['F', 'MEP: {nMep}', 3], ['F', 'Logistics: {nLog}', 4], ['F', 'HSE: {nHse}', 3], ['F', 'TOTAL: {nTot}', 4]],
+  [['L', 'Construction Manager', 6], ['F', 'Name: {cm} &nbsp; &nbsp; Mobile Number: {cmTel}', 18]], [['L', 'Engineer In charge', 6], ['F', 'Name: {eic} &nbsp; &nbsp; Mobile Number: {eicTel}', 18]],
+  [['L', 'HSE Staff', 6], ['F', 'Names: {hseStaff}<br>Mobile Number: {hseTel}', 18]],
+  [['L', 'First Aid Provision', 6], ['P', '{fa}', 5], ['F', 'Name: {faName} &nbsp; Mobile Number: {faTel}', 13]], [['L', 'Transport Provision', 6], ['P', '{tr}', 5], ['F', 'Comments: {trc}', 13]],
+  { h: 'Section 4:' }, [['L', 'Request By: Engineer (GCC)', 8], ['S', 'by', '', 16, { st: 0 }]], [['L', 'Approved By: Project Director / Manager', 8], ['S', 's:PM', '', 16, { st: 0 }]],
+  [['I', 'i', 24, { pre: 'Note:' }]]] }],
+F014: [{ n: 12, rows: [
+  [['L', 'Project :', 3], ['V', '@proj', 5], ['F', 'Permit no: {@no}', 4]], [['L', 'Client :', 3], ['V', 'client', 9]], [['L', 'Engineer :', 3], ['V', 'engineer', 9]], [['L', 'Contractor :', 3], ['V', 'contractor', 9]],
+  [['L', 'Subcontractor:', 3], ['V', 'subcon', 9]], [['L', 'Method Statement no:', 3], ['V', 'ms', 9]],
+  [['L', 'Date &amp; Time', 3], ['F', 'Start Date and time: {date} {from}', 4], ['F', 'Finish Date and time: {dateTo} {to}', 5]],
+  [['L', 'Location', 3], ['V', 'location', 9]],
+  [['L', 'Type of Crane Coordination', 3], ['P', '(Precast, Formwork, Steel, Placing Beams, Scaffold, Plant, etc.)<br>{type}', 9]], [['L', 'Plant Involved', 3], ['V', 'plant', 9]], [['L', 'Completed By', 3], ['V', '@by', 9]],
+  [['P', '<b>CRANE OPERATIONS</b><br>A Crane Co-ordination checklist needs to be completed when we are using a crane on site for lifting operations. (May be completed by the lifting supervisor but must be verified / signed by the lifting coordinator)', 12]],
+  [['L', '', 1], ['L', 'Table of Contents', 8], ['L', 'Completed<br>Y or N/A', 3, { c: 1 }]], { opts: 'toc', row: [['V', '#', 1, { c: 1 }], ['V', '$', 8], ['V', '?', 3, { c: 1 }]] },
+  [['T', '(THIS LIFTING ASSESSMENT FORM IS NOT VALID WITHOUT GCC APPOINTED LIFTING SUPERVISOR’S SIGNATURE. ALL LIFTING OPERATION SHALL BE DONE ON SITE WITH COORDINATION OF GCC LIFTING SUPERVISOR)', 12, { b: 1, c: 1 }]]] },
+  { yn: 'c1', o: { t: 'Crane Checklist – Lift Supervisor', sn: false, d: 'ITEM' } },
+  { n: 12, rows: [[['S', 's:LS', '<b>Checklist Performed By;<br>Lifting Supervisor</b>', 6], ['S', 's:CM', '<b>Lifting Coordinator (CM) / Appointed Person</b>', 6]]] },
+  { yn: 'c2', o: { t: 'Crane Checklist – Crane Operator and Lift Supervisor', sn: false, d: 'ITEM' } },
+  { n: 12, rows: [[['S', 's:LS', '<b>LIFTING SUPERVISOR</b>', 6], ['F', 'CRANE OPERATOR<br>Print Name: {operator}<br>Signature: ' + OF_DOTS + '<br>Date: ' + OF_DOTS, 6]]] },
+  { n: 12, rows: [[['F', 'Type / Model / Make / SWL of crane: {crane}', 12]], [['L', 'Scope', 3], ['F', 'The use of a certified … for lifting: {scope}', 9]],
+    [['L', 'Responsibility for Control', 3, { rs: 2 }], ['F', 'Overall: Construction Manager / Lifting Coordinator<br>Crane Co-ordinator: {coord}<br>Lifting Supervisor: {lsName}', 9]], [['F', 'Local Control:<br>Crane Operator: {operator}<br>Riggers: {riggers}', 9]],
+    [['L', 'Hazards Identified &amp; Persons at Risk', 3], ['V', 'hazards', 9]],
+    { h: 'Close out Permit:' }, [['S', 'c:LS', '<b>Lifting Supervisor:</b>', 4], ['S', 'c:CM', '<b>Appointed Person:</b>', 4], ['T', '<b>HSE Rep:</b><br>Name:<br>Signature:<br>Date &amp; Time:', 4]]], rs: 1 }],
+F015: [{ n: 12, rows: [[['F', 'Date: {date}', 3], ['F', 'Time &nbsp; From: {from} &nbsp; To: {to}', 5], ['F', 'Permit No: {@no}', 4]]] },
+  { n: 12, rows: [{ h: 'THE ACTIVITY' }, [['F', 'Description of Activity: {desc}', 12]], [['F', 'Crane Location: {location}', 12]],
+    [['F', 'Load Weight: {weight}', 4], ['F', 'Max. Height of Lift: {height}', 4], ['F', 'Max. Radius of Lift: {radius}', 4]], [['F', 'Load size (Length / Breadth / Height / Diameter): {size}', 12]],
+    [['F', 'Obstruction Overhead e.g HV cables, Building, Scaffolds, Structures etc.: {overhead}<br>Adjacent Activities: {adjacent}', 12]],
+    [['F', 'Ground Condition: {ground}', 4], ['F', 'Voids &amp; Traps: {voids}', 4], ['F', 'Underground Services: {ug}', 4]],
+    [['F', 'Road Closure/ Exclusion Zone:<br>{excl}', 4], ['F', 'Outriggers Positions as per load chart:<br>{outr}', 4], ['F', 'Competent Riggers: {rig}<br>Number of Riggers: {nrig}', 4]],
+    [['F', 'Lifting Plan:<br><span style="font-weight:normal">Show these points on this diagram - 1. Lift points 2. Set Down 3. Slew 4. Safe Working Radius 5. Counterweight details 6. Crane boom length 7. Outrigger condition: 100 % extended or free on wheel (FOW) 8. Lattice Extension 9. Boom angle 10. Height</span><br>{plan}', 12]]] },
+  { p: 'SWL of Lifting equipment (Crane) as per above configuration as per Load Chart: <b>{swl1}</b> Kg at Position 1 – First position' }, { p: 'SWL of Lifting equipment (Crane) as per above configuration as per Load Chart: <b>{swl2}</b> Kg at Position 2 – Second position' },
+  { n: 12, rows: [{ h: 'APPROVALS' }, [['S', 'by', '<b>Prepared by: Site Engineer/ Store Keeper/ Supervisor:</b>', 12]], [['S', 's:LS', '<b>Reviewed by: Appointed Person (Lifting Supervisor):</b>', 12]], [['S', 's:CM', '<b>Approved by: Construction/Logistic Manager:</b>', 12]],
+    { h: 'THE CRANE' }, [['T', 'Crane owned by:', 3, { b: 1 }], ['V', 'owner', 9]], [['T', 'Plant Representative', 3, { b: 1 }], ['V', 'rep', 9]],
+    [['T', 'Crane Make &amp; Model', 3, { b: 1 }], ['V', 'model', 3], ['T', 'Registration and/or Plant No:', 3, { b: 1 }], ['V', 'reg', 3]], [['T', 'Certificate Expiry Date:', 3, { b: 1 }], ['V', 'cert', 9]],
+    [['T', 'Operator’s Name:', 3, { b: 1 }], ['V', 'op', 9]], [['T', 'Competency Details:', 3, { b: 1 }], ['F', '3rd Party Training certificate {tp}', 5], ['F', 'Expiry Date: {tpExp}', 4]], [['F', 'Remarks: {cRem}', 12]]] },
+  { grid: 'acc', o: { t: 'LIFTING ACCESSORIES', sn: 'SN', w: [4, 23, 23, 21, 29], hd: { item: 'Item', ident: 'Identification', swl: 'SWL', exp: '3rd Party Certificate Expiry Date' } } },
+  { grid: 'crew', o: { t: 'SAFE SYSTEM OF WORK COMMUNICATION', sn: 'Sl. No', w: [9, 37, 22, 32], x: ['Signature'] } }],
+F016: [{ n: 12, rows: [
+  [['P', '<i>This work permit is applicable where for technical reasons which requires work to continue uninterrupted during summer Mid-day break (12:30 – 3:00pm). These include project works such as spreading the asphalt mixture or pouring concrete or other work necessary to ward off danger, repair, damage, malfunctions or accidental emergency losses, including work to repair obstruction in water supply lines, sewage lines, electric lines, or obstruction of traffic on public roads, and gas or oil pipelines.</i>', 12]],
+  [['F', 'BRIEF DESCRIPTION OF ACTIVITY: {desc}', 12]], [['F', 'Date: {date}', 6], ['F', 'Location/Area: {location}', 6]], [['F', 'Supervisor Name: {sup}', 6], ['F', 'Site/Project Engineer Name: {eng}', 6]],
+  [['I', 'i', 12, { pre: 'Note:' }]],
+  [['P', 'Responsible person present and monitoring at all times: {resp} (Name)<br>Start time: {from} &nbsp; &nbsp; Expected Duration: {dur} &nbsp; &nbsp; Finish time: {to}<br>Work/rest cycle per hour: TWL less than 115 W/m2 - Work 20 Minutes and rest 40 minutes in a cool area.<br>Is adequate cool water available (at least 1 litre per person per hour) – Yes/no: {chk#0}<br>Fans/ Mist fans available in work area – Yes / no: {chk#1}<br>Temporary shaded area provided – Yes/no: {chk#2}<br>Is Lemon/ ORS distributed – Yes/no: {chk#3}<br>First Aider Name: {fa} &nbsp; &nbsp; Contact no: {faTel}<br>Contractor Safety Officer on Duty Name: {so} &nbsp; &nbsp; Contact no: {soTel}<br>Other Safety Measures done: {other}', 12]],
+  [['S', 'by', '<b>Supervisor’s signature</b>', 4], ['S', 's:CM', '<b>Construction Manager’s Name/Signature</b>', 4], ['S', 's:PM', '<b>Project Manager’s Approval</b>', 4]],
+  [['P', '{ra}', 12]]] },
+  { grid: 'crew', o: { sn: 'SN', w: [8, 42, 20, 30], hd: { name: 'Employee name', emp: 'Employee no.' }, x: ['Employee signature'] } }],
+F017: [{ n: 12, rows: [[['F', 'Location: {location}', 6], ['F', 'Date &amp; Time: {date} {time}', 6]], [['F', 'Concrete Pump Reg. No: {reg}', 6], ['F', 'Operators Name: {op}', 6]]] },
+  { yn: 'chk', o: { sn: 'SN', d: 'Items to be checked', top: 'Availability' } }, { n: 1, rows: [[['F', 'General Comments: {comments}', 1]]] }, { p: '<b>Inspected by:</b>' },
+  { n: 2, rows: [[['F', 'Concrete In-charge (Subcontractor): {incharge}<br>Name &amp; Signature: ' + OF_DOTS, 1], ['F', 'Operator’s Signature: ' + OF_DOTS, 1]],
+    [['S', 's:ENG', '<b>Verified by:<br>Area Project/Site Engineer:</b>', 1], ['S', 's:HSE', '<b>HSE Officer:</b>', 1]]] }],
+F018: [{ n: 12, rows: [[['F', 'Location: {location}', 7], ['F', 'Date &amp; Time: {date} {time}', 5]]] }, { mx: 'mx', o: { x: ['Remarks'] } },
+  { n: 1, rows: [[['F', 'General Comments: {comments}', 1]], [['T', 'Note: TL – Tower Light', 1]]] },
+  { n: 2, rows: [[['F', 'Inspected by:<br>Electrician: {elec}<br>Name &amp; Signature: ' + OF_DOTS, 1], ['S', 's:HSE', '<b>Verified by:<br>HSE Officer/ Engineer:</b>', 1]]] }],
+F019: [{ n: 12, rows: [[['T', 'Project:', 2, { b: 1 }], ['V', '@proj', 4], ['T', 'Equipment:', 2, { b: 1 }], ['V', 'equip', 4]], [['T', 'Date:', 2, { b: 1 }], ['V', 'date', 4], ['T', 'Calibration Status:', 2, { b: 1 }], ['V', 'cal', 4]],
+    [['T', 'Location:', 2, { b: 1 }], ['V', 'location', 4], ['T', 'Calibration Date:', 2, { b: 1 }], ['V', 'calDate', 4]]] },
+  { grid: 'm', o: { sn: 'SN', w: [4, 8, 16, 9, 9, 18, 18, 18], top: [['Measurement Period', 2], ['Illumination Level', 2], null, null, null], hd: { time: 'Time', area: 'Area/Gridline', fc: 'Foot-Candle', lux: 'Lux Measured', disc: 'Discrepancies observed', act: 'Action required', rem: 'Remarks' } } },
+  { n: 12, use: ['i'], rows: [[['T', 'Note:', 9], ['L', 'ONE FOOT-CANDLE = 10.764 Lux', 3, { c: 1 }]]] },
+  { n: 2, rows: [[['S', 'by', '<b>Inspected by:</b>', 1], ['S', 's:HSE', '<b>Reviewed by:</b>', 1]]] }],
+F020: [{ n: 12, rows: [
+  [['L', 'PERMIT TO WORK NO:', 3], ['V', '@no', 3], ['L', 'DATE:', 3], ['F', '{date} &nbsp; {from} – {to}', 3]], [['L', 'PROJECT:', 3], ['V', '@proj', 3], ['L', 'LOCATION:', 3], ['V', 'location', 3]],
+  [['L', 'CONTRACTOR:', 3], ['V', 'contractor', 3], ['L', 'CONSULTANT:', 3], ['V', 'consultant', 3]], [['L', 'PMC:', 3], ['V', 'pmc', 3], ['L', 'EMPLOYER:', 3], ['V', 'employer', 3]],
+  [['L', 'EQUIPMENT DESCRIPTION &amp; NO.S:', 6], ['T', '', 6]], [['V', 'equipdesc', 12]], [['L', 'EXCAVATION DESCRIPTION:', 3], ['T', '', 9]], [['V', 'desc', 12]],
+  [['L', 'Approximate Dimensions:', 3], ['F', 'Length (m): {L}', 3], ['F', 'Width (m): {W}', 3], ['F', 'Depth (m): {D}', 3]],
+  [['F', 'Excavation commencement: {method!}', 12]],
+  [['L', 'SITE PREPARATION:', 3], ['O', 'prep', 'Pilot trenches to be hand dug', 3], ['O', 'prep', 'Drawing to be provided', 3], ['O', 'prep', 'Other', 3]],
+  [['O', 'prep', 'All services located / marked', 3], ['O', 'prep', 'Machine use allowed after pilot trenching', 3], ['O', 'prep', 'Shoring / benching to be applied', 3], ['T', '', 3]],
+  [['L', 'PARTICULAR HAZARDS &amp; CONTROL MEASURES:', 6], ['T', '', 6]], [['V', 'haz', 12]],
+  [['L', 'SPECIFIC PPE:', 3], ['O', 'ppe', 'Hearing protection', 3], ['O', 'ppe', 'Safety harness', 3], ['O', 'ppe', 'Dust mask', 3]],
+  [['O', 'ppe', 'Hot work clothing', 3], ['O', 'ppe', 'Rubber boots', 3], ['O', 'ppe', 'Goggles', 3], ['O', 'ppe', 'Other', 3]],
+  [['O', 'ppe', 'Face shield', 3], ['O', 'ppe', 'Gloves', 3], ['O', 'ppe', 'Chemical suit', 3], ['T', '', 3]],
+  [['L', 'SUPPORTING DOCUMENTS:', 3], ['O', 'docs', 'Confined space entry cert.', 3], ['O', 'docs', 'Excavation checklist (forms-010)', 3], ['O', 'docs', 'List of personnel', 3]],
+  [['O', 'docs', 'Task risk assessment', 3], ['O', 'docs', 'Method statement', 3], ['O', 'docs', 'Drawings', 3], ['O', 'docs', 'Tool box talk record', 3]],
+  [['F', 'Excavation checklist no. (forms-010): {chkno}', 6], ['F', 'Sub-contractor name: {subcon}', 6]],
+  ...OF_PTW_SIGN('<b>Performing Authority:</b> I, the performing authority, accept the conditions stipulated in this permit and confirm that all control measures and isolations are in place.',
+    '<b>Approving Authority:</b> I, the approving authority, have inspected the work area and hereby confirm it is safe to perform this task under the conditions of this permit.',
+    '<b>Permit Coordinator:</b> I, the permit coordinator, have reviewed this permit and supporting doc.s and confirm that they are in compliance with the permit procedure.',
+    '<b>Performing Authority:</b> I declare that the work for which this permit was issued has been properly performed, and that the area has been left in a safe, clean, condition.',
+    '<b>Approving Authority:</b> I have inspected the work area and declare that the work for which this permit was issued has been properly performed, and that the area has been left in a safe, clean, condition.',
+    '<b>PTW Coordinator:</b> I declare that this permit to work has been closed out as per permit to work procedure and been logged into the permit to work register.', 12)] }]
+};
 function officialHTML(r, signed) {
-  const f = FORM[r.form], d = r.data || {}, fl = flowOf(f, r), out = [];
-  const COLS = '<colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>';
-  let open = false, pend = null;
-  const start = () => { if (!open) { out.push('<table class="blk">' + COLS); open = true; } };
-  const flush = () => { if (pend) { start(); out.push(`<tr>${pend}<td class="lb"></td><td></td></tr>`); pend = null; } };
-  const end = () => { flush(); if (open) { out.push('</table>'); open = false; } };
-  const pair = (label, html) => { const c = `<td class="lb">${esc(label)}</td><td><div class="v">${html}</div></td>`; if (pend) { start(); out.push(`<tr>${pend}${c}</tr>`); pend = null; } else pend = c; };
-  const wide = (label, html) => { flush(); start(); out.push(label ? `<tr><td class="lb">${esc(label)}</td><td colspan="3"><div class="v">${html}</div></td></tr>` : `<tr><td colspan="4" class="ofn">${html}</td></tr>`); };
-  // who and where
-  pair(f.ptw ? 'Permit to work no.' : 'Form no.', esc(r.no || 'Draft')); pair('Project', esc(r.proj) + ' — ' + esc(projName(r.proj)));
-  for (const s of f.sec) {
-    flush(); start(); out.push(`<tr class="sec"><td colspan="4">${esc(s.h)}</td></tr>`);
-    for (const [k, label, t, o = {}] of s.f) { const v = d[k];
-      if (t === 'info') wide('', o.txt ? esc(o.txt) : '<ol style="margin:2px 0 2px 16px;padding:0">' + o.list.map(x => `<li>${esc(x)}</li>`).join('') + '</ol>');
-      else if (t === 'ta') wide(label, ofTxt(v));
-      else if (t === 'chk') wide(label, o.o.map(op => `<span class="op">${ofBox((v || []).includes(op))}${esc(op)}</span>`).join(''));
-      else if (t === 'yesno') pair(label, ['Yes', 'No'].map(op => `<span class="op">${ofBox(v === op)}${op}</span>`).join(''));
-      else if (t === 'calc') { const val = calc(o.fx, d); pair(label, val === '' ? '' : nf(val)); }
-      else if (t === 'grid') { end(); const rows = (v && v.length ? v : (o.fixed ? o.fixed.map(n => ({ cat: n })) : Array.from({ length: o.rows || 1 }, () => ({}))));
-        out.push(`<table class="blk"><colgroup><col style="width:30px">${o.cols.map(() => '<col>').join('')}</colgroup><tr><th colspan="${o.cols.length + 1}">${esc(label)}</th></tr><tr><th class="c">#</th>${o.cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr>${rows.map((row, i) => `<tr><td class="c">${i + 1}</td>${o.cols.map(c => { let x = row[c[0]];
-          if (c[2] === 'calc') { x = calc(c[3].fx, Object.fromEntries(o.cols.filter(q => q[2] !== 'calc').map(q => [q[0], row[q[0]]]))); x = x === '' ? '' : nf(x, c[3].dp ?? 0); }
-          return `<td>${c[2] === 'd' ? esc(fmtD(x)) : ofTxt(x)}</td>`; }).join('')}</tr>`).join('')}</table>`); }
-      else if (t === 'yn') { end(); const ops = o.g.flatMap((g, gi) => g.map(op => [gi, op])), span = 2 + ops.length + (o.flag ? 1 : 0) + (o.rem ? 1 : 0); let n = 0;
-        out.push(`<table class="blk"><colgroup><col style="width:38px"><col>${ops.map(() => '<col style="width:46px">').join('')}${o.flag ? '<col style="width:84px">' : ''}${o.rem ? '<col style="width:22%">' : ''}</colgroup><tr><th colspan="${span}">${esc(label)}</th></tr><tr><th class="c">S. N.</th><th>Description</th>${ops.map(([, op]) => `<th class="c">${esc(op)}</th>`).join('')}${o.flag ? `<th class="c">${esc(o.flag)}</th>` : ''}${o.rem ? '<th>Remarks</th>' : ''}</tr>${o.items.map((it, i) => {
-          if (it[0] === '#') return `<tr class="sub2"><td colspan="${span}">${esc(it.slice(1))}</td></tr>`; n++; const a = v?.[i] || {};
-          return `<tr><td class="c">${n}</td><td>${esc(it)}</td>${ops.map(([gi, op]) => `<td class="c">${a.g?.[gi] === op ? '&#10003;' : ''}</td>`).join('')}${o.flag ? `<td class="c">${a.flag ? '&#10003;' : ''}</td>` : ''}${o.rem ? `<td>${ofTxt(a.rem)}</td>` : ''}</tr>`; }).join('')}</table>`); }
-      else if (t === 'mx') { end();
-        out.push(`<table class="blk"><colgroup><col style="width:38px"><col style="width:34%">${o.cols.map(() => '<col>').join('')}</colgroup><tr><th colspan="${o.cols.length + 2}">${esc(label)}</th></tr><tr><th class="c">S. N.</th><th>Items to be checked</th>${o.cols.map(c => `<th class="c">${esc(c)}</th>`).join('')}</tr>${o.items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it)}</td>${o.cols.map(c => `<td class="c">${v?.[i]?.[c] === '✓' ? '&#10003;' : v?.[i]?.[c] === '✗' ? '&#10007;' : ''}</td>`).join('')}</tr>`).join('')}</table>`); }
-      else pair(label, t === 'd' ? esc(fmtD(v)) : ofTxt(v));
-    }
+  const f = FORM[r.form], d = r.data || {}, fl = flowOf(f, r), out = [], lay = OF_LAY[r.form], log = r.log || [];
+  const defs = {}; f.sec.forEach(s => s.f.forEach(x => { defs[x[0]] = x; }));
+  const used = new Set(), usedSig = new Set(); let closeShown = false;
+  const last = (a, t) => [...log].reverse().find(x => x.a === a && (t == null || x.t === t));
+  const boxes = (ops, on) => ops.map(op => `<span class="op">${ofBox(on(op))}${esc(op)}</span>`).join('');
+  const fval = (def, v, row, dp) => { if (!def) return ''; const t = def[2], o = def[3] || {};
+    return t === 'd' ? esc(fmtD(v)) : t === 'chk' ? boxes(o.o, op => (v || []).includes(op)) : t === 'yesno' ? boxes(['Yes', 'No'], op => v === op)
+      : t === 'calc' ? (x => x === '' ? '' : dp ? nf(x, o.dp ?? 0) : nf(x))(calc(o.fx, row)) : ofTxt(v); };
+  const val = k => {
+    if (k === '@no') { used.add(k); return esc(r.no || 'Draft'); } if (k === '@proj') { used.add(k); return r.proj ? esc(r.proj) + ' — ' + esc(projName(r.proj)) : ''; } if (k === '@by') return esc(r.by ? nm(r.by) : '');
+    const m = k.match(/^(\w+)#(\d+)$/); if (m) { used.add(m[1]); return esc(d[m[1]]?.[+m[2]]?.g?.[0] || ''); }
+    if (k.endsWith('!')) { const q = k.slice(0, -1); used.add(q); return defs[q] ? boxes(defs[q][3].o, op => d[q] === op) : ''; }
+    used.add(k); return fval(defs[k], d[k], d); };
+  const tpl = (s, get) => s.replace(/\{([^}]+)\}/g, (_, k) => `<span class="fv">${get(k)}</span>`);
+  const info = k => { used.add(k); const o = defs[k]?.[3] || {}; return o.txt ? esc(o.txt) : '<ol style="margin:2px 0 2px 16px;padding:0">' + (o.list || []).map(x => `<li>${esc(x)}</li>`).join('') + '</ol>'; };
+  const gridRows = (def, v, min) => { const o = def[3], rows = v && v.length ? [...v] : o.fixed ? o.fixed.map(n => ({ cat: n })) : Array.from({ length: o.rows || 1 }, () => ({})); while (rows.length < (min || 0)) rows.push({}); return rows; };
+  // ----- signatures -----
+  const who = w => { usedSig.add(w); if (w === 'by') return { x: last('Submitted') }; if (w === 'creq') return { x: [...log].reverse().find(x => x.a.startsWith('Close-out requested')) };
+    const [k, role] = w.split(':'), list = (k === 's' ? fl.steps : fl.close || []).filter(s => s.r === role), st = list.find(s => !usedSig.has(s)) || list[0]; if (!st) return { none: 1 };
+    usedSig.add(st); return { st, x: k === 's' ? last('Approved', st.t) : (r.status === 'closed' || r.status === 'closing' ? last('Close-out signed', st.t) : null) }; };
+  const sigHTML = (w, text, stack) => { const { st, x } = who(w), sep = stack ? '<br>' : ' &nbsp; &nbsp; ', pos = x ? ROLES[x.role] || S.members[x.u]?.job || '' : '';
+    const name = signed && x ? esc(nm(x.u)) + (pos ? ' — ' + esc(pos) : '') : signed && st ? `<span class="ofn">${esc(st.u ? 'Pending — ' + nm(st.u) : 'Pending')}</span>` : OF_DOTS;
+    const sg = signed && x ? (okSig(x.sig) ? `<img class="si" src="${x.sig}" alt="">` : '<span class="ofn">Signed electronically</span>') : OF_DOTS;
+    return `${text ? `<div>${text}</div>` : ''}<div class="sl"><span class="sp"><b>Name:</b> ${name}</span>${sep}<span class="sp"><b>Signature:</b> ${sg}</span>${sep}<span class="sp"><b>Date &amp; time:</b> ${signed && x ? esc(fmtDT(x.at)) : OF_DOTS}</span></div>`; };
+  const closeHTML = t => { closeShown = true; const res = r.close?.result; return `<span class="op">${ofBox(signed && res === 'complete')}${t === 1 ? 'THE WORK IS COMPLETE' : t}</span><span class="op">${ofBox(signed && res === 'incomplete')}THE WORK IS INCOMPLETE AND LEFT IN THE FOLLOWING CONDITION (STATE REASON):</span> ${signed && res === 'incomplete' ? ofTxt(r.close.reason) : ''}`; };
+  // ----- tables laid out cell by cell -----
+  const cell = (c, n, get) => { const o = (typeof c[c.length - 1] === 'object' && c[c.length - 1]) || {}, t = c[0]; (o.use || []).forEach(k => used.add(k));
+    const td = (span, cls, html) => `<td${span > 1 ? ` colspan="${span}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''} class="${cls}${o.c ? ' c' : ''}">${html}</td>`;
+    if (t === 'L') return td(c[2], 'sh', c[1]); if (t === 'T') return td(c[2], o.b ? 'fl' : '', c[1]); if (t === 'V') return td(c[2], '', `<div class="v">${get(c[1])}</div>`);
+    if (t === 'F') return td(c[2], 'fl', tpl(c[1], get)); if (t === 'P') return td(c[2], 'pv', tpl(c[1], get));
+    if (t === 'O') { used.add(c[1]); const v = d[c[1]]; return td(c[3], '', ofBox(Array.isArray(v) ? v.includes(c[2]) : v === c[2]) + esc(c[2])); }
+    if (t === 'I') return td(c[2], 'ofn', (o.pre ? `<b>${o.pre}</b>` : '') + info(c[1])); if (t === 'S') return td(c[3], '', sigHTML(c[1], c[2], o.st ?? c[3] < n));
+    if (t === 'X') return td(c[2], '', c[1](d, r)); return ''; };
+  const table = b => { const n = b.n; (b.use || []).forEach(k => used.add(k)); let h = `<table class="blk"><colgroup>${(b.w || Array(n).fill(100 / n)).map(w => `<col style="width:${w}%">`).join('')}</colgroup>`;
+    b.rows.forEach((row, ri) => {
+      if (row.h != null) h += `<tr class="sec"><td colspan="${n}">${row.h}</td></tr>`;
+      else if (row.close) h += `<tr><td colspan="${n}">${closeHTML(row.close)}</td></tr>`;
+      else if (row.rep) { used.add(row.rep); const def = defs[row.rep], cd = Object.fromEntries(def[3].cols.map(c => [c[0], c]));
+        gridRows(def, d[row.rep], row.min).forEach((gr, i) => { h += '<tr>' + row.row.map(c => cell(c, n, k => k === '#' ? i + 1 : fval(cd[k], gr[k], gr, 1))).join('') + '</tr>'; }); }
+      else if (row.opts) { used.add(row.opts); defs[row.opts][3].o.forEach((op, i) => { const on = (d[row.opts] || []).includes(op); h += '<tr>' + row.row.map(c => cell(c, n, k => k === '#' ? i + 1 : k === '$' ? esc(op) : on ? 'Y' : '')).join('') + '</tr>'; }); }
+      else { if (!b.rs && row.reduce((a, c) => a + (c[0] === 'O' || c[0] === 'S' ? c[3] : c[2]), 0) !== n) console.warn('form layout', r.form, 'row', ri, 'does not add up to', n); h += '<tr>' + row.map(c => cell(c, n, val)).join('') + '</tr>'; } });
+    return h + '</table>'; };
+  // ----- checklist, repeating table, matrix: the paper form's headings when a layout gives them -----
+  const ynHTML = (k, q = {}) => { used.add(k); const [, label, , o] = defs[k], v = d[k], ops = o.g.flatMap((g, gi) => g.map(op => [gi, op])), sn = q.sn === undefined ? 'S. N.' : q.sn, x = q.x || [], rs = q.top ? ' rowspan="2"' : '';
+    const span = (sn ? 1 : 0) + 1 + ops.length + (o.flag ? 1 : 0) + (o.rem ? 1 : 0) + x.length, t = q.t === undefined && !q.lay ? esc(label) : q.t; let n = 0;
+    return `<table class="blk"><colgroup>${sn ? '<col style="width:42px">' : ''}<col>${ops.map(() => '<col style="width:46px">').join('')}${o.flag ? '<col style="width:84px">' : ''}${o.rem ? '<col style="width:20%">' : ''}${x.map(() => '<col style="width:11%">').join('')}</colgroup>
+      ${t ? `<tr class="sec"><td colspan="${span}">${t}</td></tr>` : ''}<tr>${sn ? `<th class="c"${rs}>${sn}</th>` : ''}<th${rs}>${q.d || 'Description'}</th>${q.top ? `<th class="c" colspan="${ops.length}">${q.top}</th>` : ops.map(([, op]) => `<th class="c">${esc(op)}</th>`).join('')}${o.flag ? `<th class="c"${rs}>${esc(o.flag)}</th>` : ''}${o.rem ? `<th${rs}>Remarks</th>` : ''}${x.map(e => `<th${rs}>${e}</th>`).join('')}</tr>
+      ${q.top ? `<tr>${ops.map(([, op]) => `<th class="c">${esc(op)}</th>`).join('')}</tr>` : ''}${o.items.map((it, i) => {
+        if (it[0] === '#') return `<tr class="sub2"><td colspan="${span}">${esc(it.slice(1))}</td></tr>`; n++; const a = v?.[i] || {};
+        return `<tr>${sn ? `<td class="c">${n}</td>` : ''}<td>${esc(it)}</td>${ops.map(([gi, op]) => `<td class="c">${a.g?.[gi] === op ? '&#10003;' : ''}</td>`).join('')}${o.flag ? `<td class="c">${a.flag ? '&#10003;' : ''}</td>` : ''}${o.rem ? `<td>${ofTxt(a.rem)}</td>` : ''}${x.map(() => '<td></td>').join('')}</tr>`; }).join('')}</table>`; };
+  const gridHTML = (k, q = {}) => { used.add(k); const def = defs[k], [, label, , o] = def, rows = gridRows(def, d[k], q.min), sn = q.sn === undefined ? '#' : q.sn, x = q.x || [], span = (sn ? 1 : 0) + o.cols.length + x.length, hd = c => q.hd?.[c[0]] ?? esc(c[1]);
+    const t = q.t === undefined && !q.lay ? esc(label) : q.t && tpl(q.t, val), rs = q.top ? ' rowspan="2"' : ''; let top = '', sub = '';
+    if (q.top) { let ci = 0; for (const g of q.top) { if (!g) { top += `<th rowspan="2">${hd(o.cols[ci])}</th>`; ci++; } else { top += `<th class="c" colspan="${g[1]}">${g[0]}</th>`; for (let j = 0; j < g[1]; j++) sub += `<th class="c">${hd(o.cols[ci + j])}</th>`; ci += g[1]; } } }
+    return `<table class="blk"><colgroup>${q.w ? q.w.map(w => `<col style="width:${w}%">`).join('') : (sn ? '<col style="width:34px">' : '') + o.cols.map(() => '<col>').join('') + x.map(() => '<col>').join('')}</colgroup>
+      ${t ? `<tr class="sec"><td colspan="${span}">${t}</td></tr>` : ''}<tr>${sn ? `<th class="c"${rs}>${sn}</th>` : ''}${q.top ? top : o.cols.map(c => `<th>${hd(c)}</th>`).join('')}${x.map(e => `<th${rs}>${e}</th>`).join('')}</tr>${sub ? `<tr>${sub}</tr>` : ''}
+      ${rows.map((row, i) => `<tr>${sn ? `<td class="c">${i + 1}</td>` : ''}${o.cols.map((c, ci) => `<td${q.sh && !ci ? ' class="sh"' : c[2] === 'sel' || c[2] === 'calc' || c[2] === 'n' ? ' class="c"' : ''}>${fval(c, row[c[0]], row, 1)}</td>`).join('')}${x.map(() => '<td></td>').join('')}</tr>`).join('')}</table>`; };
+  const mxHTML = (k, q = {}) => { used.add(k); const [, label, , o] = defs[k], v = d[k], x = q.x || [];
+    return `<table class="blk"><colgroup><col style="width:38px"><col style="width:${x.length ? 30 : 34}%">${o.cols.map(() => '<col>').join('')}${x.map(() => '<col style="width:16%">').join('')}</colgroup>${q.lay ? '' : `<tr><th colspan="${o.cols.length + 2}">${esc(label)}</th></tr>`}<tr><th class="c">${q.lay ? 'SN' : 'S. N.'}</th><th>Items to be checked</th>${o.cols.map(c => `<th class="c">${esc(q.lay ? c.replace(/^TL/, 'TL ') : c)}</th>`).join('')}${x.map(e => `<th>${e}</th>`).join('')}</tr>
+      ${o.items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it)}</td>${o.cols.map(c => `<td class="c">${v?.[i]?.[c] === '✓' ? '&#10003;' : v?.[i]?.[c] === '✗' ? '&#10007;' : ''}</td>`).join('')}${x.map(() => '<td></td>').join('')}</tr>`).join('')}</table>`; };
+  // ----- the plain two-column layout: forms without a layout of their own, and whatever a layout left out -----
+  const plain = (secs, intro) => { const COLS = '<colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>'; let open = false, pend = null;
+    const start = () => { if (!open) { out.push('<table class="blk">' + COLS); open = true; } };
+    const flush = () => { if (pend) { start(); out.push(`<tr>${pend}<td class="lb"></td><td></td></tr>`); pend = null; } };
+    const end = () => { flush(); if (open) { out.push('</table>'); open = false; } };
+    const pair = (label, html) => { const c = `<td class="lb">${esc(label)}</td><td><div class="v">${html}</div></td>`; if (pend) { start(); out.push(`<tr>${pend}${c}</tr>`); pend = null; } else pend = c; };
+    const wide = (label, html) => { flush(); start(); out.push(label ? `<tr><td class="lb">${esc(label)}</td><td colspan="3"><div class="v">${html}</div></td></tr>` : `<tr><td colspan="4" class="ofn">${html}</td></tr>`); };
+    intro.forEach(([l, h]) => pair(l, h));
+    for (const s of secs) { if (!s.f.length) continue; flush(); start(); out.push(`<tr class="sec"><td colspan="4">${esc(s.h)}</td></tr>`);
+      for (const x of s.f) { const [k, label, t] = x, v = d[k];
+        if (t === 'info') wide('', info(k)); else if (t === 'ta') wide(label, ofTxt(v)); else if (t === 'chk') wide(label, fval(x, v));
+        else if (t === 'grid') { end(); out.push(gridHTML(k)); } else if (t === 'yn') { end(); out.push(ynHTML(k)); } else if (t === 'mx') { end(); out.push(mxHTML(k)); }
+        else pair(label, fval(x, v, d)); } }
+    end(); };
+  const noRow = [f.ptw ? 'Permit to work no.' : 'Form no.', esc(r.no || 'Draft')], projRow = ['Project', r.proj ? esc(r.proj) + ' — ' + esc(projName(r.proj)) : ''];
+  if (!lay) plain(f.sec, [noRow, projRow]);
+  else {
+    const body = lay.map(b => { (b.use || []).forEach(k => used.add(k)); return b.rows ? table(b) : b.p ? `<p class="ofp">${tpl(b.p, val)}</p>` : b.yn ? ynHTML(b.yn, { lay: 1, ...b.o }) : b.grid ? gridHTML(b.grid, { lay: 1, ...b.o }) : b.mx ? mxHTML(b.mx, { lay: 1, ...b.o }) : b.fn ? b.fn(d, { val, used, defs }) : ''; });
+    const intro = [...(used.has('@no') ? [] : [noRow]), ...(used.has('@proj') ? [] : [projRow])]; if (intro.length) out.push(`<table class="blk"><tr>${intro.map(([l, h]) => `<td class="sh" style="width:17%">${l}</td><td>${h}</td>`).join('')}</tr></table>`);   // the paper form has no box for it, the record still needs it
+    out.push(...body);
+    const rest = f.sec.flatMap(s => s.f).filter(x => !used.has(x[0]) && x[2] !== 'info'); if (rest.length) plain([{ h: 'Additional details', f: rest }], []);
   }
-  end();
-  // review and authorization, in the order of the chain
-  const sigRow = (stage, x, who) => `<tr><td>${esc(stage)}</td><td>${signed && x ? esc(nm(x.u)) + '<br><span class="ofn">' + esc(ROLES[x.role] || S.members[x.u]?.job || '') + '</span>' : signed && who ? '<span class="ofn">' + esc(who) + '</span>' : ''}</td><td class="sg c">${signed && x ? (okSig(x.sig) ? `<img src="${x.sig}" alt="">` : '<span class="ofn">Signed electronically</span>') : ''}</td><td>${signed && x ? esc(fmtDT(x.at)) : ''}</td></tr>`;
-  const last = (a, t) => [...r.log].reverse().find(x => x.a === a && (t == null || x.t === t)), pending = u => u ? 'Pending — ' + nm(u) : 'Pending';
-  out.push(`<table class="blk"><colgroup><col style="width:40%"><col style="width:24%"><col style="width:20%"><col style="width:16%"></colgroup><tr class="sec"><td colspan="4">Review and authorization</td></tr><tr><th>Stage</th><th>Name / position</th><th>Signature</th><th>Date &amp; time</th></tr>`);
-  out.push(sigRow('Raised by — performing authority / originator', last('Submitted'), ''));
-  fl.steps.forEach(st => out.push(sigRow(st.t, last('Approved', st.t), pending(st.u))));
-  if (fl.close) { const cr = [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')), res = r.close?.result;
-    out.push(`<tr class="sec"><td colspan="4">Close out</td></tr><tr><td colspan="4"><span class="op">${ofBox(signed && res === 'complete')}The work is complete</span><span class="op">${ofBox(signed && res === 'incomplete')}The work is incomplete and left in the following condition:</span> ${signed && res === 'incomplete' ? ofTxt(r.close.reason) : ''}</td></tr>`);
-    out.push(sigRow('Close-out requested — performing authority', cr, ''));
-    fl.close.forEach(st => out.push(sigRow(st.t, r.status === 'closed' || r.status === 'closing' ? last('Close-out signed', st.t) : null, pending(st.u)))); }
-  out.push('</table>');
+  // ----- signatures the layout did not place (all of them when there is no layout), in the order of the chain -----
+  const sigRow = (stage, x, wait) => `<tr><td>${esc(stage)}</td><td>${signed && x ? esc(nm(x.u)) + '<br><span class="ofn">' + esc(ROLES[x.role] || S.members[x.u]?.job || '') + '</span>' : signed && wait ? '<span class="ofn">' + esc(wait) + '</span>' : ''}</td><td class="sg c">${signed && x ? (okSig(x.sig) ? `<img src="${x.sig}" alt="">` : '<span class="ofn">Signed electronically</span>') : ''}</td><td>${signed && x ? esc(fmtDT(x.at)) : ''}</td></tr>`;
+  const pending = u => u ? 'Pending — ' + nm(u) : 'Pending', any = usedSig.size > 0, rows = [];
+  if (!usedSig.has('by')) rows.push(sigRow('Raised by — performing authority / originator', last('Submitted'), ''));
+  fl.steps.forEach(st => { if (!usedSig.has(st)) rows.push(sigRow(st.t, last('Approved', st.t), pending(st.u))); });
+  if (fl.close) { if (!closeShown) rows.push(`<tr class="sec"><td colspan="4">Close out</td></tr><tr><td colspan="4">${closeHTML('The work is complete')}</td></tr>`);
+    if (!usedSig.has('creq')) rows.push(sigRow('Close-out requested — performing authority', [...log].reverse().find(x => x.a.startsWith('Close-out requested')), ''));
+    fl.close.forEach(st => { if (!usedSig.has(st)) rows.push(sigRow(st.t, r.status === 'closed' || r.status === 'closing' ? last('Close-out signed', st.t) : null, pending(st.u))); }); }
+  if (rows.length) out.push(`<table class="blk"><colgroup><col style="width:40%"><col style="width:24%"><col style="width:20%"><col style="width:16%"></colgroup><tr class="sec"><td colspan="4">${any ? 'Other signatures on this record' : 'Review and authorization'}</td></tr><tr><th>Stage</th><th>Name / position</th><th>Signature</th><th>Date &amp; time</th></tr>${rows.join('')}</table>`);
   return out.join('');
 }
 function ofStyle() { if (!$('#ofcss')) { const st = document.createElement('style'); st.id = 'ofcss'; st.textContent = OF_CSS; document.head.appendChild(st); } }
