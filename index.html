@@ -428,7 +428,7 @@ if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('type=reco
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>window.GCC_CONFIG={url:"https://esjvjvsnhrxtinbcbfej.supabase.co",key:"sb_publishable_V53ikRCyzITDkrpkSSwmUg_WYAVVs8i"};</script>
-<script>/* ===== GCC HSE form library: 18 forms, digitised field-for-field =====
+<script>/* ===== GCC HSE form library: 19 forms, digitised field-for-field =====
    Field: [key, label, type, opts]
    types: t text, d date, tm time, n number, ta textarea, sel select(opts.o), chk multi-check(opts.o),
           yn checklist(opts.items, opts.g groups, opts.flag, opts.rem), grid repeating table(opts.cols, opts.rows),
@@ -640,7 +640,18 @@ const FORMS = [
     ['method','Excavation commencement','sel',{req:1,o:['Mechanical excavation','Hand tools only']}],
     ['prep','Site preparation','chk',{o:['Pilot trenches to be hand dug','Drawing to be provided','All services located / marked','Machine use allowed after pilot trenching','Shoring / benching to be applied','Other']}],
     ['haz','Particular hazards & control measures','ta'],['ppe','Specific PPE','chk',{o:PPE}],
-    ['docs','Supporting documents','chk',{req:1,o:['Confined space entry cert.','Excavation checklist (forms-010)','List of personnel','Task risk assessment','Method statement','Drawings','Tool box talk record']}],['chkno','Excavation checklist no. (forms-010)','t']]}]}
+    ['docs','Supporting documents','chk',{req:1,o:['Confined space entry cert.','Excavation checklist (forms-010)','List of personnel','Task risk assessment','Method statement','Drawings','Tool box talk record']}],['chkno','Excavation checklist no. (forms-010)','t']]}]},
+
+{ id:'F076', code:'MOM', no:'GCC/forms-076A', title:'HSE Minutes of Meeting', cat:'Plans & registers',
+  flow:{by:['HSE'], steps:[{r:'HSE',t:'Reviewed & issued by'}], close:null},
+  sec:[{h:'Meeting', f:[['type','Meeting type','t',{req:1,def:'Corporate Health, Safety, Security & Environment (HSSE) Management Meeting'}],['ref','Meeting ref.','t',{ph:'e.g. GCC/HSSEM/031-2026'}],
+    ['chair','Conducted by','t',{req:1}],['date','Meeting date','d',{req:1}],['from','Time from','tm'],['to','Time to','tm']]},
+   {h:'People', f:[['att','Attendees','grid',{live:1,rows:4,cols:[['name','Name','t'],['pos','Position / project','t'],['ini','Initials','t']]}],
+    ['apo','Apologies','grid',{live:1,rows:1,cols:[['name','Name','t'],['pos','Position / project','t']]}],['dist','Distribution','t',{def:'To All Attendees'}]]},
+   {h:'Safety moment', f:[['smt','Safety moment — title','t'],['sm','Safety moment — text','ta']]},
+   {h:'Minutes', f:[['items','Minutes','grid',{live:1,rows:3,cols:[['item','Item / discussions','ta'],['action','Action to be taken','ta'],['who','Action by','t'],['target','Target date','t'],['revised','Revised target date','t'],['done','Completion date','t'],['st','Status','sel',{o:['NS','IP','CP','Info']}]]}],
+    ['next','Next meeting','t'],['cc','CC','t',{def:'CEO, Operations Head, MR, HR, PC Team, Planning & Cost Control'}],
+    ['i','','info',{txt:'Status: NS = Not started · IP = In progress · CP = Comply. Any addition, alteration or omission must be brought to the attention of the undersigned within one working day from the date of issuance of these minutes, otherwise they are considered accepted.'}]]}]}
 ];
 </script>
 <script></script>
@@ -1915,9 +1926,10 @@ function showRoute(f, d, plan, go, keepDraft) {
               tick boxes, checklist columns, review-and-authorization block. Used for the signed PDF and the Word copy. ---------- */
 const OF_TITLE = { F004: 'Health & Safety Risk Assessment', F005: 'Environmental Aspect & Impact Assessment', F006: 'VIP / Authorities Inspectors / Visitor’s HSE Induction', F007: 'Driver / Supplier HSE Induction',
   F009: 'Housekeeping Checklist', F010: 'Excavation Permit - Checklist', F015: 'Lifting Operation Assessment Form', F017: 'Concrete Pump & Extension Pipeline Inspection Checklist', F018: 'Weekly Inspection Checklist — Temporary Light',
-  F013: 'Extended Hours Communication Sheet', F014: 'Lifting Assessment and Crane Co-ordination Permit' };
-const OF_LAND = new Set(['F003', 'F004', 'F005', 'F017', 'F018', 'F019']);   // the forms the company prints landscape
-const OF_NO = { F009: 'GCC/forms-009', F010: 'GCC/forms-010', F018: 'GCC/forms-018' };   // as printed on the paper forms
+  F013: 'Extended Hours Communication Sheet', F076: 'Minutes of Meeting', F014: 'Lifting Assessment and Crane Co-ordination Permit' };
+const OF_LAND = new Set(['F076', 'F003', 'F004', 'F005', 'F017', 'F018', 'F019']);   // the forms the company prints landscape
+const OF_NO = { F009: 'GCC/forms-009', F010: 'GCC/forms-010', F018: 'GCC/forms-018' };
+const OF_DATE = { F076: 'Issue Date: 15/05/2026' };   // forms issued later than the rest   // as printed on the paper forms
 const OF_REV = 'Rev 00', OF_ISSUE = 'Issue Date: 25/02/2025';
 const OF_CSS = `.of{font:11px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#fff;direction:ltr;text-align:left}.of table{border-collapse:collapse;width:100%;table-layout:fixed;margin:0}
 .of td,.of th{border:1px solid #000;padding:3px 5px;vertical-align:top;font-size:11px;font-family:Arial,Helvetica,sans-serif;color:#000;overflow-wrap:anywhere;word-wrap:break-word}
@@ -1929,7 +1941,7 @@ const OF_CSS = `.of{font:11px/1.35 Arial,Helvetica,sans-serif;color:#000;backgro
 .of .sh{background:#d9d9d9;font-weight:bold}.of .fl{font-weight:bold}.of .fl .fv,.of .fl .op{font-weight:normal}.of .pv .fv{font-weight:bold}.of .pv .op{font-weight:normal}.of .ofp{margin:7px 0 3px;font-size:11px}.of .si{height:30px;vertical-align:middle}.of .sl{margin-top:3px}.of .sp{display:inline-block}.of .sec td{text-transform:none}`;
 const ofBox = on => `<span class="bx">${on ? '&#10003;' : ''}</span>`;
 const ofTxt = v => esc(v ?? '').replace(/\n/g, '<br>');
-const ofHeaderHTML = (f, logo) => `<table class="hd"><colgroup><col style="width:18%"><col style="width:57%"><col style="width:25%"></colgroup><tr><td>${logo ? `<img src="${logo}" alt="GCC" width="104" height="48">` : '<b style="font-size:22px">GCC</b>'}</td><td class="ti">${esc(OF_TITLE[f.id] || f.title)}</td><td class="dc"><div>Form # ${esc(OF_NO[f.id] || f.no)}</div><div>${OF_REV}</div><div>${OF_ISSUE}</div></td></tr></table>`;
+const ofHeaderHTML = (f, logo) => `<table class="hd"><colgroup><col style="width:18%"><col style="width:57%"><col style="width:25%"></colgroup><tr><td>${logo ? `<img src="${logo}" alt="GCC" width="104" height="48">` : '<b style="font-size:22px">GCC</b>'}</td><td class="ti">${esc(OF_TITLE[f.id] || f.title)}</td><td class="dc"><div>Form # ${esc(OF_NO[f.id] || f.no)}</div><div>${OF_REV}</div><div>${OF_DATE[f.id] || OF_ISSUE}</div></td></tr></table>`;
 /* ---------- each form laid out like its own paper form ----------
    OF_LAY[form] = list of blocks, top to bottom:
      { n, rows, w? }   a ruled table on an n-column grid. A row is a list of cells, or { h: heading }, { close: 1 } (complete / incomplete ticks),
@@ -1990,7 +2002,19 @@ function ofMatrix() {
     <table class="blk"><colgroup><col style="width:14%"><col style="width:46%"><col style="width:4%"><col style="width:36%"></colgroup><tr><td class="sh">Risk Level</td><td class="sh">Steps to Control the risk</td><td class="sh" colspan="2">Hierarchy of Controls</td></tr>
     ${steps.map(s => `<tr><td rowspan="${s[2]}" style="background:${COL[s[0].split(' ')[0]]};font-weight:bold">${s[0]}</td><td rowspan="${s[2]}">${s[1]}</td>${hrow()}</tr>${s[2] > 1 ? `<tr>${hrow()}</tr>` : ''}`).join('')}</table>`;
 }
+const ofPeople = list => { const a = (list || []).filter(x => x && (x.name || x.pos)), h = Math.ceil(a.length / 2), one = (x, i) => `${i + 1}. ${esc(x.name || '')}${x.pos ? ' – ' + esc(x.pos) : ''}${x.ini ? ' – (' + esc(x.ini) + ')' : ''}`;   // two columns, numbered down then across, like the minutes
+  return `<table style="border:0"><tr><td style="border:0;width:50%">${a.slice(0, h).map(one).join('<br>')}</td><td style="border:0">${a.slice(h).map((x, i) => one(x, i + h)).join('<br>')}</td></tr></table>`; };
 const OF_LAY = {
+F076: [{ n: 24, rows: [
+  [['L', 'Meeting Type', 3], ['V', 'type', 10], ['L', 'Meeting Ref.', 4], ['V', 'ref', 7]],
+  [['L', 'Conducted by', 3], ['V', 'chair', 10], ['L', 'Meeting Date &amp; Time', 4], ['P', '{date} &nbsp; {from} – {to}', 7]],
+  { h: 'Attendees:' }, [['X', d => ofPeople(d.att), 24, { use: ['att'] }]], { h: 'Apologies:' }, [['X', d => ofPeople(d.apo), 24, { use: ['apo'] }]],
+  [['L', 'SAFETY MOMENT – {smt}', 24, { c: 1 }]], [['V', 'sm', 24]]] },
+  { n: 1, rows: [{ h: 'Distribution' }, [['V', 'dist', 1]]] }, { p: '<b>MINUTES:</b>' },
+  { grid: 'items', o: { sn: 'S. N', w: [5, 30, 27, 9, 8, 8, 7, 6], hd: { item: 'Item/ Discussions', action: 'Action to be taken', who: 'Action By', target: 'Target Date', revised: 'Revised Target Date', done: 'Completion Date', st: 'Status (NS/IP/ CP)' } } },
+  { n: 1, rows: [[['F', 'Next Meeting: {next}', 1]]] },
+  { p: '<b>Notes:</b> Refer to attached “Record of Attendance”. Any addition, alteration or omission must be brought to the attention of the undersigned within one working day from the date of issuance of these draft minutes otherwise these minutes will be considered accepted.<br>Use the following abbreviations: NS: Not started, IP: In Progress, CP: Comply', use: ['i'] },
+  { n: 2, rows: [[['S', 'by', '<b>Prepared By</b>', 1], ['S', 's:HSE', '<b>Reviewed &amp; Issued By</b>', 1]]] }, { p: '<b>CC:</b> {cc}' }],
 F003: [{ p: '<b>Month:</b> {month}' }, { fn: ofCalendar }],
 F004: [{ p: '<b>Pre- Checklist for Risk Assessment</b>' }, { grid: 'team', o: { sn: false, sh: 1, w: [50, 31, 19], hd: { cat: 'Category', name: 'Name', tel: 'Contact No.' } } }, { fn: ofNumbered },
   { n: 12, rows: [[['T', 'Project Name', 2, { b: 1 }], ['V', '@proj', 5], ['T', 'Department', 2, { b: 1 }], ['V', 'dept', 3]], [['T', 'Activity/ Task:', 2, { b: 1 }], ['V', 'activity', 10]]] },
@@ -2187,7 +2211,7 @@ function officialHTML(r, signed) {
   // ----- tables laid out cell by cell -----
   const cell = (c, n, get) => { const o = (typeof c[c.length - 1] === 'object' && c[c.length - 1]) || {}, t = c[0]; (o.use || []).forEach(k => used.add(k));
     const td = (span, cls, html) => `<td${span > 1 ? ` colspan="${span}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''} class="${cls}${o.c ? ' c' : ''}">${html}</td>`;
-    if (t === 'L') return td(c[2], 'sh', c[1]); if (t === 'T') return td(c[2], o.b ? 'fl' : '', c[1]); if (t === 'V') return td(c[2], '', `<div class="v">${get(c[1])}</div>`);
+    if (t === 'L') return td(c[2], 'sh', tpl(c[1], get)); if (t === 'T') return td(c[2], o.b ? 'fl' : '', c[1]); if (t === 'V') return td(c[2], '', `<div class="v">${get(c[1])}</div>`);
     if (t === 'F') return td(c[2], 'fl', tpl(c[1], get)); if (t === 'P') return td(c[2], 'pv', tpl(c[1], get));
     if (t === 'O') { used.add(c[1]); const v = d[c[1]]; return td(c[3], '', ofBox(Array.isArray(v) ? v.includes(c[2]) : v === c[2]) + esc(c[2])); }
     if (t === 'I') return td(c[2], 'ofn', (o.pre ? `<b>${o.pre}</b>` : '') + info(c[1])); if (t === 'S') return td(c[3], '', sigHTML(c[1], c[2], o.st ?? c[3] < n));
