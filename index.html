@@ -692,8 +692,10 @@ const Store = {
       const docs = all.map(r => ({ ...r.data, id: r.id })); Offline.save(coll, docs); give(Offline.overlay(coll, docs)); };
     let t; const again = () => { clearTimeout(t); t = setTimeout(load, 250); };
     loaders[coll] = again;
-    S.sb.channel('live-' + coll).on('postgres_changes', { event: '*', schema: 'public', table: coll }, again).subscribe();
-    setInterval(load, 60000); return load();
+    // live: every change in the table reloads it at once. A phone drops the connection whenever the app leaves the screen, and changes made meanwhile are not
+    // replayed — so reload on every (re)connection, whenever the app comes back to the front (below), and on a short timer while it is on screen.
+    S.sb.channel('live-' + coll).on('postgres_changes', { event: '*', schema: 'public', table: coll }, again).subscribe(st => { if (st === 'SUBSCRIBED') again(); });
+    setInterval(() => { if (!document.hidden) load(); }, coll === 'records' ? 15000 : 60000); return load();
   },
   async put(coll, id, obj) { const data = JSON.parse(JSON.stringify(obj)); delete data.id;
     const now = new Date().toISOString();
@@ -724,11 +726,14 @@ function banner() { let b = $('#offbar'); if (!b) { b = document.createElement('
   b.textContent = navigator.onLine ? `Syncing ${n} change(s) made offline…` : `Offline — showing the last saved copy. ${n ? n + ' change(s) waiting to sync.' : 'New forms you save will sync when the connection returns.'}`; }
 addEventListener('online', () => { banner(); Offline.flush(); Object.values(loaders).forEach(f => f()); });
 addEventListener('offline', banner);
+const refreshAll = () => { if (!document.hidden && navigator.onLine) Object.values(loaders).forEach(f => f()); };   // back on screen: catch up at once
+document.addEventListener('visibilitychange', refreshAll); addEventListener('focus', refreshAll); addEventListener('pageshow', refreshAll);
 
 /* ================= identity, roles, names ================= */
 const member = () => S.members[S.me] || { roles: [], projects: [] };
 const actingRoles = () => S.admin ? [S.acting] : (member().roles || []);
 const hasRole = r => actingRoles().includes(r);
+const onProj = p => S.admin || (member().projects || []).some(x => x === 'ALL' || x === p);   // a role counts only on a project you belong to
 const approved = () => S.admin || member().status === 'approved';
 const can = p => S.admin || (approved() && (member().perms || []).includes(p));
 const readOnly = () => !S.admin && approved() && !(member().roles || []).length;
@@ -741,14 +746,30 @@ const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' :
 /* ================= workflow engine ================= */
 ROLES.MGR = 'Line manager';
 const MGRSTEP = r => ({ r: 'MGR', t: 'Line manager approval — ' + (S.members[r.mgr]?.name || 'assigned manager'), u: r.mgr });
-// r.asg = { s: [{r, u}], c: [{r, u}] }: who the originator picked for each approval (s) and close-out (c) step; u '*' = anyone holding the role
-function flowOf(f, r) { const fl = baseFlow(f), a = r?.asg;
-  const pin = (arr, k) => (arr || []).map((st, i) => { const q = a?.[k]?.[i]; return q && q.r === st.r && q.u && q.u !== '*' ? { ...st, u: q.u } : st; });
-  const out = a ? { ...fl, steps: pin(fl.steps, 's'), close: fl.close ? pin(fl.close, 'c') : null } : fl;
-  return r?.mgr ? { ...out, steps: [MGRSTEP(r), ...out.steps] } : out; }
-const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.by !== S.me && (r.mgr === S.me || S.admin)) : hasRole(st.r) && (!st.u || st.u === S.me || S.admin));   // never your own request as its line manager
-// who can sign a role step on a project: people holding that role whose projects include it
+/* The routing rules — the database enforces the same ones (supabase/09_routing.sql); tests/test_routes.mjs walks every form through every
+   scenario and checks that the app and the database agree on who may do what at each point.
+   1. A submitted record keeps the route it was submitted with (r.asg = { s: [{r, u}], c: [{r, u}] } — approval and close-out steps, u = the chosen
+      person or '*' for anyone holding the role). A later change of the flows in Settings only affects forms submitted after it.
+   2. A step given to a person is signed by that person — unless they can no longer sign (access revoked, role or project removed): then it opens
+      to everyone holding the role, so a record is never stuck on someone who left.
+   3. Nobody approves or closes out a permit they raised themselves (forms with a close-out chain). Other forms may be verified by their originator.
+   4. The line-manager step is signed by that manager, never by the originator; if the manager can no longer sign, a department head signs.
+   5. When nobody at all can sign the current step, the department heads are told (targetsFor → stuck).
+   6. The originator can take a request back while it is in review, and a suspended permit can be closed out without reinstating it. */
+const liveMember = id => { const m = S.members[id]; return !!m && (m.admin || m.status === 'approved'); };
+// who can sign a role step on a project: approved people holding that role whose projects include it
 const signers = (role, proj) => Object.entries(S.members).filter(([, m]) => (m.admin || m.status === 'approved') && (m.roles || []).includes(role) && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === proj))).map(([id, m]) => ({ id, name: m.name || 'User', job: m.job || '' }));
+const selfBar = (f, by, id) => !!f.flow.close && id === by;                                   // rule 3
+const eligible = (f, role, proj, by) => signers(role, proj).filter(p => !selfBar(f, by, p.id));
+function flowOf(f, r) { const base = baseFlow(f), a = r?.asg, sent = r && !['draft', 'returned'].includes(r.status || 'draft');
+  const lab = (arr, role) => (arr || []).find(s => s.r === role)?.t || (base.steps.concat(base.close || []).find(s => s.r === role)?.t) || (ROLES[role] + ' approval');
+  const pinOk = (role, u) => u && u !== '*' && eligible(f, role, r.proj, r.by).some(p => p.id === u) ? u : undefined;   // rule 2
+  const snap = (k, arr, own) => sent && Array.isArray(a?.[k]) ? a[k].map(q => ({ r: q.r, t: lab(own, q.r), u: pinOk(q.r, q.u) }))   // rule 1
+    : (arr || []).map((st, i) => { const q = a?.[k]?.[i]; return q && q.r === st.r ? { ...st, u: r.proj ? pinOk(st.r, q.u) : (q.u && q.u !== '*' ? q.u : undefined) } : st; });
+  const out = r ? { ...base, steps: snap('s', base.steps, f.flow.steps), close: base.close ? snap('c', base.close, f.flow.close) : null } : base;
+  return r?.mgr ? { ...out, steps: [MGRSTEP(r), ...out.steps] } : out; }
+const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.by !== S.me && (r.mgr === S.me || S.admin))
+  : hasRole(st.r) && onProj(r.proj) && (!st.u || st.u === S.me || S.admin) && !selfBar(FORM[r.form], r.by, S.me));
 function baseFlow(f) {
   const o = S.cfg.flows?.[f.id]; if (!o) return f.flow;
   const lab = (arr, r) => (arr || []).find(s => s.r === r)?.t || (ROLES[r] + ' approval');
@@ -773,11 +794,16 @@ function findings(f, d) { let n = 0;
     if (t === 'yn') (o.items || []).forEach((it, i) => { if (it[0] === '#') return; const a = d[k]?.[i] || {}; if ((a.g || []).some(v => ['NO', 'No', 'BAD'].includes(v)) || a.flag) n++; });
     if (t === 'mx') (d[k] || []).forEach(row => Object.values(row || {}).forEach(v => { if (v === '✗') n++; }));
   } return n; }
-function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f, r), mine = r.by === S.me || S.admin, a = {};
+// signatures count for the current round only: after a return and re-submit the earlier approvals are history, not approvals of this version
+function rounds(r) { const log = r.log || [], si = log.map(x => x.a).lastIndexOf('Submitted'), ci = log.findLastIndex(x => String(x.a).startsWith('Close-out requested'));
+  return [log.slice(Math.max(si, 0)).reverse(), ci < 0 ? [] : log.slice(ci).reverse()]; }
+function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f, r), mine = r.by === S.me || S.admin, a = {}, hasRole = x => actingRoles().includes(x) && onProj(r.proj);
   if (['draft', 'returned'].includes(r.status) && mine) a.edit = a.submit = a.cancel = 1;
   if (r.status === 'review' && canSign(fl.steps[r.step], r)) a.approve = a.ret = 1;
+  if (r.status === 'review' && !fl.steps[r.step] && S.admin) a.approve = 1;          // a record from before routes were kept, stranded by a shorter flow: the department head moves it on
+  if (r.status === 'review' && mine) a.withdraw = 1;                                // rule 6
   if (r.status === 'closing' && canSign(fl.close[r.cstep], r)) a.capprove = a.cret = 1;
-  if (r.status === 'active' && fl.close && (mine || hasRole('ENG'))) a.closeReq = 1;
+  if (['active', 'suspended'].includes(r.status) && fl.close && (mine || hasRole('ENG'))) a.closeReq = 1;
   if (r.status === 'active' && fl.close && (hasRole('HSE') || hasRole('CM'))) a.suspend = 1;
   if (r.status === 'suspended' && (hasRole('HSE') || hasRole('CM'))) a.reinstate = 1;
   if (r.status === 'findings' && (hasRole('HSE') || mine)) a.fclose = 1;
@@ -787,12 +813,15 @@ async function act(r, type, note, extra = {}) {
   const f = FORM[r.form], x = JSON.parse(JSON.stringify(r)); let fl = flowOf(f, r); const role = type === 'submit' ? (S.admin ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
   const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : S.admin ? S.acting : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
   if (type === 'submit') {
-    const mg = S.members[x.by]?.manager; x.mgr = mg && mg !== x.by && S.members[mg] ? mg : null; fl = flowOf(f, x);
+    const mg = S.members[x.by]?.manager, bf = baseFlow(f), keep = (arr, q) => arr.map((st, i) => ({ r: st.r, u: q?.[i]?.r === st.r && q[i].u ? q[i].u : '*' }));
+    x.mgr = mg && mg !== x.by && liveMember(mg) ? mg : null; x.asg = { s: keep(bf.steps, x.asg?.s), c: keep(bf.close || [], x.asg?.c) };   // the route travels with the record from here on
+    x.status = 'review'; fl = flowOf(f, x);
     if (!x.no) { const seq = S.records.filter(q => q.form === x.form && q.proj === x.proj && q.no).length + 1; x.no = `${(x.proj || 'GCC').replace(/\s/g, '')}-${f.code}-${pad(seq, 4)}`; }
     x.validTo = validTo(x.data); x.log.push({ u: S.me, role, a: 'Submitted', n: note || '', at: Date.now() });
-    if (fl.steps.length) { x.status = 'review'; x.step = 0; } else x.status = (fl.findings && findings(f, x.data)) ? 'findings' : 'recorded';
+    x.step = 0; if (!fl.steps.length) x.status = fl.close ? 'active' : (fl.findings && findings(f, x.data)) ? 'findings' : 'recorded';
   } else if (type === 'approve') { log('Approved', fl.steps[x.step]); x.step++; if (x.step >= fl.steps.length) x.status = fl.close ? 'active' : ((fl.findings && findings(f, x.data)) ? 'findings' : 'approved'); }
   else if (type === 'ret') { log('Returned for correction', fl.steps[x.step]); x.status = 'returned'; x.step = 0; }
+  else if (type === 'withdraw') { log('Taken back by the originator'); x.status = 'returned'; x.step = 0; }
   else if (type === 'closeReq') { x.close = { result: extra.result, reason: extra.reason || '' }; x.log.push({ u: S.me, role: S.acting, a: 'Close-out requested — ' + (extra.result === 'complete' ? 'work complete' : 'work incomplete'), n: note || extra.reason || '', at: Date.now() });
     x.cstep = 0; x.status = fl.close.length ? 'closing' : 'closed'; }
   else if (type === 'capprove') { log('Close-out signed', fl.close[x.cstep]); x.cstep++; if (x.cstep >= fl.close.length) x.status = 'closed'; }
@@ -917,9 +946,9 @@ function chrome(h, inApp) { const b = document.body.classList, detail = inApp &&
   if (!h.startsWith('rec-')) S.recKey = null; }
 // Background refreshes (new data, the minute timer, a notification) go through paint(). If the person has typed or ticked something on this
 // screen and not saved it yet, the redraw waits: it used to wipe the access-request form, Settings, weekly entry and others mid-typing.
-function paint() { if (!S.ready) return; if (S.dirty && S.dirty === route()) return; render(); }
+function paint() { if (!S.ready) return; const h = route(); if (S.dirty && S.dirty === h && !(h.startsWith('rec-') && !S.dirtyBody)) return; render(); }   // an open record follows it live (a typed comment is carried over); unsaved log rows hold it back
 document.addEventListener('input', markDirty); document.addEventListener('change', markDirty);
-function markDirty(e) { const t = e.target; if (!t.closest || !t.closest('#v') || t.closest('.filters') || t.type === 'search' || t.matches('[data-acting]')) return; S.dirty = route(); }
+function markDirty(e) { const t = e.target; if (!t.closest || !t.closest('#v') || t.closest('.filters') || t.type === 'search' || t.matches('[data-acting]')) return; S.dirty = route(); S.dirtyBody = !!t.closest('#body'); }
 function render() { const h = route(), v = $('#v'); if (!v) return;
   document.body.classList.toggle('auth', (!S.session || !!S.recovery) && !h.startsWith('verify-'));
   if (h.startsWith('verify-')) { document.body.classList.add('out'); chrome(h, false); return S.sb ? viewVerify(v, h.slice(7)) : null; } S.verifyShown = null;
@@ -973,7 +1002,7 @@ function viewInbox(v) {
 }
 function viewForms(v) {
   const cats = [...new Set(FORMS.map(f => f.cat))];
-  v.innerHTML = `<div class="band head"><div><h1>Raise a form</h1><p class="lede">The 18 GCC HSE forms, field-for-field. Each shows who signs it in this system.</p></div></div>
+  v.innerHTML = `<div class="band head"><div><h1>Raise a form</h1><p class="lede">The GCC HSE forms, field-for-field. Each shows who signs it in this system.</p></div></div>
    <div class="band"><div class="filters"><input id="fq" type="search" placeholder="Find a form — hot work, lifting, excavation…" value="${esc(S.fq || '')}"></div>${cats.map(c => `<section class="fcat"><h2 class="cat">${esc(c)}</h2><div class="cards">${FORMS.filter(f => f.cat === c).map(f => { const fl = flowOf(f), can = !readOnly() && (S.admin || f.flow.by.some(hasRole));
      return `<${can ? `a href="#new-${f.id}"` : 'div'} class="card fcard ic ${can ? '' : 'dim'}" data-t="${esc((f.no + ' ' + f.title).toLowerCase())}">${ficon(f.id)}<span class="fno">${esc(f.no)}</span><b>${esc(f.title)}</b><span class="chain">${[f.flow.by.map(r => r).join('/')].concat(fl.steps.map(s => s.r)).join(' → ')}${fl.close ? ' → <i>active</i> → close: ' + fl.close.map(s => s.r).join(' → ') : ''}</span>${can ? `<span class="btn sm only-wide">Start</span>` : `<span class="meta">Raised by ${f.flow.by.map(r => ROLES[r]).join(', ')}</span>`}</${can ? 'a' : 'div'}>`; }).join('')}</div></section>`).join('')}
    <p class="legend">Role codes: ${Object.entries(ROLES).map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}</p></div>`;
@@ -1028,14 +1057,16 @@ function viewRec(v, id) {
   const r = S.records.find(x => x.id === id); if (!r) { v.innerHTML = `<div class="band"><p class="empty">${S.loaded.rec ? 'Record not found.' : 'Loading…'}</p></div>`; return; }
   const rk = [id, r.upd, r.status, r.step, r.cstep, r.log.length, (r.files || []).length, r._pending, S.acting, S.admin, S.mySig ? 1 : 0, JSON.stringify(S.members).length, JSON.stringify(S.cfg.flows || {}).length, (S.actions || []).filter(x => x.src?.id === id).map(x => x.status + (x.owner || '') + (x.due || '')).join()].join('|');
   if (S.recKey === rk && $('#body', v)) return; S.recKey = rk;
+  const was = S.recSeen?.id === id ? S.recSeen : null, typed = was && $('#note', v) ? $('#note', v).value : '', lastBy = r.log[r.log.length - 1]?.u;
+  S.recSeen = { id, at: [r.status, r.step, r.cstep].join() };
   S.editing = null; const f = FORM[r.form], fl = flowOf(f, r), a = canAct(r), [l, c] = stLabel(r), d = r.data || {}, nf_ = findings(f, d);
   names([r.by, ...r.log.map(x => x.u)]);
   const steps = [{ t: 'Raised by ' + (ROLES[r.log[0]?.role] || 'originator'), done: r.status !== 'draft', who: r.log.find(x => x.a === 'Submitted') }];
-  let ai = 0; const appr = r.log.filter(x => x.a === 'Approved');
-  fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: (r.status === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(r.status), cur: r.status === 'review' && i === r.step, who: [...r.log].reverse().find(x => x.a === 'Approved' && x.t === s.t) }));
+  const [round, cround] = rounds(r);
+  fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: (r.status === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(r.status), cur: r.status === 'review' && i === r.step, who: round.find(x => x.a === 'Approved' && x.t === s.t) }));
   if (fl.close) { steps.push({ t: 'Active — engineer starts work', done: ['closing', 'closed', 'active', 'suspended'].includes(r.status), cur: r.status === 'active' || r.status === 'suspended' });
     steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(r.status), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
-    fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: [...r.log].reverse().find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
+    fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: cround.find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
   const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
   v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projName(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
      ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
@@ -1046,7 +1077,7 @@ function viewRec(v, id) {
      <textarea id="note" rows="2" placeholder="${a.ret || a.cret ? 'Comment (required to return)' : 'Comment (optional)'}"></textarea>
      <div class="bar">${a.approve ? '<button class="btn" data-a="approve">Approve & sign</button><button class="ghost danger" data-a="ret">Return to originator</button>' : ''}${a.capprove ? '<button class="btn" data-a="capprove">Sign close-out</button><button class="ghost danger" data-a="cret">Return — not ready to close</button>' : ''}
      ${a.closeReq ? '<button class="btn" data-a="closeReq">Request close-out</button>' : ''}${a.suspend ? '<button class="ghost danger" data-a="suspend">Suspend — stop work</button>' : ''}${a.reinstate ? '<button class="btn" data-a="reinstate">Reinstate permit</button>' : ''}
-     ${a.fclose ? '<button class="btn" data-a="fclose">Mark findings closed</button>' : ''}${a.edit ? `<a class="btn" href="#edit-${esc(r.id)}">Edit</a>${r.status === 'draft' ? '' : ''}` : ''}${a.cancel ? '<button class="ghost danger" data-a="cancel">Cancel form</button>' : ''}</div><p id="err" class="err" role="alert"></p></div>
+     ${a.fclose ? '<button class="btn" data-a="fclose">Mark findings closed</button>' : ''}${a.edit ? `<a class="btn" href="#edit-${esc(r.id)}">Edit</a>${r.status === 'draft' ? '' : ''}` : ''}${a.withdraw ? '<button class="ghost" data-a="withdraw">Take it back to correct</button>' : ''}${a.cancel ? '<button class="ghost danger" data-a="cancel">Cancel form</button>' : ''}</div><p id="err" class="err" role="alert"></p></div>
    ${notifyHTML(r)}<div class="band paper" id="body">${formHTML(f, d, true, !!a.live)}${a.live && f.sec.some(s => s.f.some(x => x[3]?.live)) ? '<div class="bar"><button class="ghost" id="saveLive">Save log updates</button></div>' : ''}</div>
    <div class="band"><h3>Audit trail</h3><table class="log"><tbody>${r.log.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}<br><span class="sub">${esc(ROLES[x.role] || '')}</span>${okSig(x.sig) ? `<br><img class="sigimg" alt="Signature of ${esc(nm(x.u))}" src="${x.sig}">` : ''}</td></tr>`).join('') || '<tr><td>Not yet submitted.</td></tr>'}</tbody></table>
    <div class="bar">${r.status !== 'draft' ? `<button class="btn" id="dlpdf">Download PDF (signed)</button><a class="ghost" href="#print-${esc(r.id)}">Print with QR</a>` : ''}<button class="ghost" id="dl">Word copy (no signatures)</button></div>
@@ -1055,6 +1086,8 @@ function viewRec(v, id) {
    ${(S.actions || []).some(x => x.src?.id === r.id) ? `<div class="band"><h3>Corrective actions from this form</h3><div class="cards">${S.actions.filter(x => x.src?.id === r.id).map(actionCard).join('')}</div></div>` : ''}`;
   const rf = $('#rfiles'); if (rf) rf.onchange = async () => { $('#rfn').textContent = 'Uploading…'; const files = await uploadFiles([...rf.files], r.proj, r.id); if (!files.length) { $('#rfn').textContent = ''; return; }
     const x = JSON.parse(JSON.stringify(r)); delete x.id; x.files = [...(r.files || []), ...files]; x.log.push({ u: S.me, role: S.acting, a: files.length + ' photo(s) added', at: Date.now() }); await Store.put('records', r.id, x); toast('Photo added'); };
+  if (typed && $('#note', v)) $('#note', v).value = typed;                                                    // redrawn under the reader: keep what they were writing
+  if (was && was.at !== S.recSeen.at && lastBy && lastBy !== S.me) toast(`${r.no || 'This form'} — ${l}`);   // someone else moved it while it was open
   signFiles(v);
   $$('.acard [data-aact]', v).forEach(b => b.onclick = () => { location.hash = 'actions'; });
   initSigPad();
@@ -1398,23 +1431,21 @@ async function boot() {
 
 /* ---------- notifications ---------- */
 S.notes = [];
-function targetsFor(x) {
-  const f = FORM[x.form], fl = flowOf(f, x); let role = null, ids = [];
-  if (x.status === 'review') role = fl.steps[x.step]?.r;
-  if (role === 'MGR') return { role, ids: x.mgr && x.mgr !== S.me ? [x.mgr] : [] }; else if (x.status === 'closing') role = fl.close[x.cstep]?.r; else if (x.status === 'findings') role = 'HSE';
-  const pinned = (x.status === 'review' ? fl.steps[x.step] : x.status === 'closing' ? fl.close[x.cstep] : null)?.u;
-  if (role && pinned) return { role, ids: pinned !== S.me ? [pinned] : [] };
-  if (role) ids = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === x.proj))).map(([id]) => id);
-  else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me) ids = [x.by];
-  return { role, ids };
+function targetsFor(x) {   // who is told after a change: the people who can sign the step it is waiting on; nobody able → the department heads (stuck)
+  const f = FORM[x.form], fl = flowOf(f, x), st = x.status === 'review' ? fl.steps[x.step] : x.status === 'closing' ? fl.close[x.cstep] : null, role = st ? st.r : x.status === 'findings' ? 'HSE' : null;
+  const heads = () => Object.entries(S.members).filter(([id, m]) => m.admin && id !== S.me && id !== x.by).map(([id]) => id), others = l => l.filter(id => id !== S.me);
+  if (role === 'MGR') return liveMember(x.mgr) ? { role, ids: others([x.mgr]) } : { role, ids: heads(), stuck: 1 };
+  if (st) { const can = st.u ? [st.u] : eligible(f, role, x.proj, x.by).map(p => p.id); return can.length ? { role, ids: others(can) } : { role, ids: heads(), stuck: 1 }; }
+  if (role) return { role, ids: others(signers(role, x.proj).map(p => p.id)) };
+  return { role, ids: ['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me ? [x.by] : [] };
 }
 async function notify(ids, data) {
   ids = [...new Set(ids.filter(Boolean))]; if (!ids.length || !S.sb) return;
   try { await S.sb.from('notifications').insert(ids.map(user_id => ({ user_id, data }))); S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {}
 }
 async function notifyRecord(id, x) {
-  const f = FORM[x.form], { role, ids } = targetsFor(x);
-  const title = role === 'MGR' ? `${x.no}: ${nm(x.by)} needs your approval as line manager` : role ? `${x.no} needs your signature` : `${x.no}: ${stLabel(x)[0]}`;
+  const f = FORM[x.form], { role, ids, stuck } = targetsFor(x);
+  const title = stuck ? `${x.no} is stuck: nobody can sign as ${ROLES[role] || role} on ${x.proj}` : role === 'MGR' ? `${x.no}: ${nm(x.by)} needs your approval as line manager` : role ? `${x.no} needs your signature` : `${x.no}: ${stLabel(x)[0]}`;
   const body = `${f.title} · ${projName(x.proj)}${x.data?.location ? ' · ' + x.data.location : ''}${x.log?.at(-1)?.n ? ' — “' + x.log.at(-1).n + '”' : ''}`;
   await notify(ids, { title, body, href: '#rec-' + id });
 }
@@ -1883,7 +1914,7 @@ async function downloadPDF(r) {
 /* ---------- the route: who signs, chosen before submit, confirmed on one screen ---------- */
 function routePlan(f, d) {
   const fl = baseFlow(f), out = [];
-  const add = (kind, st, i) => { const people = d.proj ? signers(st.r, d.proj) : [], q = d.asg?.[kind]?.[i]; let u = q && q.r === st.r ? q.u : '';
+  const add = (kind, st, i) => { const people = d.proj ? eligible(f, st.r, d.proj, d.by || S.me) : [], q = d.asg?.[kind]?.[i]; let u = q && q.r === st.r ? q.u : '';
     if (u && u !== '*' && !people.some(p => p.id === u)) u = ''; if (u === '*' && people.length < 2) u = '';
     if (!u && people.length === 1) u = people[0].id;
     out.push({ kind, i, r: st.r, t: st.t, people, u }); };
@@ -2189,7 +2220,7 @@ function officialHTML(r, signed) {
   const f = FORM[r.form], d = r.data || {}, fl = flowOf(f, r), out = [], lay = OF_LAY[r.form], log = r.log || [];
   const defs = {}; f.sec.forEach(s => s.f.forEach(x => { defs[x[0]] = x; }));
   const used = new Set(), usedSig = new Set(); let closeShown = false;
-  const last = (a, t) => [...log].reverse().find(x => x.a === a && (t == null || x.t === t));
+  const [round, cround] = rounds(r), last = (a, t) => (a === 'Close-out signed' ? cround : round).find(x => x.a === a && (t == null || x.t === t));   // signatures of the current round only
   const boxes = (ops, on) => ops.map(op => `<span class="op">${ofBox(on(op))}${esc(op)}</span>`).join('');
   const fval = (def, v, row, dp) => { if (!def) return ''; const t = def[2], o = def[3] || {};
     return t === 'd' ? esc(fmtD(v)) : t === 'chk' ? boxes(o.o, op => (v || []).includes(op)) : t === 'yesno' ? boxes(['Yes', 'No'], op => v === op)
