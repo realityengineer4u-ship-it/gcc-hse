@@ -1587,15 +1587,16 @@ function qrInto(el, text) { try { el.innerHTML = ''; new QRCode(el, { text, widt
 const verifyUrl = id => location.origin + location.pathname + '#verify-' + id;
 function viewPrint(v, id) {
   const r = S.records.find(x => x.id === id); if (!r) { v.innerHTML = `<div class="band"><p class="empty">${S.loaded.rec ? 'Record not found.' : 'Loading…'}</p></div>`; return; }
-  const f = FORM[r.form], d = r.data || {}, [l, c] = stLabel(r);
+  const f = FORM[r.form], [l] = stLabel(r), land = OF_LAND.has(r.form);
+  // the same sheet as the signed PDF: the company's form, cell by cell. The header sits in a <thead> so the printer repeats it on every page.
+  ofStyle(); let pg = $('#ofpage'); if (!pg) { pg = document.createElement('style'); pg.id = 'ofpage'; document.head.appendChild(pg); } pg.textContent = `@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:8mm}`;
   v.innerHTML = `<div class="band noprint"><div class="bar"><button class="btn" id="pp">Print / Save as PDF</button><a class="ghost" href="#rec-${esc(id)}">Back to permit</a></div><p class="sub">Print it and post it at the work location. Anyone can scan the code to see the live status — valid, expired, suspended or closed.</p></div>
-   <div class="band printsheet"><div class="ph"><div><div class="fno">GCC Contracting · ${esc(f.no)}</div><h1>${esc(f.title)}</h1><p class="big">${esc(r.no || '')}</p>
-     <table class="kv"><tr><td>Project</td><td>${esc(r.proj)} · ${esc(projName(r.proj))}</td></tr><tr><td>Location</td><td>${esc(d.location || d.area || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(d.date))} ${esc(d.from || '')}${d.to ? '–' + esc(d.to) : ''}</td></tr><tr><td>Status when printed</td><td><span class="pill ${c}">${esc(l)}</span></td></tr></table></div>
-     <div class="qrbox"><div id="qr"></div><small>Scan to check live status</small></div></div>
-     ${formHTML(f, d, true)}
-     <h3>Signatures</h3><table class="log"><tbody>${r.log.map(x => `<tr><td>${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? ' “' + esc(x.n) + '”' : ''}</td><td>${esc(nm(x.u))} · ${esc(ROLES[x.role] || '')}${okSig(x.sig) ? `<br><img class="sigimg" alt="Signature" src="${x.sig}">` : ''}</td></tr>`).join('')}</tbody></table>
-     ${(r.files || []).length ? '<h3>Photos</h3>' + filesHTML(r.files) : ''}</div>`;
+   <div class="band printsheet"><div class="scroll"><div class="of ofscr" style="min-width:${land ? 1040 : 740}px"><table class="ofpt"><thead><tr><td>${ofHeaderHTML(f, 'gcc-logo2.png')}</td></tr></thead><tbody><tr><td>${officialHTML(r, true)}
+     <table class="blk"><tr><td class="ofn">Signed electronically in GCC HSE Hub. Status when printed: <b>${esc(l)}</b> · printed ${esc(fmtDT(Date.now()))}.<br>Scan the code to see the live status of this record.</td><td class="c" style="width:104px"><div id="qr"></div></td></tr></table>
+     ${(r.files || []).length ? '<p class="ofp"><b>Photos</b></p>' + filesHTML(r.files) : ''}</td></tr></tbody></table></div></div></div>`;
   qrInto($('#qr'), verifyUrl(id)); $('#pp').onclick = () => window.print(); signFiles(v);
+  const sh = $('.ofscr', v), fit = () => { if (sh.isConnected) sh.style.zoom = Math.max(.5, Math.min(1, sh.parentElement.clientWidth / (land ? 1040 : 740))); };   // shrink the sheet towards the phone's width (zoom is locked in the app) but keep it readable; print resets it
+  fit(); addEventListener('resize', fit, { once: true });
 }
 async function viewVerify(v, id) {
   if (S.verifyShown === id) return; S.verifyShown = id;
@@ -1938,7 +1939,9 @@ const OF_CSS = `.of{font:11px/1.35 Arial,Helvetica,sans-serif;color:#000;backgro
 .of .hd .dc div{padding:3px 6px;border-bottom:1px solid #000}.of .hd .dc div:last-child{border-bottom:0}.of .c{text-align:center}
 .of .bx{display:inline-block;width:10px;height:10px;border:1px solid #000;margin:0 4px 0 0;vertical-align:-1px;text-align:center;font-size:10px;line-height:10px}
 .of .op{display:inline-block;margin:1px 14px 1px 0;white-space:nowrap}.of .sg{height:46px}.of .sg img{height:40px}.of .sub2 td{background:#e2efd9;font-weight:bold}.of .ofn{font-size:10px}.of .blk{margin-top:8px}.of .v{min-height:15px}
-.of .sh{background:#d9d9d9;font-weight:bold}.of .fl{font-weight:bold}.of .fl .fv,.of .fl .op{font-weight:normal}.of .pv .fv{font-weight:bold}.of .pv .op{font-weight:normal}.of .ofp{margin:7px 0 3px;font-size:11px}.of .si{height:30px;vertical-align:middle}.of .sl{margin-top:3px}.of .sp{display:inline-block}.of .sec td{text-transform:none}`;
+.of .sh{background:#d9d9d9;font-weight:bold}.of .fl{font-weight:bold}.of .fl .fv,.of .fl .op{font-weight:normal}.of .pv .fv{font-weight:bold}.of .pv .op{font-weight:normal}.of .ofp{margin:7px 0 3px;font-size:11px}.of .si{height:30px;vertical-align:middle}.of .sl{margin-top:3px}.of .sp{display:inline-block}.of .sec td{text-transform:none}
+.of .ofpt>thead>tr>td,.of .ofpt>tbody>tr>td{border:0;padding:0}.of .ofpt>thead>tr>td{padding-bottom:8px}.of.ofscr{padding:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.of #qr img,.of #qr canvas{width:84px!important;height:84px!important;padding:0;border:0}
+@media print{.of.ofscr{min-width:0!important;padding:0 2px;zoom:1!important}.printsheet .scroll{overflow:visible!important}}`;
 const ofBox = on => `<span class="bx">${on ? '&#10003;' : ''}</span>`;
 const ofTxt = v => esc(v ?? '').replace(/\n/g, '<br>');
 const ofHeaderHTML = (f, logo) => `<table class="hd"><colgroup><col style="width:18%"><col style="width:57%"><col style="width:25%"></colgroup><tr><td>${logo ? `<img src="${logo}" alt="GCC" width="104" height="48">` : '<b style="font-size:22px">GCC</b>'}</td><td class="ti">${esc(OF_TITLE[f.id] || f.title)}</td><td class="dc"><div>Form # ${esc(OF_NO[f.id] || f.no)}</div><div>${OF_REV}</div><div>${OF_DATE[f.id] || OF_ISSUE}</div></td></tr></table>`;
