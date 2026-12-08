@@ -266,7 +266,7 @@ body.out #offbar,body.editing #offbar{bottom:0;padding-bottom:calc(5px + var(--s
   .mx td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}.mx td:nth-child(2)::before{display:none}
   /* weekly entry */
   .wke thead{display:none}.wke tbody{display:block}.wke tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
-  .wke td{border:0;padding:0}.wke td.sn{display:none}.wke td:nth-child(2){grid-column:1/-1;font-weight:600}.wke td[colspan]{grid-column:1/-1}
+  .wke td{border:0;padding:0}.wke td.sn{display:none}.wke td:nth-child(2){grid-column:1/-1;font-weight:600}.wke td[colspan],.wke td:nth-child(6){grid-column:1/-1}
   .wke td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}.wke td:nth-child(2)::before,.wke tr.subh td::before{display:none}
   .wke tr.subh{display:flex;gap:8px;padding:8px 10px;margin-top:10px;border-radius:8px;background:var(--dnb);border:0}.wke tr.subh td{background:none}
   .wke td input{min-width:0;min-height:46px}
@@ -735,7 +735,7 @@ const actingRoles = () => S.admin ? [S.acting] : (member().roles || []);
 const hasRole = r => actingRoles().includes(r);
 const onProj = p => S.admin || (member().projects || []).some(x => x === 'ALL' || x === p);   // a role counts only on a project you belong to
 const approved = () => S.admin || member().status === 'approved';
-const can = p => S.admin || (approved() && (member().perms || []).includes(p));
+const can = p => S.admin || (approved() && ((member().perms || []).includes(p) || (p === 'weekly' && (member().roles || []).includes('HSE'))));   // every HSE officer keeps the weekly report of their own project (10_weekly_hse.sql)
 const readOnly = () => !S.admin && approved() && !(member().roles || []).length;
 const myProjects = () => { const all = S.cfg.projects.map(x => x.code), p = member().projects || []; return S.admin || p.includes('ALL') ? all : p; };
 const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c || '—';
@@ -894,11 +894,11 @@ function refreshCalcs(root) {
 }
 
 /* ================= weekly report (GCC/IMS/HSE/009) ================= */
-const WSEC = [['A', 'Manpower', 1, 6], ['B', 'Leading indicators', 7, 22], ['C', 'Lagging indicators', 23, 28], ['E', 'Consultant & authority reports', 29, 32], ['F', 'Environment & waste', 33, 39], ['G', 'Cost of incidents / penalties (AED)', 40, 48], ['H', 'Training topics', 49, 53]];
-const WITEMS = {1:'Average no. of manpower on site',2:'Man-hours worked',3:'Total safe man-hours worked',4:'Man-hours worked since last LTI',5:'LTI frequency rate',6:'LTI severity rate',7:'No. of inducted workers / staff',8:'TBT meetings conducted (crew talks)',9:'No. of TBT attendees',10:'HSE meetings with PMC, consultant & contractor',11:'Sub-contractor HSE meeting by main contractor',12:'HSE training (internal)',13:'HSE training (internal) attendees',14:'HSE training session (3rd party)',15:'HSE inspections (equipment, fire extinguisher, etc.)',16:'HSE audit / inspection by consultant',17:'HSE audit by contractor',18:'Joint HSE inspection',19:'HSE site inspection report observations',20:'HSE violation / notice issued',21:'HSE recognition / award / best practices',22:'Near-miss incidents reported',23:'First aid case incident',24:'Medical treatment case (occupational)',25:'Medical treatment case (non-occupational)',26:'Lost time injuries (> 3 days absent)',27:'Property damage / theft incidents',28:'Environment incident',29:'NCR received',30:'SOR received',31:'Municipality improvement notice / inspection report',32:'Municipality prohibition notice',33:'Water consumption (gal)',34:'Diesel consumption (gal)',35:'Electricity consumption (kWh)',36:'Solid waste generation (m³)',37:'Liquid waste generation (gal)',38:'Solid hazardous waste',39:'Liquid hazardous waste',40:'Cost — first aid cases',41:'Cost — medical treatment cases',42:'Cost — lost time incidents',43:'Cost — property damage / theft',44:'Cost — environmental incidents',45:'Penalties issued — internal staff / workers',46:'Penalties issued to subcontractors',47:'Penalties received from consultant & client',48:'Penalties received from authorities',49:'Tool box talk topic',50:'Internal training topics',51:'Onsite training topics',52:'3rd party training',53:'Others (emergency drills, HSE alerts etc.)'};
-const TXT = new Set([49, 50, 51, 52, 53]);
+const WSEC = [['A', 'Manpower', 1, 6], ['B', 'Leading indicators', 7, 22], ['C', 'Lagging indicators', 23, 28], ['E', 'Consultant & authority reports', 29, 32], ['F', 'Environment & waste', 33, 39], ['G', 'Cost of incidents / penalties (AED)', 40, 48], ['H', 'Training topics', 49, 53], ['+', 'Asked for by head office (consolidated report, form 065)', 54, 56]];
+const WITEMS = {1:'Average no. of manpower on site',2:'Man-hours worked',3:'Total safe man-hours worked',4:'Man-hours worked since last LTI',5:'LTI frequency rate',6:'LTI severity rate',7:'No. of inducted workers / staff',8:'TBT meetings conducted (crew talks)',9:'No. of TBT attendees',10:'HSE meetings with PMC, consultant & contractor',11:'Sub-contractor HSE meeting by main contractor',12:'HSE training (internal)',13:'HSE training (internal) attendees',14:'HSE training session (3rd party)',15:'HSE inspections (equipment, fire extinguisher, etc.)',16:'HSE audit / inspection by consultant',17:'HSE audit by contractor',18:'Joint HSE inspection',19:'HSE site inspection report observations',20:'HSE violation / notice issued',21:'HSE recognition / award / best practices',22:'Near-miss incidents reported',23:'First aid case incident',24:'Medical treatment case (occupational)',25:'Medical treatment case (non-occupational)',26:'Lost time injuries (> 3 days absent)',27:'Property damage / theft incidents',28:'Environment incident',29:'NCR received',30:'SOR received',31:'Municipality improvement notice / inspection report',32:'Municipality prohibition notice',33:'Water consumption (gal)',34:'Diesel consumption (gal)',35:'Electricity consumption (kWh)',36:'Solid waste generation (m³)',37:'Liquid waste generation (gal)',38:'Solid hazardous waste',39:'Liquid hazardous waste',40:'Cost — first aid cases',41:'Cost — medical treatment cases',42:'Cost — lost time incidents',43:'Cost — property damage / theft',44:'Cost — environmental incidents',45:'Penalties issued — internal staff / workers',46:'Penalties issued to subcontractors',47:'Penalties received from consultant & client',48:'Penalties received from authorities',49:'Tool box talk topic',50:'Internal training topics',51:'Onsite training topics',52:'3rd party training',53:'Others (emergency drills, HSE alerts etc.)',54:'Mass tool box talk topic',55:'NCR open (not yet closed)',56:'SOR open (not yet closed)'};
+const TXT = new Set([49, 50, 51, 52, 53, 54]), ONE = new Set([55, 56]);   // ONE: a count as it stands today, no this-year / cumulative
 const MET = [2, 1, 3, 23, 24, 26, 22, 20, 29, 30, 8, 9, 13, 15, 19, 33, 34, 36, 37];
-function numv(v) { if (v == null || v === '') return null; if (typeof v === 'number') return v; const s = String(v).replace(/,/g, '').replace(/aed/i, '').trim(); if (/^[-_–]+$|^n\/?a$/i.test(s)) return null; const n = Number(s); return isFinite(n) ? n : NaN; }
+function numv(v) { if (v == null || v === '') return null; if (typeof v === 'number') return v; const s = String(v).replace(/,/g, '').replace(/aed/i, '').trim(); if (s === '' || /^[-_–]+$|^n\/?a$/i.test(s)) return null; /* a cell holding only a space is empty, not zero */ const n = Number(s); return isFinite(n) ? n : NaN; }
 function mondayOf(dt) { const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 function findDate(s) { if (!s) return null; s = String(s);
@@ -915,9 +915,10 @@ function parseSheet(rows, fname) {
   for (const row of rows) { const txt = row.slice(0, 3).filter(x => x != null).join(' ').trim();
     for (const k of ['Project Name', 'Project Number', 'Division', 'Week']) if (!meta[k] && txt.startsWith(k)) { const rest = row.slice(1, 6).filter(x => x != null && String(x).trim()); meta[k] = String(rest[0] ?? txt.slice(k.length)).replace(/^[\s:]+/, '').trim() || txt.slice(k.length).replace(/^[\s:]+/, ''); }
     const sn = parseInt(String(row[0] ?? '').trim(), 10); if (!(sn >= 1 && sn <= 53) || !row[1] || String(row[0]).trim() !== String(sn)) continue;
-    if (TXT.has(sn)) { items[sn] = { t: [row[2], row[3], row[4]].filter(x => x != null && String(x).trim() && !/^n\/?a$/i.test(String(x).trim())).join(' · ') }; continue; }
+    if (TXT.has(sn)) { items[sn] = { t: [row[2], row[3], row[4]].filter(x => x != null && String(x).trim() && !/^n\/?a$/i.test(String(x).trim())).map(x => String(x).replace(/\r\n?/g, '\n').trim()).join(' · ') }; continue; }
     const it = {}; [['w', 2], ['y', 3], ['c', 4]].forEach(([c, i]) => { let v = numv(row[i]); const lbl = c === 'w' ? 'this week' : c === 'y' ? 'this year' : 'cumulative';
-      if (Number.isNaN(v)) { const mm = String(row[i]).replace(/,/g, '').match(/^\s*(-?\d*\.?\d+)/); if (mm) { v = Number(mm[1]); issues.push(`Item ${sn} (${lbl}) had text “${String(row[i]).slice(0, 30)}” — read as ${nf(v)}`); } else { issues.push(`Item ${sn} (${lbl}) is not a number: “${String(row[i]).slice(0, 30)}” — left blank`); v = null; } } it[c] = v; }); items[sn] = it; }
+      if (Number.isNaN(v)) { const mm = String(row[i]).replace(/,/g, '').match(/^\s*(-?\d*\.?\d+)/); if (mm) { v = Number(mm[1]); issues.push(`Item ${sn} (${lbl}) had text “${String(row[i]).slice(0, 30)}” — read as ${nf(v)}`); } else { issues.push(`Item ${sn} (${lbl}) is not a number: “${String(row[i]).slice(0, 30)}” — left blank`); v = null; } } it[c] = v; }); const rk = row[5] == null ? '' : String(row[5]).replace(/\r\n?/g, '\n').trim(); if (rk && rk !== '.') it.r = rk; items[sn] = it;
+    if (sn === 29 || sn === 30) { const om = rk.match(/open\s*[:\-–]?\s*(\d+)/i); if (om) items[sn + 26] = { w: +om[1] }; } }
   const proj = detectProj(meta, fname), n = Object.keys(items).length;
   if (n < 45) issues.push(`Only ${n} of 53 items recognised — is this the GCC/IMS/HSE/009 format?`);
   if (!proj) issues.push('Project number not recognised — pick it manually');
@@ -1159,7 +1160,7 @@ function viewDash(v) {
   const neg = new Set([23, 24, 26, 20, 29, 30]), issues = D.flatMap(d => (d.issues || []).map(i => [d.proj, i]));
   const cost = [40, 41, 42, 43, 44].reduce((s, sn) => s + (T(sn) || 0), 0), pen = [45, 46, 47, 48].reduce((s, sn) => s + (T(sn) || 0), 0);
   v.innerHTML = `<div class="band head dash"><div><span class="fno">Form GCC/HSE/forms-065 · consolidated from ${D.length} project reports</span><h1>${T(26) ? `${nf(T(26))} lost-time injury this week` : 'No lost-time injury this week'} — ${nf(T(23))} first-aid cases across ${D.length} projects</h1>
-     <div class="filters"><label>Week <select id="wk">${ws.map(w => `<option value="${w}" ${w === S.wk ? 'selected' : ''}>${wkLabel(w)}</option>`).join('')}</select></label><button class="ghost" id="xl">Export consolidated Excel</button><a class="ghost" href="#weekly">Upload / enter reports</a></div>
+     <div class="filters"><label>Week <select id="wk">${ws.map(w => `<option value="${w}" ${w === S.wk ? 'selected' : ''}>${wkLabel(w)}</option>`).join('')}</select></label><button class="btn" id="xl65">Excel report (form 065, with charts)</button><button class="ghost" id="xl">Plain table + data checks</button><a class="ghost" href="#weekly">Upload / enter reports</a></div>
      ${miss.length ? `<p class="note bad">Not received this week: ${miss.map(c => esc(c + ' ' + projName(c))).join(', ')}</p>` : ''}</div></div>
    <div class="band"><div class="kpis">${kpi(1, 'Average manpower on site')}${kpi(2, 'Man-hours worked this week')}<div class="kpi"><span>Cumulative safe man-hours</span><b>${nf(T(3, 'c'))}</b></div><div class="kpi"><span>LTI frequency rate (cumulative, per 1M h)</span><b>${nf(ltifr, 3)}</b><i class="sub">${nf(cumLTI)} LTI / ${nf(cumMH)} h</i></div>
      ${kpi(23, 'First aid cases', false)}${kpi(24, 'Medical treatment (occupational)', false)}${kpi(22, 'Near misses reported')}${kpi(20, 'Violations / notices issued', false)}<div class="kpi"><span>Recordable case frequency (MTC+LTI, cumulative)</span><b>${nf(trcf, 2)}</b></div>${kpi(29, 'NCRs received', false)}${kpi(30, 'SORs received', false)}<div class="kpi"><span>Cost of incidents (AED)</span><b>${nf(cost)}</b></div><div class="kpi"><span>Penalties issued / received (AED)</span><b>${nf(pen)}</b></div></div></div>
@@ -1169,14 +1170,15 @@ function viewDash(v) {
    <div class="band"><h2>Project league table — this week</h2><div class="scroll"><table class="league"><thead><tr><th>Project</th>${LT.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${D.slice().sort((a, b) => (b.items?.[2]?.w || 0) - (a.items?.[2]?.w || 0)).map(d => `<tr><td><b>${esc(d.proj)}</b> <span class="sub">${esc(projName(d.proj))}</span></td>${LT.map(([sn]) => { const x = d.items?.[sn]?.w, a = typeof x === 'number' ? x / lmax[sn] : 0; return `<td class="${neg.has(sn) && x ? 'hneg' : 'hpos'}" style="--a:${(a * .55).toFixed(2)}">${nf(x)}</td>`; }).join('')}</tr>`).join('')}
      <tr class="tot"><td>Total</td>${LT.map(([sn]) => `<td>${nf(T(sn))}</td>`).join('')}</tr></tbody></table></div></div>
    <div class="band three"><div><h2>Leading indicators</h2><table class="kv">${[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
-     <div><h2>Environment & waste</h2><table class="kv">${[33, 34, 35, 36, 37, 38, 39].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table><h2>Authority</h2><table class="kv">${[31, 32, 27, 28].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
+     <div><h2>Environment & waste</h2><table class="kv">${[33, 34, 35, 36, 37, 38, 39].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table><h2>Authority</h2><table class="kv">${[31, 32, 27, 28, 55, 56].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
      <div><h2>Cost & penalties (AED)</h2><table class="kv">${[40, 41, 42, 43, 44, 45, 46, 47, 48].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div></div>
    <div class="band"><h2>Training & TBT topics</h2><div class="topics">${D.map(d => `<div><b>${esc(d.proj)}</b>${[49, 50, 51].map(sn => d.items?.[sn]?.t ? `<p><span class="sub">${['TBT', 'Internal', 'Onsite'][sn - 49]}:</span> ${esc(d.items[sn].t)}</p>` : '').join('')}</div>`).join('')}</div></div>
+   <div class="band" id="wk65box"></div>
    <div class="band"><h2>Data checks <span class="n">${issues.length}</span></h2>${issues.length ? `<ul class="issues">${issues.map(([p, i]) => `<li><b>${esc(p)}</b> ${esc(i)}</li>`).join('')}</ul>` : '<p class="empty">No data problems found.</p>'}
      <details><summary>Source files</summary><ul class="issues">${D.map(d => `<li><b>${esc(d.proj)}</b> ${esc(d.src || 'entered online')} · period “${esc(d.range || '')}” · ${esc(nm(d.by))} ${fmtDT(d.at)}</li>`).join('')}</ul></details></div>`;
   names(D.map(d => d.by));
   $('#wk').onchange = e => { S.wk = e.target.value; render(); }; $('#met').onchange = e => { S.metric = +e.target.value; render(); };
-  $$('[data-col]').forEach(b => b.onclick = () => { S.mcol = b.dataset.col; render(); }); $('#xl').onclick = () => exportXL(D);
+  $$('[data-col]').forEach(b => b.onclick = () => { S.mcol = b.dataset.col; render(); }); $('#xl').onclick = () => exportXL(D); $('#xl65').onclick = () => export065(S.wk); wk65UI(D);
   drawTrend();
 }
 let trendRO;
@@ -1222,16 +1224,16 @@ function entry() { const box = $('#entry'); if (!box || !S.ep || !S.ew) return;
   const w = mondayOf(new Date(...S.ew.split('-').map((x, i) => i === 1 ? x - 1 : +x))), id = `${w}_${S.ep}`, cur = S.weekly.find(d => d.week === w && d.proj === S.ep);
   const last = S.weekly.filter(d => d.proj === S.ep && d.week < w).sort((a, b) => b.week.localeCompare(a.week))[0], it = cur?.items || {};
   box.innerHTML = `<p class="sub">${cur ? 'Editing the saved report for ' : 'New report for '}${esc(S.ep)} · ${wkLabel(w)}${last && !cur ? ` — “This year” and “Cumulative” pre-fill from ${wkLabel(last.week)} + this week` : ''}</p>
-   <form id="ef" class="paper"><div class="scroll"><table class="grid wke"><thead><tr><th>SN</th><th>Description</th><th>This week</th><th>This year</th><th>Cumulative</th></tr></thead><tbody>${WSEC.map(([c, h, a, b]) => `<tr class="subh"><td>${c}</td><td colspan="4">${esc(h)}</td></tr>` + Array.from({ length: b - a + 1 }, (_, k) => a + k).map(sn => TXT.has(sn) ? `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td><td colspan="3"><input data-sn="${sn}" data-c="t" value="${esc(it[sn]?.t || '')}"></td></tr>` :
-     `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td>${['w', 'y', 'c'].map(cc => `<td><input type="number" step="any" data-sn="${sn}" data-c="${cc}" value="${esc(it[sn]?.[cc] ?? '')}" ${last && !cur && cc !== 'w' && ![1, 4, 5, 6].includes(sn) ? `data-base="${esc(last.items?.[sn]?.[cc] ?? '')}"` : ''}></td>`).join('')}</tr>`).join('')).join('')}</tbody></table></div>
-   <p class="sub" id="sysw" style="padding:0 12px"></p><div class="bar" style="padding:0 12px 12px"><button class="btn">Save week</button><button class="ghost" type="button" id="sysfill">Fill from system data</button></div></form>`;
-  const ef = $('#ef');
+   <form id="ef" class="paper"><div class="scroll"><table class="grid wke"><thead><tr><th>SN</th><th>Description</th><th>This week</th><th>This year</th><th>Cumulative</th><th>Remarks</th></tr></thead><tbody>${WSEC.map(([c, h, a, b]) => `<tr class="subh"><td>${c}</td><td colspan="5">${esc(h)}</td></tr>` + Array.from({ length: b - a + 1 }, (_, k) => a + k).map(sn => TXT.has(sn) ? `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td><td colspan="4"><textarea rows="2" data-sn="${sn}" data-c="t">${esc(it[sn]?.t || '')}</textarea></td></tr>` : ONE.has(sn) ? `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td><td><input type="number" step="any" data-sn="${sn}" data-c="w" value="${esc(it[sn]?.w ?? '')}"></td><td colspan="3"><textarea rows="1" data-sn="${sn}" data-c="r" placeholder="Remarks">${esc(it[sn]?.r || '')}</textarea></td></tr>` :
+     `<tr><td class="sn">${sn}</td><td>${esc(WITEMS[sn])}</td>${['w', 'y', 'c'].map(cc => `<td><input type="number" step="any" data-sn="${sn}" data-c="${cc}" value="${esc(it[sn]?.[cc] ?? '')}" ${last && !cur && cc !== 'w' && ![1, 4, 5, 6].includes(sn) ? `data-base="${esc(last.items?.[sn]?.[cc] ?? '')}"` : ''}></td>`).join('')}<td><textarea rows="1" data-sn="${sn}" data-c="r">${esc(it[sn]?.r || '')}</textarea></td></tr>`).join('')).join('')}</tbody></table></div>
+   <p class="sub" id="sysw" style="padding:0 12px"></p><div class="bar" style="padding:0 12px 12px"><button class="btn">Save week</button><button class="ghost" type="button" id="sysfill">Fill from system data</button>${cur ? '<button class="ghost" type="button" id="x009">Download Excel (form 009)</button>' : ''}</div></form>`;
+  const ef = $('#ef'); if ($('#x009')) $('#x009').onclick = () => export009(cur);
   $('#sysfill').onclick = () => { const { out, why } = systemCounts(S.ep, w); if (!why.length) { $('#sysw').textContent = 'No inductions, training, inspections or actions recorded in the system for this project and week.'; return; }
     Object.entries(out).forEach(([sn, val]) => { const i = $(`[data-sn="${sn}"][data-c="w"]`, ef); if (i) { i.value = val; i.dispatchEvent(new Event('input', { bubbles: true })); } });
     $('#sysw').innerHTML = 'Filled from the system — check before saving:<br>' + why.map(esc).join('<br>'); };
   ef.addEventListener('input', e => { const i = e.target; if (i.dataset.c !== 'w') return; $$(`[data-sn="${i.dataset.sn}"][data-base]`, ef).forEach(o => { if (o.dataset.base !== '') o.value = (Number(o.dataset.base) || 0) + (Number(i.value) || 0); }); });
-  ef.onsubmit = async e => { e.preventDefault(); const items = {}; $$('[data-sn]', ef).forEach(i => { const sn = i.dataset.sn; items[sn] ||= {}; items[sn][i.dataset.c] = i.dataset.c === 't' ? i.value : (i.value === '' ? null : Number(i.value)); });
-    await Store.put('weekly', id, { week: w, proj: S.ep, items, issues: [], src: 'Entered online', range: wkLabel(w), by: S.me, at: Date.now() }); toast('Saved ' + S.ep + ' for ' + wkLabel(w)); };
+  ef.onsubmit = async e => { e.preventDefault(); const items = {}; $$('[data-sn]', ef).forEach(i => { const sn = i.dataset.sn; items[sn] ||= {}; const c = i.dataset.c; if (c === 'r') { if (i.value.trim()) items[sn].r = i.value.trim(); } else items[sn][c] = c === 't' ? i.value : (i.value === '' ? null : Number(i.value)); });
+    await Store.put('weekly', id, { week: w, proj: S.ep, items, issues: [], src: cur?.src && cur.src !== 'Entered online' ? cur.src + ' · edited online' : 'Entered online', range: cur?.range || wkLabel(w), meta: cur?.meta, by: S.me, at: Date.now() }); S.dirty = 0; toast('Saved ' + S.ep + ' for ' + wkLabel(w)); };
 }
 
 /* ---------- admin ---------- */
@@ -2311,6 +2313,78 @@ function officialHTML(r, signed) {
   return out.join('');
 }
 function ofStyle() { if (!$('#ofcss')) { const st = document.createElement('style'); st.id = 'ofcss'; st.textContent = OF_CSS; document.head.appendChild(st); } }
+
+/* ---------- weekly report: Excel in the company's own two files ----------
+   The head office works with two workbooks: each project's GCC/IMS/HSE/009 and the consolidated GCC/HSE/forms-065 with its dashboard,
+   statistics sheets and 17 charts, all fed by one "Data" sheet. `site/tpl/w009.xlsx` and `site/tpl/w065.xlsx` are those two files with
+   every figure and name taken out (tools/make_weekly_templates.py). Here the template is opened as a zip, the data cells are written
+   into the sheet XML and it is zipped again — nothing else is touched, so the formulas, charts and print set-up stay the company's own;
+   Excel works the formulas out when the file opens (fullCalcOnLoad). Only cells that exist in the template are written.
+   065 has 15 project columns: `S.cfg.wk65` says which project sits in which (default: the first 15 in Settings). */
+const R65 = sn => sn <= 6 ? sn + 7 : sn <= 22 ? sn + 8 : sn <= 28 ? sn + 9 : sn <= 32 ? sn + 10 : sn <= 39 ? sn + 11 : sn <= 48 ? sn + 12 : ({ 49: 62, 54: 63, 50: 64, 51: 65, 52: 66, 53: 67, 55: 68, 56: 69 })[sn];
+const R09 = sn => sn <= 6 ? sn + 10 : sn <= 22 ? sn + 11 : sn <= 28 ? sn + 12 : sn <= 32 ? sn + 13 : sn <= 39 ? sn + 14 : sn <= 48 ? sn + 15 : sn <= 53 ? sn + 16 : null;
+const XCOL = n => { let s = ''; while (n) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = (n - 1 - r) / 26; } return s; };
+const STAT65 = { B: 0, C: 1, D: 2, E: 3, F: 4, G: 5, H: 6, I: 7, J: 8, K: 9, L: 13, M: 14, N: 11, O: 10, P: 12 }, STAT65_ROWS = [1, 20, 22, 24, 41, 44, 61, 78, 81];
+const xmlEsc = s => String(s).replace(/[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function xlFill(xml, map) {
+  return xml.replace(/<c r="([A-Z]+\d+)"([^>]*?)(\/>|>[\s\S]*?<\/c>)/g, (m, ref, a) => { if (!(ref in map)) return m; const v = map[ref], s = (a.match(/ s="\d+"/) || [''])[0]; delete map[ref];
+    if (v == null || v === '') return `<c r="${ref}"${s}/>`;
+    if (typeof v === 'number') return isFinite(v) ? `<c r="${ref}"${s}><v>${v}</v></c>` : `<c r="${ref}"${s}/>`;
+    return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; });
+}
+async function xlTemplate(file, sheets, allParts) {
+  if (!window.XLSX?.CFB) throw new Error('Excel library still loading — try again in a moment');
+  const res = await fetch('tpl/' + file); if (!res.ok) throw new Error('Template not found (' + res.status + ')');
+  const zip = XLSX.CFB.read(new Uint8Array(await res.arrayBuffer()), { type: 'array' }), dec = new TextDecoder(), enc = new TextEncoder(), left = [];
+  const edit = (path, fn) => { const e = XLSX.CFB.find(zip, '/' + path); if (!e) throw new Error('Template part missing: ' + path); e.content = enc.encode(fn(dec.decode(new Uint8Array(e.content)))); };
+  Object.entries(sheets).forEach(([path, map]) => { edit(path, x => xlFill(x, map)); left.push(...Object.keys(map)); });
+  if (allParts) zip.FullPaths.forEach((p, i) => { if (allParts.re.test(p)) zip.FileIndex[i].content = enc.encode(allParts.fn(dec.decode(new Uint8Array(zip.FileIndex[i].content)))); });
+  if (left.length) console.warn('weekly export: cells not in the template', left);
+  const out = XLSX.CFB.write(zip, { fileType: 'zip', type: 'array', compression: true });
+  return new Blob([out instanceof Uint8Array ? out : new Uint8Array(out)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const dmy = (d, sep = '/') => `${pad(d.getDate())}${sep}${pad(d.getMonth() + 1)}${sep}${d.getFullYear()}`;
+const wkEnds = wk => { const [y, m, d] = wk.split('-').map(Number); return [new Date(y, m - 1, d), new Date(y, m - 1, d + 6)]; };
+const wk65Slots = () => { const all = S.cfg.projects.map(p => p.code), s = (S.cfg.wk65 || []).filter(c => !c || all.includes(c)); return s.some(Boolean) ? Array.from({ length: 15 }, (_, i) => s[i] || '') : Array.from({ length: 15 }, (_, i) => all[i] || ''); };
+const wkShort = c => { const n = projName(c), num = (String(c).match(/\d+/) || [''])[0]; return n === c ? c : n + (num && !n.includes(num) ? ' ' + num : ''); };
+async function export065(wk) {
+  try { toast('Building the Excel report…');
+    const D = weekDocs(wk), slots = wk65Slots(), [a, b] = wkEnds(wk), data = { A2: `PERIOD - FROM ${dmy(a)} to ${dmy(b)}` }, stat = {}, dash = {};
+    slots.forEach((code, i) => { const cw = XCOL(3 + 2 * i), cc = XCOL(4 + 2 * i), d = D.find(x => x.proj === code), p = S.cfg.projects.find(x => x.code === code);
+      data[cw + 4] = code ? `${projName(code)}${projName(code) === code ? '' : ', ' + code}` : ''; data[cw + 5] = p?.start ? dmy(new Date(p.start + 'T00:00')) : '';
+      dash['A' + (4 + i)] = code ? wkShort(code) : ''; Object.entries(STAT65).forEach(([col, s]) => { if (s === i) STAT65_ROWS.forEach(r => stat[col + r] = code ? wkShort(code) : ''); });
+      for (let sn = 1; sn <= 56; sn++) { const r = R65(sn), it = d?.items?.[sn]; if (!r) continue;
+        if (TXT.has(sn)) { data[cw + r] = it?.t || ''; continue; }
+        data[cw + r] = it?.w ?? ''; data[cc + r] = ONE.has(sn) ? (d ? 0 : '') : (it?.c ?? it?.y ?? ''); } });   // head office keeps a 0 beside the open counts
+    const out = D.filter(d => !slots.includes(d.proj)).map(d => d.proj);
+    const blob = await xlTemplate('w065.xlsx', { 'xl/worksheets/sheet2.xml': data, 'xl/worksheets/sheet3.xml': stat, 'xl/worksheets/sheet5.xml': dash },
+      { re: /xl\/charts\/chart\d+\.xml$/, fn: x => x.replace('{WEEK}', xmlEsc(wkLabel(wk))) });
+    download(`Weekly HSSE Performance Statistics ${dmy(a, '-')} to ${dmy(b, '-')}_Cumulative.xlsx`, blob);
+    toast(out.length ? `Saved — but ${out.join(', ')} ${out.length > 1 ? 'have' : 'has'} no column in the report: set the columns below` : 'Excel report saved', out.length ? 1 : 0);
+  } catch (e) { toast('Excel report not built: ' + e.message, 1); }
+}
+async function export009(d) {
+  try { const m = d.meta || {}, map = { C5: m['Project Name'] || projName(d.proj), C6: m['Project Number'] || d.proj, C7: m.Division || 'GCC CONTRACTING', C8: (d.range || wkLabel(d.week)).toUpperCase() };
+    for (let sn = 1; sn <= 53; sn++) { const r = R09(sn), it = d.items?.[sn] || {};
+      if (TXT.has(sn)) { map['C' + r] = it.t || ''; continue; }
+      map['C' + r] = it.w ?? ''; map['D' + r] = it.y ?? ''; map['E' + r] = it.c ?? '';
+      const open = (sn === 29 || sn === 30) ? d.items?.[sn + 26]?.w : null;                     // the projects write the open NCR / SOR into the remarks of 29 and 30
+      map['F' + r] = it.r || (open != null ? `${sn === 29 ? 'NCR' : 'SOR'} Open: ${pad(open)}` : ''); }
+    download(`${d.proj}. Weekly HSE Internal Report ${(d.range || wkLabel(d.week)).replace(/[\\/:*?"<>|]/g, '-')}.xlsx`, await xlTemplate('w009.xlsx', { 'xl/worksheets/sheet1.xml': map })); toast('Excel saved (form 009)');
+  } catch (e) { toast('Excel not built: ' + e.message, 1); }
+}
+/* dashboard: each project's own file, and — for the department heads — which project sits in which of the 15 columns of form 065 */
+function wk65UI(D) { const box = $('#wk65box'); if (!box) return; const slots = wk65Slots();
+  box.innerHTML = `<h2>Excel files</h2><p class="sub">One project’s report in its own form (GCC/IMS/HSE/009):</p><div class="bar">${D.map(d => `<button class="ghost" data-x9="${esc(d.proj)}">${esc(d.proj)}</button>`).join('') || '<span class="sub">No reports this week.</span>'}</div>
+   ${S.admin ? `<details id="wk65d"><summary>Columns of the consolidated report (form 065 has 15 project columns)</summary><p class="sub">Pick the project of each column, in the order head office uses, and its commencement date (printed under the project name).</p>
+   <div class="scroll"><table class="reg"><thead><tr><th>Column</th><th>Project</th><th>Commencement date</th></tr></thead><tbody>${slots.map((c, i) => `<tr><td>${i + 1}</td><td><select data-ws="${i}"><option value="">— empty —</option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === c ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></td><td><input type="date" data-wd="${i}" value="${esc(S.cfg.projects.find(p => p.code === c)?.start || '')}"></td></tr>`).join('')}</tbody></table></div>
+   <div class="bar"><button class="btn" id="wk65save">Save columns</button></div></details>` : ''}`;
+  $$('[data-x9]', box).forEach(b => b.onclick = () => export009(D.find(d => d.proj === b.dataset.x9)));
+  if ($('#wk65save')) $('#wk65save').onclick = async () => { const wk65 = $$('[data-ws]', box).map(s => s.value), dup = wk65.filter((c, i) => c && wk65.indexOf(c) !== i);
+    if (dup.length) return toast(dup[0] + ' is in two columns', 1);
+    const start = {}; $$('[data-wd]', box).forEach(i => { const c = wk65[i.dataset.wd]; if (c) start[c] = i.value; });
+    await Store.put('config', 'app', { ...S.cfg, wk65, projects: S.cfg.projects.map(p => p.code in start ? { ...p, start: start[p.code] || undefined } : p) }); S.dirty = 0; toast('Columns saved'); };
+}
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
 boot();
