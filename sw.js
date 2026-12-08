@@ -1,5 +1,5 @@
 // GCC HSE Hub — app shell for offline use + phone notifications.
-const C = 'gcc-hse-v13';
+const C = 'gcc-hse-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './gcc-logo2.png', './tpl/w009.xlsx', './tpl/w065.xlsx',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
