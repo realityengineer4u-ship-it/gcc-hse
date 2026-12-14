@@ -901,7 +901,7 @@ const FORMS = [
    {h:'Specific observations', f:[['obs','Specific observations','grid',{rows:13,cols:[['date','Date','d'],['desc','Descriptions of observations','ta'],['act','Corrective actions','ta'],['resp','Responsible person','t']]}]]}]},
 
 { id:'F025', code:'ODC', no:'GCC/HSE/forms-025', title:'Operator / Driver’s Daily Safety Checklist', cat:'Inspections & checklists',
-  flow:{by:['SUP','ENG','HSE'], steps:[], close:null},
+  flow:{by:['SUP','ENG','HSE'], steps:[], close:null, findings:1},
   sec:[{h:'Vehicle / equipment', f:[
     ['driver','Driver’s name','t',{req:1}],['weekStart','Week start date','d',{req:1}],['weekEnd','Week end date','d'],
     ['eqno','Vehicle / equipment no.','t',{req:1}],['location','Location','t',{req:1}],['eqtype','Vehicle / equipment type','t']]},
@@ -920,7 +920,7 @@ const FORMS = [
    {h:'Remarks', f:[['remarks','Remarks','ta']]}]},
 
 { id:'F027', code:'FBH', no:'GCC/HSE/forms-027', title:'Full Body Safety Harness Inspection Record', cat:'Inspections & checklists',
-  flow:{by:['HSE','SUP','ENG'], steps:[], close:null},
+  flow:{by:['HSE','SUP','ENG'], steps:[], close:null, findings:1},
   sec:[{h:'Inspection', f:[['company','Company name','t'],['location','Work area / location','t',{req:1}],['date','Date of inspection','d',{req:1}]]},
    {h:'Harness serial numbers (one column of the checklist per harness)', f:[['sn1','H1 — Sl. No','t'],['sn2','H2 — Sl. No','t'],['sn3','H3 — Sl. No','t'],['sn4','H4 — Sl. No','t'],['sn5','H5 — Sl. No','t'],['sn6','H6 — Sl. No','t'],['sn7','H7 — Sl. No','t'],['sn8','H8 — Sl. No','t'],['sn9','H9 — Sl. No','t'],['sn10','H10 — Sl. No','t'],['sn11','H11 — Sl. No','t'],['sn12','H12 — Sl. No','t']]},
    {h:'Harness checklist', f:[['mx','Harness checklist','mx',{req:1,cols:['H1','H2','H3','H4','H5','H6','H7','H8','H9','H10','H11','H12'],items:['Shoulder Straps','Chest & Back Straps','Waist Straps','Leg Straps','Back D-Ring','Shoulder Adjustment','Leg Straps','Legible Label','Shoulder Straps','Chest & Back Straps','Waist Straps','Leg Straps','Cuts','Burns','Holes','Deterioration','Corrosive / worn out']}]]},
@@ -928,7 +928,7 @@ const FORMS = [
    {h:'Notes', f:[['notes','Notes / comments / damage and action taken details','ta']]}]},
 
 { id:'F028', code:'LLI', no:'GCC/HSE/forms-028', title:'Lifeline Inspection Record', cat:'Inspections & checklists',
-  flow:{by:['SUP','ENG','HSE'], steps:[{r:'HSE',t:'Reviewed by Area Safety Engineer / Officer'}], close:null},
+  flow:{by:['SUP','ENG','HSE'], steps:[{r:'HSE',t:'Reviewed by Area Safety Engineer / Officer'}], close:null, findings:1},
   sec:[{h:'Inspection', f:[['location','Work area / location','t',{req:1}],['level','Level / floor','t'],['grid','Grid line','t'],['date','Date of inspection','d',{req:1}]]},
    {h:'Life lines (one column of the checklist per line)', f:[['ln1','L1 — Line no','t'],['ln2','L2 — Line no','t'],['ln3','L3 — Line no','t'],['ln4','L4 — Line no','t'],['ln5','L5 — Line no','t'],['ln6','L6 — Line no','t'],['ln7','L7 — Line no','t']]},
    {h:'Life line check point', f:[['mx','Life line check point','mx',{req:1,cols:['L1','L2','L3','L4','L5','L6','L7'],items:['Wire rope free from damage / broken wires','Wire rope not corroded / rusted','No kinks available','No reduction in diameter','No birdcage available','2 Vertical pipes clamped at span of 8 meter','Both vertical pipes at ends provided at diagonal bracing','Platform secured with ladders','3 bull dog clips provided at end joints','No joints available in life line','No deformity on formwork scaffold','Distance between two life lines is maintained 2.5mtr.','Away from electrical lines','Others']}]]}]},
@@ -955,24 +955,24 @@ const FORMS = [
    {h:'5.1 Comments', f:[['clog','Comments','grid',{rows:8,cols:[['id','ID no','t'],['com','Comments log','t']]}]]}]},
 
 { id:'F031', code:'ACC', no:'GCC/HSE/form-031', title:'Checklist of Air Compressor', cat:'Inspections & checklists',
-  flow:{by:['LOG','SUP','ENG'], steps:[{r:'HSE',t:'Verified by: HSE Representative'}], close:null},
+  flow:{by:['LOG','SUP','ENG'], steps:[{r:'HSE',t:'Verified by: HSE Representative'}], close:null, findings:1},
   sec:[{h:'Air compressor', f:[['model','Model no','t'],['year','Manufacture year','t'],['serial','Serial no','t'],['maker','Manufacture company','t'],['tpi','3rd party inspection valid till','d'],['date','Date of inspection','d',{req:1}]]},
    {h:'Checklist', f:[['chk','Section','yn',{req:1,g:[['Yes','No']],rem:1,inv:[7,10,12,14],items:['Are compressors equipped with pressure relief valves and pressure gauges?','Are signs posted to warn about hot surfaces of the exhaust?','Air compressor 3rd party certificate available?','Is whip check arrestor used in all coupling points?','Is the belt drive system totally enclosed to provide protection for the front, back, top, and sides?','Air hoses in good condition without cracks/ damages.','Control valves in good condition?','Is there is any oil leakage?','Is DRIP Tray is provided with the Air Compressor?','Is fire extinguisher is provided with air compressor','Is there is any damage/Cut in tyres of Air Compressor?','Is the meter gauge is working properly?','Are the lifting Hooks are damaged?','Is the battery of air compressor is charged properly?','Is there is any visible damage in air compressor?','Are all the parts of Air compressor working properly?','Tyres inflated with correct pressure','Exhaust of the air compressor not focussed/ close to combustibles/ flammables','Exhaust not focussed inside any room. (Internal Combustion Air Compressors shall be kept outside in the well-ventilated area)','Others:']}]]}]},
 
 { id:'F032', code:'LIR', no:'GCC/HSE/Form-032', title:'Ladder Inspection Register', cat:'Inspections & checklists',
-  flow:{by:['HSE','SUP','ENG'], steps:[], close:null},
+  flow:{by:['HSE','SUP','ENG'], steps:[], close:null, findings:1},
   sec:[{h:'Inspection', f:[['location','Location','t',{req:1}],['company','Company name','t'],['date','Date of inspection','d',{req:1}]]},
    {h:'Ladders', f:[['lad','Ladders — line 1 is the first ladder column of the form (L1), line 2 the second (L2) …','grid',{rows:10,cols:[['no','Ladder no','t'],['act','Action required','t']]}],
      ['mx','Item — ✓ = sound, no such defect · ✗ = the defect is there','mx',{req:1,cols:['L1','L2','L3','L4','L5','L6','L7','L8','L9','L10'],items:['Straight ladder — Loose rungs (move by hand)','Straight ladder — Loose nails, screws, bolts etc.','Straight ladder — Loose mounting brackets etc.','Straight ladder — Cracked, broken, split stays','Straight ladder — Splinters on stays or rungs','Straight ladder — Cracks in metal stays','Straight ladder — Bent metal stays or rungs','Straight ladder — Damaged/worn non-slip devices','Straight ladder — Wobbly','Step ladder — Wobbly','Step ladder — Loose/bent hinge spreaders','Step ladder — Stop on spreaders broken','Step ladder — Loose hinges','Fixed ladder — Ladder cage','Fixed ladder — Deterioration in all metal parts','General — Painting of wooden ladders','General — Identification','General — Storage']}]]}]},
 
 { id:'F033', code:'PFI', no:'GCC/HSE/forms-033', title:'Office Portacabin Fire Inspection Checklist', cat:'Inspections & checklists',
-  flow:{by:['HSE','SUP'], steps:[], close:null},
+  flow:{by:['HSE','SUP'], steps:[], close:null, findings:1},
   sec:[{h:'Porta cabin', f:[['company','Company','t'],['location','Location','t',{req:1}],['ref','Porta cabin ref no','t'],['contact','Contact person','t']]},
    {h:'Checklist', f:[['chk','Description','yn',{req:1,g:[['Yes','No','N/A']],rem:1,items:['Emergency exit signs are available in right locations.','Fire alarms and fire extinguishers are visible and accessible.','Fire extinguishers are serviced annually','Office documents are stored properly kept away from sockets or electrical outlets','Corridors and stairways are kept free of obstruction and not used for storage.','Fire escape/ evacuation plan available and posted.','First aid box available','Floor surfaces are kept dry and free of slip hazards','Electrical cords and plugs are in good condition with proper grounding and are kept away from contact with water.','Extension cords inspected and not overloaded (Octopus connection is prohibited)','Kitchen equipment inspected and insulated properly.','Fire blanket available in the pantry','Heat / Smoke detector available in the pantry','Toilets floor clean and dry','Staff trained to use Fire Extinguishers','Electrical DB connections are properly done and inspected by competent electrician? Emergency contact displayed and warning sign posted?','No Smoking signs posted','All electrical equipment (AC units / Office computers) are switched off before leaving the office']}],
      ['comments','Comments','ta']]}]},
 
 { id:'F034', code:'FPA', no:'GCC/forms-034', title:'Fire Prevention Audit Checklist', cat:'Inspections & checklists',
-  flow:{by:['HSE'], steps:[{r:'HSE',t:'Reviewed by: HSE Manager'},{r:'PM',t:'Noted by: PD / PM'}], close:null},
+  flow:{by:['HSE'], steps:[{r:'HSE',t:'Reviewed by: HSE Manager'},{r:'PM',t:'Noted by: PD / PM'}], close:null, findings:1},
   sec:[{h:'Fire prevention audit', f:[['note','','info',{txt:'To be completed on monthly basis'}],
     ['chk','Fire prevention audit','yn',{req:1,g:[['YES','NO']],rem:1,items:[
      '#FIRE PROTECTION EQUIPMENT (MANDATORY POINTS)',
@@ -1101,7 +1101,7 @@ const FORMS = [
     ['month','For the month of','t',{req:1}],['year','Year','t',{req:1}]]}]},
 
 { id:'F038', code:'GEN', no:'GCC/HSE/forms-038', title:'Generator Monthly Inspection Checklist', cat:'Inspections & checklists',
-  flow:{by:['ELE','LOG'], steps:[{r:'SUP',t:'Verified by: (Plant In charge/ Supervisor)'}], close:null},
+  flow:{by:['ELE','LOG'], steps:[{r:'SUP',t:'Verified by: (Plant In charge/ Supervisor)'}], close:null, findings:1},
   sec:[{h:'Generator', f:[['model','Model no','t'],['year','Manufacture year','t'],['serial','Serial no','t'],['genno','Generator no','t',{req:1}]]},
    {h:'Checklist', f:[['chk','Section','yn',{req:1,g:[['OK','Not OK']],rem:1,items:['CHECK PRIMARY / SECONDARY AIR FILTER','CHECK ENGINE OIL','CHECK COOLANT LEVEL','CHECK BATTERY WATER','CHECK FAN BELT ALTERNATOR BELT','CHECK GREASING OF FAN BEARING','CHECK GENERATOR SMOKE','CHECK FULL BODY','CHECK FOR EXCLUSION ZONE','CHECK FOR FIRE EXTINGUIHSER','CHECK FOR ACCESS/ EGRESS','CHECK FOR OIL SPILL','CHECK FOR EXCESSIVE NOISE','CHECK FOR SMOKE EXHAUST CONDITION','CHECK FOR ANY ABNROMAL NOISE']}]]},
    {h:'Blank line at the foot of the checklist', f:[['xitem','Section (blank line)','t'],['xres','OK / Not OK (blank line)','sel',{o:['OK','Not OK']}],['xrem','Remarks (blank line)','t']]},
@@ -1132,7 +1132,7 @@ const FORMS = [
    {h:'Inspection items', f:[['chk','Inspection items — implemented?','yn',{req:1,g:[['Yes','No','N/A']],rem:1,items:['#1. Air Pollution Control','1.1 Is the construction site watered to minimize dust generation?','1.2 Are stockpiles of potentially dust generating materials covered or watered?','1.3 Are there enclosures/covered areas around main dust-generating activities? (e. g. grout mixing, cement debagging)','1.4 If concrete batching is conducted on site, are appropriate vents, filters, pressure valves, high level alarms used? Are there regular inspections/testing of alarms, valves and filters? Any visible emissions?','1.5 Are all vehicles carrying potentially dust generating loads covered over prior to leaving the site?','1.6 Are unsealed roads or roads with exposed verges sprayed with water to suppress dust?','1.7 Are air/dust emissions controlled during percussive drilling or rock breaking?','1.8 Are plant and equipment well maintained (any black smoke observed,','1.9 Is the construction site watered to minimize dust generation? Please indicate the plant/equipment and location)?','1.10 Are speed control measures applied? (e. g. speed limit signs)','1.11 Is burning conducted on site? Any evidence of fires?','1.12 Are ozone depleting substances used on site?','1.13 Others (please specify)','#2. Water Pollution Control','2.1. Is wastewater treatment system being used and properly maintained onsite? (e.g. desalting tanks, concrete washout treatment system)','2.2. Is any wastewater discharged to storm water drains? Is the wastewater being treated?','2.3. Are there any dewatering or discharge activities occurring on site?','2.4. Are vehicles and plants cleaned before leaving the site?','2.5. Are washing facilities well maintained to prevent overflow, leaking?','2.6. Is public road/area around the site entrance and site hoarding kept clean and free of muddy water?','2.7. Is domestic water directed to septic tanks or chemical toilets?','2.8. Are activities such as bathing? Cooking, urinating / defecating, etc. prohibited on open ground or outside designated locations?','2.9. Others (please specify)','#3. Noise Control','3.1 Do air compressors and generators operate with doors closed?','3.2 Are any noise mitigation measures being implemented? (e. g. use of noise barrier or enclosure)','3.3 Others (please specify)','#4. Waste Management','4.1. Is the site kept clean and tidy? (e.g. litter free, good housekeeping)','4.2. Are separate labelled containers/ areas provided to facilitate recycling and waste segregation?','4.3. Is construction waste/ recyclable material and general refuse removed off-site regularly?','4.4. Is construction waste collected and disposed of in accordance with local Authority requirements by licensed Contractors?','4.5. Is chemical waste properly stored and labelled?','4.6. Is chemical waste collected and disposed of in accordance with local Authority requirements by licensed Contractors?','4.7. Are oil drums, plant, equipment (such as generators) provided with drip/catch trays?','4.8. Are drip/catch trays free of oil and water?','4.9. Is there any evidence oil spillage or leaks?','4.10. Others (specify)','#5. Storage of Chemicals and Dangerous Goods','5.1 Are chemicals stored and labelled properly?','5.2 Are appropriate measures followed to avoid and minimize oil or chemical spillage during maintenance (e.g. use of drip trays, ground protection)','5.3 Are spill kits / sand / sawdust for dealing with oil/fuel/chemical spillage readily accessible?','5.4 Is refueling conducted at designated and bunded areas? Are fill nozzles padlocked and located within the bunded area?','5.5 Others (please specify)','#6. Resource Conservation','6.1 Is recycled or reuse water used wherever possible for dust suppression?','6.2 Are diesel-powered plant and equipment shut off while not in use?','6.3 Are materials stored in good condition to prevent deterioration and wastage? (e.g. covered, separated)','6.4 Others (please specify)','#7. Emergency Preparedness and Response','7.1 Are emergency contact details clearly posted and up-to-date? Are first aid kits easily accessible?','7.2 Are adequate drinking water supplies available to prevent dehydration for employees?','7.3 Is personal protective equipment used throughout the site as required (hard hats, steel toes boots, eye/ear protection)?','7.4 Are fire extinguishers/ fighting facilities properly maintained and not expired? Escape not blocked/ obstructed?','7.5 Are accidents and incidents reported and reviewed, and corrective & preventive actions identified and recorded?','7.6 Are emergency contact details clearly posted and up-to-date? Are first aid kits easily accessible?','7.7 Are adequate drinking water supplies available to prevent dehydration for employees?','7.8 Is appropriate exterior signage erected listing contact details (for complaints), required personal protective equipment and restricting entry?','7.9 Others (please specify)','#8. Documentation Review','8.1 Are all contact details for new Contractors updated?','8.2 Are the Induction Log and Employee Training Log up-to-date?','8.3 Are records kept of daily site inspections? Specify non-conformances and corrective actions taken.','8.4 Review Environmental Incident Log and Complaint Log. Are the respective Corrective Action forms completed and closed out as stipulated?','8.5 Review Weekly contractor inspection documentation. Specify non-conformances and corrective actions taken.','8.6 Are MSDS up-to-date, accessible and orderly?','8.7 Are records maintained of tool-box meetings or other site meetings regarding CEMP implementation?','8.8 Are all contact details for new Contractors updated?']}]]}]},
 
 { id:'F043', code:'MBM', no:'GCC/forms-043', title:'Monthly Manual Bending Machine Checklist', cat:'Inspections & checklists',
-  flow:{by:['ENG','SUP'], steps:[{r:'HSE',t:'Verified by: (HSE Engineer/Officer)'}], close:null},
+  flow:{by:['ENG','SUP'], steps:[{r:'HSE',t:'Verified by: (HSE Engineer/Officer)'}], close:null, findings:1},
   sec:[{h:'Equipment', f:[['company','Company name','t'],['date','Date','d',{req:1}],['equip','Type of equipment','t'],['model','Model / Serial No.','t']]},
    {h:'Safe work procedure checklist', f:[['mx','Safe work procedure checklist','mx',{req:1,cols:['Assessment'],items:['Ensure all operatives are familiar and knowledgeable on how to operate equipment','The hand shear must be sitting securely on the floor, not rocking','Guards or safety devices are intact or not damaged.','Inspect the shear blades for defects and to ensure that it is properly secured.','Ensure no slip/trip hazards are present in workspaces and walkways.','Always wear proper PPE (gloves and Safety glasses) when handling sheet metal.','Never work alone.','Remain focused on cut do not allow any distractions.','Use table extensions to control long stock.','Keep fingers away from blades and hold-down.','Remove any burrs caused by shears before further processing.','Ensure exclusion zone in place to prevent unauthorized entry','Properly dispose of scrap material. Good housekeeping and material management to be observed.','Never use the shear for cutting metal that is beyond the machine’s capacity with respect to thickness, shape, hardness or type','Appropriate signage to be installed at work area.']}],
      ['legend','','info',{txt:'Note: Fill in the above cells with Ok (✓) or Not Ok (✗)'}]]},
@@ -1140,7 +1140,7 @@ const FORMS = [
    {h:'Observations', f:[['obs','Observations and recommendations','ta']]}]},
 
 { id:'F044', code:'ACI', no:'GCC/forms-044', title:'Air Conditioner Inspection Checklist', cat:'Inspections & checklists',
-  flow:{by:['ELE','ENG','SUP'], steps:[{r:'HSE',t:'Verified by: (HSE Engineer/Officer)'}], close:null},
+  flow:{by:['ELE','ENG','SUP'], steps:[{r:'HSE',t:'Verified by: (HSE Engineer/Officer)'}], close:null, findings:1},
   sec:[{h:'Inspection', f:[['location','Location','t',{req:1}],['date','Date','d',{req:1}]]},
    {h:'Air conditioner numbers (one column of the checklist per air conditioner)', f:[['ac1','AC1 — AC no','t'],['ac2','AC2 — AC no','t'],['ac3','AC3 — AC no','t'],['ac4','AC4 — AC no','t'],['ac5','AC5 — AC no','t'],['ac6','AC6 — AC no','t']]},
    {h:'Check points', f:[['mx','Check points','mx',{req:1,cols:['AC1','AC2','AC3','AC4','AC5','AC6'],items:['Equipment fixed rigid and on level ground','Inspect all electrical controls, wiring and connections.','ON/OFF switches & all control buttons/switches are clearly visible (no paint over spray, etc.)','All switch & mechanical guards are in good condition and properly installed.','Power cables routed properly and safely','Power cables connections through industrial sockets','Abnormal sound/ Noise and Vibration','Check Air Filters; Clean and make free of dust','Check refrigerant levels','Inspect the drain pans and condensate drains','Check outdoor fan motor and blades and indoor blower assembly','Housekeeping: Debris, floor obstructions, cords, construction materials, supplies, etc. Cleaned and disposed.']}],
@@ -1158,7 +1158,7 @@ const FORMS = [
    {h:'Remarks (the Remarks box of each day)', f:[['rm1','Day 1','t'],['rm2','Day 2','t'],['rm3','Day 3','t'],['rm4','Day 4','t'],['rm5','Day 5','t'],['rm6','Day 6','t'],['rm7','Day 7','t'],['rm8','Day 8','t'],['rm9','Day 9','t'],['rm10','Day 10','t'],['rm11','Day 11','t'],['rm12','Day 12','t'],['rm13','Day 13','t'],['rm14','Day 14','t'],['rm15','Day 15','t'],['rm16','Day 16','t'],['rm17','Day 17','t'],['rm18','Day 18','t'],['rm19','Day 19','t'],['rm20','Day 20','t'],['rm21','Day 21','t'],['rm22','Day 22','t'],['rm23','Day 23','t'],['rm24','Day 24','t'],['rm25','Day 25','t'],['rm26','Day 26','t'],['rm27','Day 27','t'],['rm28','Day 28','t'],['rm29','Day 29','t'],['rm30','Day 30','t'],['rm31','Day 31','t']]}]},
 
 { id:'F046', code:'EIC', no:'GCC/forms-046', title:'Electrical Installations Inspection Checklist', cat:'Inspections & checklists',
-  flow:{by:['ELE','ENG','SUP'], steps:[{r:'HSE',t:'Verified by: (HSE Engineer/Officer)'}], close:null},
+  flow:{by:['ELE','ENG','SUP'], steps:[{r:'HSE',t:'Verified by: (HSE Engineer/Officer)'}], close:null, findings:1},
   sec:[{h:'Distribution boards (one column of the checklist per DB)', f:[['db1','DB 1 — DB no','t'],['db2','DB 2 — DB no','t'],['db3','DB 3 — DB no','t'],['db4','DB 4 — DB no','t'],['db5','DB 5 — DB no','t'],['db6','DB 6 — DB no','t']]},
    {h:'Check points', f:[['mx','Check points','mx',{req:1,cols:['DB1','DB2','DB3','DB4','DB5','DB6'],items:['DB access controlled by provision of locks and key','Emergency contact numbers displayed and warning signs posted','DB Inspected tag in place with the current month done by competent electrician','DB protected from vehicle/ equipment collision','Electrical connections properly done and insulated','Electrical DBs & extension boards are protected from rain/ water.','Only correct rated Circuit breakers provided in all main boards and sub-boards.','Fire extinguisher available','DB installed in rigid/ level surface and Cable routing done over head','Cables condition check & protected from sharp/ edges/ corners','DB earthing done /available. RCD available and working','DB access not obstructed and combustible materials kept away','Loads measured in DB must not exceed 40 AMP.','Plugs and sockets check in good condition','Only industrial socket connected from the supply cable']}],
      ['note','','info',{txt:'Note: Fill in the above cells with Ok (✓) or Not Ok (✗)'}]]},
@@ -1172,7 +1172,7 @@ const FORMS = [
    {h:'Observations', f:[['general','General / specific observations','ta']]}]},
 
 { id:'F050', code:'EEC', no:'GCC/forms-050', title:'Electrical Equipment Inspection Checklist', cat:'Inspections & checklists',
-  flow:{by:['ELE'], steps:[], close:null},
+  flow:{by:['ELE'], steps:[], close:null, findings:1},
   sec:[{h:'Equipment', f:[['applies','','info',{txt:'(Pedestal Drill machines, Welding machines, Pedestal fans, Pipe threading/grooving/cutting machines, Bending machines, plate/kitchen heaters'}],['type','Type of equipment','t',{req:1}],['model','Model / serial no','t'],['make','Make (company)','t'],['dept','Department','t'],['task','Task','t']]},
    {h:'Inspection items', f:[['chk','Inspection items','yn',{req:1,g:[['Ok','Not Ok']],rem:1,items:['Equipment fixed rigid and mobile (wheels in good condition).','Equipment supply cables in good condition without damage','Safety warning signs are in place and readable.','ON/OFF switches & all control buttons/switches are clearly visible (no paint over spray, etc.)','All switch & mechanical guards are in good condition and properly installed.','Operating and emergency controls are in proper working condition ( Emergency Stop )','Equipment installed / fixed /kept and in stable condition','Power cables routed over head','Power cables connections through industrial sockets','Cables / plugs in good condition','Cutting tool maintained in good condition','Abnormal sound/ Noise and Vibration','Floor/ground conditions: (Holes, uneven surfaces, sloped floors, unstable ground, etc. Not available)','Housekeeping: Debris, floor obstructions, cords, construction materials, supplies, etc. Cleaned and disposed.','Overhead obstructions: No Tight working conditions, adjacent structures, pipe racks, beams, ceiling grids, etc.','Area / spot lights available (Illumination levels)','Ventilation of the work area available.','Others...']}]]}]},
 
@@ -1189,7 +1189,7 @@ const FORMS = [
    {h:'Abbreviations', f:[['abbr','','info',{list:['PEL : Permissible Exposure Limit','STEL: Short Term Exposure Limit','TWA : Time Weighted Average','TLV : Threshold Limit Value','MSDS: Material Safety Data Sheet','PPM: Parts Per Million']}]]}]},
 
 { id:'F052', code:'CSU', no:'GCC/HSE/forms-052', title:'Crane Set-Up Checklist', cat:'Inspections & checklists',
-  flow:{by:['LS'], steps:[{r:'ENG',t:'Engineer in charge'}], close:null},
+  flow:{by:['LS'], steps:[{r:'ENG',t:'Engineer in charge'}], close:null, findings:1},
   sec:[{h:'Site', f:[['site','Site','t',{req:1}],['date','Date','d',{req:1}]]},
    {h:'Crane', f:[['company','Crane company','t'],['capacity','Capacity','t'],['operator','Crane operator','t'],['type','Type','t'],['licence','Licence / permit','t'],['craneid','Crane I.D.','t']]},
    {h:'Requirements', f:[['chk','Requirements','yn',{req:1,g:[['Yes','No']],rem:1,items:['Rigging study correct and approved','Rigging crew competent','PPE worn by rigging crew','Trained banksman present','Ground suitable for the lift','Crane level','All outriggers extended','Outrigger blocks in use','Wheels off the ground','Crane slew area barrier in place','Valid test certificates available','Correct crane load chart available','Tag lines use','Weight of the load known','Loose lifting equipment suitable','Safe load indicator fitted / working','Slinging / rigging correct','Crane operator competent']}]]},
@@ -1299,7 +1299,7 @@ const FORMS = [
    {h:'17. Others if any', f:[['others','17 — Others if any','ta']]}]},
 
 { id:'F059', code:'WFP', no:'GCC/HSE/forms-059', title:'Welfare Facilities & Provisions - Checklist', cat:'Inspections & checklists',
-  flow:{by:['HSE'], steps:[], close:null},
+  flow:{by:['HSE'], steps:[], close:null, findings:1},
   sec:[{h:'Inspection', f:[['location','Location / area','t',{req:1}]]},
    {h:'Checklist', f:[['chk','Activities / items to be inspected — Available/ condition','yn',{req:1,g:[['Yes','No','N/A']],rem:1,items:['1. Eating areas','Signage, Notice boards','Air conditioners, Fans, Ventilations','Table/ chair/ bench cleanliness, floor cleanliness, food waste bins,','Pest Control/ Fly catchers','Fire exits, Fire extinguishers','2. Toilet facilities','Cleanliness, Cleaner and cleaning materials.','Soap dispensers with soap solution','Signage','Water availability, condition of taps, urinals and accessories.','Drainage system, waste water collection tank overfill/ removal','3. Drinking water availability','Water filter cleanliness, Cleaner','Water stagnation, spillages, Algae removal','Coolers functioning, water leaks/ spills in taps, wastages','4. Wash Area','Cleanliness, Algae removal','Condition of taps, water availability, drainage system','5. First Aid provisions and availability of trained personnel.','First aid box with all contents and checklist','First aider name display and contact details.','6. Hazardous & Non-Hazardous waste disposal provisions.','Waste segregation team and their PPE','Waste segregation skips, signage, availability','Waste removal/ over filling','7. Environmental controls in place.','Dust control/ water sprinkling','Road cleaning/ sweeper machine functions']}],
     ['obs','General / specific observations','ta']]}]},
@@ -1584,7 +1584,7 @@ const FORMS = [
    {h:'Attachments', f:[['attach','Attachments','grid',{rows:7,cols:[['desc','Document description','t'],['ref','Reference','t']]}]]}]},
 
 { id:'F093', code:'LPC', no:'GCC/HSE/forms-093', title:'Loading Platform Check List', cat:'Inspections & checklists',
-  flow:{by:['SUP','ENG','LS'], steps:[{r:'HSE',t:'Verified by HSE Rep'},{r:'PM',t:'Approved by Project Manager'}], close:null},
+  flow:{by:['SUP','ENG','LS'], steps:[{r:'HSE',t:'Verified by HSE Rep'},{r:'PM',t:'Approved by Project Manager'}], close:null, findings:1},
   sec:[{h:'Inspection', f:[['date','Date','d',{req:1}],['location','Location / zone','t',{req:1}],['level','Level / villa','t'],['platform','Platform ID no','t'],['freq','Inspection','sel',{o:['Initial','Daily','Weekly','Monthly']}],['comp','Competent person (name, designation, EId no / emp ID)','t']]},
    {h:'Inspection checklist', f:[['mx','Inspection checklist','mx',{req:1,cols:['MON','TUE','WED','THU','FRI','SAT','SUN'],items:['Platform identification and SWL (Safe Working Load) sign is clearly displayed.','Platform is free from visible damage, deformation, or corrosion.','Main structural members (beams/frame) are in good condition.','Anchor points and fixing bolts are secure and undamaged.','Platform deck is clean, level, and free from defects.','Third-party inspection valid certificate displayed for the loading platform','Guardrails (top rail and mid-rail) are securely installed.','Toe boards are installed and in good condition.','No loose materials or debris on the platform.','Materials are stacked safely and within the Safe Working Load.','Access to the platform is safe and unobstructed.','Fall protection systems are available and in good condition.','Warning signs and barricades are in place.','No unauthorized modifications to the platform.','Housekeeping around the loading area is satisfactory.','Previous inspection defects have been corrected.','Weather conditions are suitable for lifting operations.','The point on Authorized Personnel only, Keep Away etc. signages is displayed.']}],
      ['note','','info',{txt:'Note: Select the check box and if some comments write in remarks column.'}]]},
@@ -1592,7 +1592,7 @@ const FORMS = [
    {h:'Inspection result', f:[['result','Inspection result','sel',{o:['Platform is SAFE FOR USE','Platform is NOT SAFE FOR USE (Do not use until defects are rectified.)']}]]}]},
 
 { id:'F094', code:'FSA', no:'GCC/HSE/forms-094', title:'Food Storage Area Check List', cat:'Inspections & checklists',
-  flow:{by:['SUP','LOG','ENG'], steps:[{r:'HSE',t:'Verified by HSE Rep'},{r:'PM',t:'Approved by Project Manager'}], close:null},
+  flow:{by:['SUP','LOG','ENG'], steps:[{r:'HSE',t:'Verified by HSE Rep'},{r:'PM',t:'Approved by Project Manager'}], close:null, findings:1},
   sec:[{h:'Inspection', f:[['date','Date','d',{req:1}],['location','Location / zone (food storage area)','t',{req:1}],['level','Level / villa','t'],['freq','Inspection','sel',{o:['Initial','Daily','Weekly','Monthly']}],['comp','Competent person (name, designation, EId no / emp ID)','t']]},
    {h:'Inspection checklist', f:[['mx','Inspection checklist','mx',{req:1,cols:['MON','TUE','WED','THU','FRI','SAT','SUN'],items:['Food is stored in a clean, designated area.','Food is protected from dust, dirt, chemicals, and construction debris.','Storage area is dry, well-ventilated, and pest free.','Storage shelves and containers are clean and in good condition.','Adequate Room Temperature for the Food Storage Area monitored and maintained.','Opened food is covered, labeled, and dated.','Handwashing facilities are available near eating areas.','Food contact surfaces are clean and sanitized.','Pest control measures are in place.','Everyone following good personal hygiene practices.','Safe, potable drinking water is available.','Designated eating area is clean and protected from construction activities.','Adequate seating and shade (or climate-controlled area) are provided.']}],
      ['note','','info',{txt:'Note: Select the check box and if some comments write in remarks column.'}]]},
@@ -1617,7 +1617,7 @@ const FORMS = [
    {h:'Important rules', f:[['rules','','info',{list:['No subcontractor shall deploy workforce without this signed certificate','Form must be signed at villa after physical joint inspection, not in office.','If NOT SAFE, handing over contractor to rectify within 24 hrs & call for re-inspection.','Original with HSE, 1 copy with each Engineer.','Mandatory for all stages: Structure -> Block Work -> Plaster -> Waterproofing -> Finishing / MEP']}]]}]},
 
 { id:'F098', code:'SIC', no:'GCC/HSE/forms-098', title:'Security Inspection Checklist', cat:'Inspections & checklists',
-  flow:{by:['SEC','HSE'], steps:[{r:'SUP',t:'Camp Supervisor — verifies implementation'}], close:null},
+  flow:{by:['SEC','HSE'], steps:[{r:'SUP',t:'Camp Supervisor — verifies implementation'}], close:null, findings:1},
   sec:[{h:'Inspection', f:[['camp','Camp name','t',{req:1}],['location','Camp location','t'],['date','Inspection date','d',{req:1}],['time','Inspection time','tm'],['bus','Bus / vehicle number','t'],['persons','No. of personnel checked','n']]},
    {h:'Security inspection checkpoints', f:[['chk','Security inspection checkpoints','yn',{req:1,g:[['Y','N','NA']],rem:1,items:['Are security and authorized camp personnel deployed at the camp entrance during peak workforce arrival & departure hours?','Is the camp security team provided with sufficient and functional security screening equipment e.g. Handheld metal detectors?','Are all workers / staff get off from company transportation directed through the designated camp security checking point?','Is physical checking conducted for all workers/ staff entering the camp, including checking pockets and clothing for concealed or unauthorized items?','Are all personal belongings, including backpacks, handbags, lunch bags, and other carried items, checked thoroughly?','Are all workers and their belongings checked for unauthorized possession of company, client, or subcontractor-owned materials, tools, equipment, consumables, or other project assets?','Are company transportation vehicles checked for unauthorized transportation of construction materials, equipment, or other valuable project assets?','Are all accessible passenger seating areas, overhead compartments, under-seat spaces, and luggage/storage compartments of company transportation vehicles inspected for concealed or unauthorized materials?','Are workers prevented from leaving personal belongings or materials inside the transportation vehicle to avoid security checks, and is it ensured that all carried items are presented for inspection?','Are proper gate passes, material transfer notes, or written authorizations verified for any company or project materials carried by workers?','Are security checks conducted systematically and respectfully, with any refusal, suspicious behavior, or non-cooperation immediately reported to the Camp Supervisor / Camp Management?','Are any suspected unauthorized materials identified during frisking properly recorded, secured where permitted, and immediately reported to Camp Management?']}],
      ['obs','Observations / violations / actions taken','grid',{rows:3,cols:[['text','Observation / violation / action taken','t']]}]]},
@@ -1629,7 +1629,7 @@ const FORMS = [
    {h:'Fire extinguishers', f:[['ext','Fire extinguishers','grid',{req:1,rows:16,cols:[['feno','Fire ext. No.','t'],['type','Type','t'],['loc','Location','t'],['sun','Shielded from sun','sel',{o:['OK','NOT OK']}],['pin','Lock pin','sel',{o:['OK','NOT OK']}],['tag','Inspection tag','sel',{o:['OK','NOT OK']}],['gauge','Pressure gauge','sel',{o:['OK','NOT OK','NA']}],['hose','Discharge hose','sel',{o:['OK','NOT OK']}],['nozzle','Discharge nozzle / Horn','sel',{o:['OK','NOT OK']}],['rem','Remarks / action','t']]}]]}]},
 
 { id:'F052A', code:'CWI', no:'GCC/HSE/forms-052 A', title:'Crane Inspection Check List (Weekly)', cat:'Inspections & checklists',
-  flow:{by:['HSE','LS','SUP'], steps:[], close:null},
+  flow:{by:['HSE','LS','SUP'], steps:[], close:null, findings:1},
   sec:[{h:'Crane', f:[['operator','Operator name','t',{req:1}],['licence','License No','t'],['reg','Vehicle Reg. No','t'],['typecap','Type / Capacity','t'],['date','Date','d',{req:1}],['equip','Equipment under inspection','chk',{o:['Crane']}]]},
    {h:'Checking Officer will check the availability of following items during inspection', f:[['chk','Item — Y / N / N-A for each day (M T W T F S)','mx',{req:1,v:['Y','N','N-A'],cols:['M','T','W','Th','F','S'],items:['Has a Method Statement and Risk Assessment been completed for the operation','Is the correct crane selected for the load (s) and radius?','Is the ground suitable or prepared and is access adequate for the crane set-up?','Is the crane set up away from excavations and the area free from overhead cables?','Valid Third-party certification (equipment & accessories)','Valid Third-party certificate for operator.','Is the banks man / slinger competent and has a copy of his card been obtained?','Are outriggers fully extended and grillage / spreading pads in place','Are Safe Working Load and Radius indicators in working order?','Has a Method Statement and Risk assessment been communicated to all involved','Is/ are load (s) slung correctly by a competent slinger with guy ropes in place','Have load slewing paths been cleared of people (and property where possible)','Operator is wearing PPE','Battery fixtures and terminals (Condition)','Brakes (Swing lock, foot & parking brake)','Tire condition and pressure','Hydraulic reservoir, hoses and fitting','Outrigger and float pads','Level indicator','Loose bolts, or leakage (condition)','Wheel lug','Hook and pulleys','Boom and attachments (condition)','Boom angle indicator','All fuel and oil caps are tightening','Wire& Chain rope (condition)','Sling belt shackles hook (condition)','Alarm on reverse movement','Light (front, reverse, turn, signal)','Load movement indicator','Seat belt','Fire extinguisher','Load chart and range diagram','Electrical wiring and fittings','Cabin windshield glass & housekeeping']}],
      ['cond','Condition (G = Good, F = Fair, P = Poor)','mx',{v:['G','F','P'],cols:['Condition'],items:['Has a Method Statement and Risk Assessment been completed for the operation','Is the correct crane selected for the load (s) and radius?','Is the ground suitable or prepared and is access adequate for the crane set-up?','Is the crane set up away from excavations and the area free from overhead cables?','Valid Third-party certification (equipment & accessories)','Valid Third-party certificate for operator.','Is the banks man / slinger competent and has a copy of his card been obtained?','Are outriggers fully extended and grillage / spreading pads in place','Are Safe Working Load and Radius indicators in working order?','Has a Method Statement and Risk assessment been communicated to all involved','Is/ are load (s) slung correctly by a competent slinger with guy ropes in place','Have load slewing paths been cleared of people (and property where possible)','Operator is wearing PPE','Battery fixtures and terminals (Condition)','Brakes (Swing lock, foot & parking brake)','Tire condition and pressure','Hydraulic reservoir, hoses and fitting','Outrigger and float pads','Level indicator','Loose bolts, or leakage (condition)','Wheel lug','Hook and pulleys','Boom and attachments (condition)','Boom angle indicator','All fuel and oil caps are tightening','Wire& Chain rope (condition)','Sling belt shackles hook (condition)','Alarm on reverse movement','Light (front, reverse, turn, signal)','Load movement indicator','Seat belt','Fire extinguisher','Load chart and range diagram','Electrical wiring and fittings','Cabin windshield glass & housekeeping']}]]},
@@ -1638,7 +1638,7 @@ const FORMS = [
      ['note','','info',{txt:'Note: For Nomenclature to define the condition refer below: Condition: G=Good  F=Fair  P=Poor  Y=Yes  N=No'}]]}]},
 
 { id:'F066A', code:'WHC', no:'GCC/HSE/forms-066A', title:'Work at Height (WAH) Checklist', cat:'Inspections & checklists',
-  flow:{by:['SUP','HSE'], steps:[{r:'ENG',t:'Verified by Area Site Engineer'},{r:'HSE',t:'Reviewed by Area HSSE Officer'},{r:'CM',t:'Acknowledged by Construction Manager'}], close:null},
+  flow:{by:['SUP','HSE'], steps:[{r:'ENG',t:'Verified by Area Site Engineer'},{r:'HSE',t:'Reviewed by Area HSSE Officer'},{r:'CM',t:'Acknowledged by Construction Manager'}], close:null, findings:1},
   sec:[{h:'Inspection', f:[['date','Date','d',{req:1}],['zone','Zone / Level No.','t',{req:1}],['floor','Floor checked','t'],['villas','Villas inspected','t'],['week','Week','t'],['company','Company / Contractor','t'],['time','Inspection time','tm']]},
    {h:'Checklist', f:[['note','','info',{txt:'Note: For each day, tick YES if the inspection point complies with the requirements, or NO if it does not, and record any observations in the remarks column.'}],
      ['d1','Day 1 — date (heading of the first YES/NO column)','d'],['d2','Day 2 — date','d'],['d3','Day 3 — date','d'],['d4','Day 4 — date','d'],['d5','Day 5 — date','d'],['d6','Day 6 — date','d'],
@@ -1760,6 +1760,7 @@ const can = p => S.admin || (approved() && ((member().perms || []).includes(p) |
 const readOnly = () => !S.admin && approved() && !(member().roles || []).length;
 const myProjects = () => { const all = S.cfg.projects.map(x => x.code), p = member().projects || []; return S.admin || p.includes('ALL') ? all : p; };
 const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c || '—';
+const projFull = c => { const n = projName(c); return !c ? n : n === c ? c : c + ' ' + n; };   // code and name together, wherever a project is shown (the owner's rule)
 async function names() {}
 const myPos = () => { const m = member(); return m.job || (m.roles || []).map(r => ROLES[r] || r).join(' / '); };   // what a non-admin sees instead of the role switch
 const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' : '—'));
@@ -1810,10 +1811,11 @@ function holder(r) { const fl = flowOf(FORM[r.form], r);
 function validTo(d) { if (!d.date || !d.to) return null; const [y, m, dd] = (d.dateTo || d.date).split('-').map(Number); const [h, mi] = d.to.split(':').map(Number);
   let t = new Date(y, m - 1, dd, h, mi).getTime(); if (!d.dateTo && d.from && d.to < d.from) t += 864e5; return t; }
 const expired = r => FORM[r.form].ptw && r.status === 'active' && r.validTo && Date.now() > r.validTo + (r.form === 'F008' ? 36e5 : 0);
+const BAD_YN = ['NO', 'No', 'BAD', 'N', 'Not OK', 'Not Ok', '✗', 'X'], BAD_MX = ['✗', 'NO', 'N'];   // the answers that need follow-up — the database has the same lists (tools/make_findings_sql.py)
 function findings(f, d) { let n = 0;
   for (const s of f.sec) for (const [k, , t, o] of s.f) {
-    if (t === 'yn') (o.items || []).forEach((it, i) => { if (it[0] === '#') return; const a = d[k]?.[i] || {}; if ((o.inv || []).includes(i) ? (a.g || []).some(v => ['YES', 'Yes'].includes(v)) : (a.g || []).some(v => ['NO', 'No', 'BAD'].includes(v)) || a.flag) n++; });
-    if (t === 'mx') (d[k] || []).forEach(row => Object.values(row || {}).forEach(v => { if (v === '✗') n++; }));
+    if (t === 'yn') (o.items || []).forEach((it, i) => { if (it[0] === '#') return; const a = d[k]?.[i] || {}; if ((o.inv || []).includes(i) ? ((a.g || []).some(v => ['YES', 'Yes'].includes(v)) || a.flag) : (a.g || []).some(v => BAD_YN.includes(v)) || a.flag) n++; });
+    if (t === 'mx') (d[k] || []).forEach(row => Object.values(row || {}).forEach(v => { if (BAD_MX.includes(v)) n++; }));
   } return n; }
 // signatures count for the current round only: after a return and re-submit the earlier approvals are history, not approvals of this version
 function rounds(r) { const log = r.log || [], si = log.map(x => x.a).lastIndexOf('Submitted'), ci = log.findLastIndex(x => String(x.a).startsWith('Close-out requested'));
@@ -1915,8 +1917,8 @@ function refreshCalcs(root) {
 }
 
 /* ================= weekly report (GCC/IMS/HSE/009) ================= */
-const WSEC = [['A', 'Manpower', 1, 6], ['B', 'Leading indicators', 7, 22], ['C', 'Lagging indicators', 23, 28], ['E', 'Consultant & authority reports', 29, 32], ['F', 'Environment & waste', 33, 39], ['G', 'Cost of incidents / penalties (AED)', 40, 48], ['H', 'Training topics', 49, 53], ['+', 'Asked for by head office (consolidated report, form 065)', 54, 56], ['+', 'Earlier head-office lines (kept in the system, not printed on forms 009 / 065)', 57, 63]];
-const WITEMS = {1:'Average no. of manpower on site',2:'Man-hours worked',3:'Total safe man-hours worked',4:'Man-hours worked since last LTI',5:'LTI frequency rate',6:'LTI severity rate',7:'No. of inducted workers / staff',8:'TBT meetings conducted (crew talks)',9:'No. of TBT attendees',10:'HSE meetings with PMC, consultant & contractor',11:'Sub-contractor HSE meeting by main contractor',12:'HSE training (internal)',13:'HSE training (internal) attendees',14:'HSE training session (3rd party)',15:'HSE inspections (equipment, fire extinguisher, etc.)',16:'HSE audit / inspection by consultant',17:'HSE audit by contractor',18:'Joint HSE inspection',19:'HSE site inspection report observations',20:'HSE violation / notice issued',21:'HSE recognition / award / best practices',22:'Near-miss incidents reported',23:'First aid case incident',24:'Medical treatment case (occupational)',25:'Medical treatment case (non-occupational)',26:'Lost time injuries (> 3 days absent)',27:'Property damage / theft incidents',28:'Environment incident',29:'NCR received',30:'SOR received',31:'Municipality improvement notice / inspection report',32:'Municipality prohibition notice',33:'Water consumption (gal)',34:'Diesel consumption (gal)',35:'Electricity consumption (kWh)',36:'Solid waste generation (m³)',37:'Liquid waste generation (gal)',38:'Solid hazardous waste',39:'Liquid hazardous waste',40:'Cost — first aid cases',41:'Cost — medical treatment cases',42:'Cost — lost time incidents',43:'Cost — property damage / theft',44:'Cost — environmental incidents',45:'Penalties issued — internal staff / workers',46:'Penalties issued to subcontractors',47:'Penalties received from consultant & client',48:'Penalties received from authorities',49:'Tool box talk topic',50:'Internal training topics',51:'Onsite training topics',52:'3rd party training',53:'Others (emergency drills, HSE alerts etc.)',54:'Mass tool box talk topic',55:'NCR open (not yet closed)',56:'SOR open (not yet closed)',57:'Fatality cases (FAT)',58:'Occupational illness cases',59:'Disabling injuries (DI)',60:'Lost work days',61:'Dangerous occurrences',62:'Fire / explosion',63:'Total reportable cases'};
+const WSEC = [['A', 'Manpower', 1, 6], ['B', 'Leading indicators', 7, 22], ['C', 'Lagging indicators', 23, 28], ['E', 'Consultant & authority reports', 29, 32], ['F', 'Environment & waste', 33, 39], ['G', 'Cost of incidents / penalties (AED)', 40, 48], ['H', 'Training topics', 49, 53], ['+', 'Asked for by head office (consolidated report, form 065)', 54, 56], ['+', 'Earlier head-office lines (kept in the system, not printed on forms 009 / 065)', 57, 63], ['+', 'GCC and sub-contractors apart (for the monthly report, form 070)', 64, 67]];
+const WITEMS = {64:'Man-hours worked — GCC',65:'Man-hours worked — sub-contractors',66:'Average manpower — GCC',67:'Average manpower — sub-contractors',1:'Average no. of manpower on site',2:'Man-hours worked',3:'Total safe man-hours worked',4:'Man-hours worked since last LTI',5:'LTI frequency rate',6:'LTI severity rate',7:'No. of inducted workers / staff',8:'TBT meetings conducted (crew talks)',9:'No. of TBT attendees',10:'HSE meetings with PMC, consultant & contractor',11:'Sub-contractor HSE meeting by main contractor',12:'HSE training (internal)',13:'HSE training (internal) attendees',14:'HSE training session (3rd party)',15:'HSE inspections (equipment, fire extinguisher, etc.)',16:'HSE audit / inspection by consultant',17:'HSE audit by contractor',18:'Joint HSE inspection',19:'HSE site inspection report observations',20:'HSE violation / notice issued',21:'HSE recognition / award / best practices',22:'Near-miss incidents reported',23:'First aid case incident',24:'Medical treatment case (occupational)',25:'Medical treatment case (non-occupational)',26:'Lost time injuries (> 3 days absent)',27:'Property damage / theft incidents',28:'Environment incident',29:'NCR received',30:'SOR received',31:'Municipality improvement notice / inspection report',32:'Municipality prohibition notice',33:'Water consumption (gal)',34:'Diesel consumption (gal)',35:'Electricity consumption (kWh)',36:'Solid waste generation (m³)',37:'Liquid waste generation (gal)',38:'Solid hazardous waste',39:'Liquid hazardous waste',40:'Cost — first aid cases',41:'Cost — medical treatment cases',42:'Cost — lost time incidents',43:'Cost — property damage / theft',44:'Cost — environmental incidents',45:'Penalties issued — internal staff / workers',46:'Penalties issued to subcontractors',47:'Penalties received from consultant & client',48:'Penalties received from authorities',49:'Tool box talk topic',50:'Internal training topics',51:'Onsite training topics',52:'3rd party training',53:'Others (emergency drills, HSE alerts etc.)',54:'Mass tool box talk topic',55:'NCR open (not yet closed)',56:'SOR open (not yet closed)',57:'Fatality cases (FAT)',58:'Occupational illness cases',59:'Disabling injuries (DI)',60:'Lost work days',61:'Dangerous occurrences',62:'Fire / explosion',63:'Total reportable cases'};
 const TXT = new Set([49, 50, 51, 52, 53, 54]), ONE = new Set([55, 56]);   // ONE: a count as it stands today, no this-year / cumulative
 const MET = [2, 1, 3, 23, 24, 26, 22, 20, 29, 30, 8, 9, 13, 15, 19, 33, 34, 36, 37];
 function numv(v) { if (v == null || v === '') return null; if (typeof v === 'number') return v; const s = String(v).replace(/,/g, '').replace(/aed/i, '').trim(); if (s === '' || /^[-_–]+$|^n\/?a$/i.test(s)) return null; /* a cell holding only a space is empty, not zero */ const n = Number(s); return isFinite(n) ? n : NaN; }
@@ -2008,7 +2010,7 @@ function renderTop() {
 }
 const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (S.admin || r.mgr === S.me || !member().projects?.length || myProjects().includes(r.proj)));
 function card(r) { const f = FORM[r.form], [l, c] = stLabel(r), d = r.data || {};
-  return `<a class="card ic" data-st="${c.slice(3)}" href="#rec-${esc(r.id)}">${ficon(r.form)}<div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projName(r.proj))} · ${esc(nm(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
+  return `<a class="card ic" data-st="${c.slice(3)}" href="#rec-${esc(r.id)}">${ficon(r.form)}<div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projFull(r.proj))} · ${esc(nm(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
 function viewInbox(v) {
   const rs = visible(), fl = r => flowOf(FORM[r.form], r);
   const wait = rs.filter(r => (r.status === 'review' && canSign(fl(r).steps[r.step], r)) || (r.status === 'closing' && canSign(fl(r).close[r.cstep], r)) || (r.status === 'findings' && hasRole('HSE')));
@@ -2017,7 +2019,7 @@ function viewInbox(v) {
   const exp = rs.filter(r => expired(r) && (hasRole('HSE') || hasRole('CM') || r.by === S.me));
   const live = rs.filter(r => r.status === 'active' && FORM[r.form].ptw);
   const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : (h.startsWith('Awaiting') ? artHTML(empty) : `<p class="empty">${empty}</p>`)}</section>`;
-  v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(S.admin ? (ROLES[S.acting] || '—') : (member().roles || []).map(r => ROLES[r] || r).join(' / ') || '—')}</b>`}${S.proj ? ' on ' + esc(projName(S.proj)) : ''}.</p></div>
+  v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(S.admin ? (ROLES[S.acting] || '—') : (member().roles || []).map(r => ROLES[r] || r).join(' / ') || '—')}</b>`}${S.proj ? ' on ' + esc(projFull(S.proj)) : ''}.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
    ${appBandHTML()}${remindersHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
    ${readOnly() ? '<div class="band"><p class="sub">You have read-only access: you can view permits, reports and actions on your projects, but not sign or raise forms.</p></div>' : '<div class="band only-wide"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>'}`;
@@ -2070,7 +2072,7 @@ function viewEdit(v, h) {
       S.cfOk = d.id; return; } S.cfOk = 0;
     const plan = routePlan(f, d), none = plan.filter(p => !p.people.length), unset = plan.filter(p => p.people.length && !p.u);
     if (none.length) { const mine = [...new Set(none.filter(p => p.self).map(p => esc(ROLES[p.r])))], empty = [...new Set(none.filter(p => !p.self).map(p => esc(ROLES[p.r])))];
-      fail((empty.length ? 'Nobody on ' + esc(d.proj) + ' is registered yet as: ' + empty.join(', ') + '. ' : '') + (mine.length ? 'You raised this permit, so you cannot sign it yourself as ' + mine.join(', ') + ' — and nobody else on ' + esc(d.proj) + ' holds that role. ' : '') + 'Invite them from “Who signs this” above — the form cannot be approved without them.'); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
+      fail((empty.length ? 'Nobody on ' + esc(projFull(d.proj)) + ' is registered yet as: ' + empty.join(', ') + '. ' : '') + (mine.length ? 'You raised this permit, so you cannot sign it yourself as ' + mine.join(', ') + ' — and nobody else on ' + esc(projFull(d.proj)) + ' holds that role. ' : '') + 'Invite them from “Who signs this” above — the form cannot be approved without them.'); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
     if (unset.length) { fail('Choose who signs: ' + [...new Set(unset.map(p => esc(ROLES[p.r])))].join(', ')); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
     d.asg = { s: plan.filter(p => p.kind === 's').map(p => ({ r: p.r, u: p.u })), c: plan.filter(p => p.kind === 'c').map(p => ({ r: p.r, u: p.u })) };
     showRoute(f, d, plan, async () => { const id = d.id; clearTimeout(keepT); Draft.clear(); S.editing = null; const dd = d; S.draft = null; await act({ ...dd, log: dd.log || [] }, 'submit'); location.replace('#rec-' + id); },   // replace: Back must not return to a blank copy of the form
@@ -2091,9 +2093,9 @@ function viewRec(v, id) {
     steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(r.status), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
     fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: cround.find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
   const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
-  v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projName(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
+  v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projFull(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
      ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
-     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.u && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(r.proj)} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
+     <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.u && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(projFull(r.proj))} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
    <div class="band actions" ${Object.keys(a).filter(k => k !== 'live').length ? '' : 'hidden'}><h3>${pending ? 'Your sign-off: ' + esc(pending.t) : 'Actions'}</h3>
      ${a.closeReq ? `<div class="chks"><label class="ck"><input type="radio" name="cres" value="complete" checked><span>The work is complete</span></label><label class="ck"><input type="radio" name="cres" value="incomplete"><span>The work is incomplete — left in condition below</span></label></div>` : ''}
      ${a.approve || a.capprove ? sigBlockHTML() : ''}
@@ -2135,7 +2137,7 @@ function notifyHTML(r) {
   else if (role) who = Object.entries(S.members).filter(([id, m]) => id !== S.me && (m.roles || []).includes(role) && (!(m.projects || []).length || m.projects.includes('ALL') || m.projects.includes(r.proj)));
   else if (['active', 'returned', 'closed', 'suspended', 'approved'].includes(r.status) && r.by !== S.me) who = [[r.by, S.members[r.by] || {}]];
   if (!who.length) return '';
-  const msg = role ? `${r.no} · ${f.title} · ${projName(r.proj)} is waiting for your signature as ${ROLES[role]}: ${url}` : `${r.no} · ${f.title} is now “${stLabel(r)[0]}”${r.log.at(-1)?.n ? ' — ' + r.log.at(-1).n : ''}: ${url}`;
+  const msg = role ? `${r.no} · ${f.title} · ${projFull(r.proj)} is waiting for your signature as ${ROLES[role]}: ${url}` : `${r.no} · ${f.title} is now “${stLabel(r)[0]}”${r.log.at(-1)?.n ? ' — ' + r.log.at(-1).n : ''}: ${url}`;
   return `<div class="band"><h3>${role ? 'Tell the next signer' : 'Tell the originator'} on WhatsApp</h3><div class="bar">${who.map(([id, m]) => `<a class="ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(String(m.mobile || '').replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">${esc(m.name || 'User')}${m.mobile ? '' : ' (no mobile saved)'}</a>`).join('')}</div></div>`;
 }
 function docExport(r) { const f = FORM[r.form];   // the company layout, left unsigned: names, signatures and dates are blank for wet signing
@@ -2153,7 +2155,7 @@ function viewReg(v) {
     .sort((a, b) => b.upd - a.upd);
   names(rs.map(r => r.by));
   const cnt = s => visible().filter(r => s === 'expired' ? expired(r) : r.status === s).length;
-  v.innerHTML = `<div class="band head"><div><h1>Permit & form register</h1><p class="lede">Every permit and record across ${S.proj ? esc(projName(S.proj)) : 'all projects'} — the live PTW register.</p></div>
+  v.innerHTML = `<div class="band head"><div><h1>Permit & form register</h1><p class="lede">Every permit and record across ${S.proj ? esc(projFull(S.proj)) : 'all projects'} — the live PTW register.</p></div>
    <div class="stats">${[['active', cnt('active'), 'Active'], ['review', cnt('review'), 'In review'], ['expired', cnt('expired'), 'Expired open'], ['closed', cnt('closed'), 'Closed']].map(([k, n, l]) => `<button type="button" data-qst="${k}" class="${q.st === k ? 'on' : ''} ${k === 'expired' && n ? 'warn' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div></div>
    <div class="band"><div class="filters"><input id="qs" type="search" placeholder="Search permit no., location, description…" value="${esc(q.s || '')}"><select id="qf"><option value="">All forms</option>${FORMS.map(f => `<option value="${f.id}" ${q.form === f.id ? 'selected' : ''}>${esc(f.title)}</option>`).join('')}</select>
    <select id="qst"><option value="">Any status</option>${[['open', 'Open (not closed)'], ['active', 'Active'], ['review', 'In review'], ['returned', 'Returned'], ['closing', 'Close-out'], ['expired', 'Expired'], ['findings', 'Open findings'], ['closed', 'Closed'], ['recorded', 'Recorded'], ['approved', 'Approved'], ['cancelled', 'Cancelled']].map(([k, l]) => `<option value="${k}" ${q.st === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="ghost only-wide" id="csv">Export CSV</button></div>
@@ -2193,10 +2195,10 @@ function viewDash(v) {
    <div class="band three"><div><h2>Leading indicators</h2><table class="kv">${[7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
      <div><h2>Environment & waste</h2><table class="kv">${[33, 34, 35, 36, 37, 38, 39].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table><h2>Authority</h2><table class="kv">${[31, 32, 27, 28, 55, 56, 57, 58, 59, 60, 61, 62, 63].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
      <div><h2>Cost & penalties (AED)</h2><table class="kv">${[40, 41, 42, 43, 44, 45, 46, 47, 48].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div></div>
-   <div class="band"><h2>Training & TBT topics</h2><div class="topics">${D.map(d => `<div><b>${esc(d.proj)}</b>${[49, 50, 51].map(sn => d.items?.[sn]?.t ? `<p><span class="sub">${['TBT', 'Internal', 'Onsite'][sn - 49]}:</span> ${esc(d.items[sn].t)}</p>` : '').join('')}</div>`).join('')}</div></div>
+   <div class="band"><h2>Training & TBT topics</h2><div class="topics">${D.map(d => `<div><b>${esc(d.proj)}</b> <span class="sub">${esc(projName(d.proj))}</span>${[49, 50, 51].map(sn => d.items?.[sn]?.t ? `<p><span class="sub">${['TBT', 'Internal', 'Onsite'][sn - 49]}:</span> ${esc(d.items[sn].t)}</p>` : '').join('')}</div>`).join('')}</div></div>
    <div class="band" id="wk65box"></div>
    <div class="band"><h2>Data checks <span class="n">${issues.length}</span></h2>${issues.length ? `<ul class="issues">${issues.map(([p, i]) => `<li><b>${esc(p)}</b> ${esc(i)}</li>`).join('')}</ul>` : '<p class="empty">No data problems found.</p>'}
-     <details><summary>Source files</summary><ul class="issues">${D.map(d => `<li><b>${esc(d.proj)}</b> ${esc(d.src || 'entered online')} · period “${esc(d.range || '')}” · ${esc(nm(d.by))} ${fmtDT(d.at)}</li>`).join('')}</ul></details></div>`;
+     <details><summary>Source files</summary><ul class="issues">${D.map(d => `<li><b>${esc(d.proj)}</b> <span class="sub">${esc(projName(d.proj))}</span> ${esc(d.src || 'entered online')} · period “${esc(d.range || '')}” · ${esc(nm(d.by))} ${fmtDT(d.at)}</li>`).join('')}</ul></details></div>`;
   names(D.map(d => d.by));
   $('#wk').onchange = e => { S.wk = e.target.value; render(); }; $('#met').onchange = e => { S.metric = +e.target.value; render(); };
   $$('[data-col]').forEach(b => b.onclick = () => { S.mcol = b.dataset.col; render(); }); $('#xl').onclick = () => exportXL(D); $('#xl65').onclick = () => export065(S.wk); wk65UI(D);
@@ -2284,7 +2286,7 @@ function viewPending(v) {
   const m = member(), rej = m.status === 'rejected', head = S.cfg.headMobile;
   const msg = `GCC HSE Hub — access request from ${m.name} (${m.job || ''}, ${m.reqProject || ''}) for role ${ROLES[m.reqRole] || ''}. Please review it in Settings: ${location.origin + location.pathname}#admin`;
   v.innerHTML = `<div class="band head"><div><h1>${rej ? 'Request not approved' : 'Waiting for approval'}</h1><p class="lede">${rej ? 'The department head did not approve this request. Contact them if you think this is a mistake.' : 'Your request is with the department head. Once they approve it and set your permissions, this page opens the system for you automatically.'}</p>
-   <table class="kv" style="max-width:520px"><tr><td>Name</td><td>${esc(m.name)}</td></tr><tr><td>Job title</td><td>${esc(m.job || '')}</td></tr><tr><td>Project</td><td>${esc(m.reqProject === 'HO' ? 'Head office / several' : projName(m.reqProject))}</td></tr><tr><td>Role requested</td><td>${esc(ROLES[m.reqRole] || '')}</td></tr></table>
+   <table class="kv" style="max-width:520px"><tr><td>Name</td><td>${esc(m.name)}</td></tr><tr><td>Job title</td><td>${esc(m.job || '')}</td></tr><tr><td>Project</td><td>${esc(m.reqProject === 'HO' ? 'Head office / several' : projFull(m.reqProject))}</td></tr><tr><td>Role requested</td><td>${esc(ROLES[m.reqRole] || '')}</td></tr></table>
    <div class="bar">${head && !rej ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(String(head).replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">Remind the department head on WhatsApp</a>` : ''}<button class="ghost" id="pd_out">Sign out</button></div></div></div>`;
   $('#pd_out').onclick = async () => { await S.sb.auth.signOut(); location.reload(); };
 }
@@ -2293,8 +2295,8 @@ async function viewActivity(v) {
   const { data, error } = await S.sb.from('activity').select('*').order('at', { ascending: false }).limit(1000);
   if (error) { $('#alist').innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
   const what = a => { const s = a.summary || {};
-    if (a.tbl === 'records') return `${s.no || 'Draft'} · ${FORM[s.form]?.title || ''} · ${s.proj || ''} → ${s.last?.a || a.action}${s.last?.n ? ' — “' + s.last.n + '”' : ''}`;
-    if (a.tbl === 'weekly') return `Weekly report ${s.proj || ''} · week ${s.week || ''} (${a.action})`;
+    if (a.tbl === 'records') return `${s.no || 'Draft'} · ${FORM[s.form]?.title || ''} · ${s.proj ? projFull(s.proj) : ''} → ${s.last?.a || a.action}${s.last?.n ? ' — “' + s.last.n + '”' : ''}`;
+    if (a.tbl === 'weekly') return `Weekly report ${s.proj ? projFull(s.proj) : ''} · week ${s.week || ''} (${a.action})`;
     if (a.tbl === 'members') return `${s.name || 'User'}: ${a.action === 'insert' ? 'access request' : 'status ' + (s.mstatus || '') + ' · roles ' + (s.roles || []).join(',') + ' · projects ' + (s.projects || []).join(',') + ' · perms ' + (s.perms || []).join(',')}`;
     return `Settings ${a.row_id} (${a.action})`; };
   const draw = () => { const q = ($('#aq').value || '').toLowerCase(); S.aq = q;
@@ -2469,8 +2471,8 @@ async function notify(ids, data) {
 }
 async function notifyRecord(id, x) {
   const f = FORM[x.form], { role, ids, stuck } = targetsFor(x);
-  const title = stuck ? `${x.no} is stuck: nobody can sign as ${ROLES[role] || role} on ${x.proj}` : role === 'MGR' ? `${x.no}: ${nm(x.by)} needs your approval as line manager` : role ? `${x.no} needs your signature` : `${x.no}: ${stLabel(x)[0]}`;
-  const body = `${f.title} · ${projName(x.proj)}${x.data?.location ? ' · ' + x.data.location : ''}${x.log?.at(-1)?.n ? ' — “' + x.log.at(-1).n + '”' : ''}`;
+  const title = stuck ? `${x.no} is stuck: nobody can sign as ${ROLES[role] || role} on ${projFull(x.proj)}` : role === 'MGR' ? `${x.no}: ${nm(x.by)} needs your approval as line manager` : role ? `${x.no} needs your signature` : `${x.no}: ${stLabel(x)[0]}`;
+  const body = `${f.title} · ${projFull(x.proj)}${x.data?.location ? ' · ' + x.data.location : ''}${x.log?.at(-1)?.n ? ' — “' + x.log.at(-1).n + '”' : ''}`;
   await notify(ids, { title, body, href: '#rec-' + id });
 }
 async function loadNotes() {
@@ -2559,8 +2561,8 @@ const pickerHTML = (id, label = 'Add photo') => `<label class="ghost sm picker" 
 S.actions = [];
 function negItems(f, d) { const out = [];
   for (const s of f.sec) for (const [k, label, t, o] of s.f) {
-    if (t === 'yn') { let n = 0; (o.items || []).forEach((it, i) => { if (it[0] === '#') return; n++; const a = d[k]?.[i] || {}; if ((o.inv || []).includes(i) ? (a.g || []).some(v => ['YES', 'Yes'].includes(v)) : (a.g || []).some(v => ['NO', 'No', 'BAD'].includes(v)) || a.flag) out.push(`${s.h} · ${n}. ${it}${a.rem ? ' — ' + a.rem : ''}`); }); }
-    if (t === 'mx') (o.items || []).forEach((it, i) => { const bad = Object.entries(d[k]?.[i] || {}).filter(([, v]) => v === '✗').map(([c]) => c); if (bad.length) out.push(`${it} (${bad.join(', ')})`); });
+    if (t === 'yn') { let n = 0; (o.items || []).forEach((it, i) => { if (it[0] === '#') return; n++; const a = d[k]?.[i] || {}; if ((o.inv || []).includes(i) ? ((a.g || []).some(v => ['YES', 'Yes'].includes(v)) || a.flag) : (a.g || []).some(v => BAD_YN.includes(v)) || a.flag) out.push(`${s.h} · ${n}. ${it}${a.rem ? ' — ' + a.rem : ''}`); }); }
+    if (t === 'mx') (o.items || []).forEach((it, i) => { const bad = Object.entries(d[k]?.[i] || {}).filter(([, v]) => BAD_MX.includes(v)).map(([c]) => c); if (bad.length) out.push(`${it} (${bad.join(', ')})`); });
   } return out; }
 async function raiseActionsFrom(id, x) {
   const f = FORM[x.form]; if (!f.flow.findings) return 0; const items = negItems(f, x.data); if (!items.length) return 0;
@@ -2572,7 +2574,7 @@ async function raiseActionsFrom(id, x) {
 const prColor = p => p === 'High' ? 'st-ret' : p === 'Low' ? 'st-done' : 'st-rev';
 function actionCard(a) {
   const od = a.status === 'open' && a.due && a.due < today(), canEdit = S.admin || hasRole('HSE') || a.by === S.me, canClose = a.status === 'open' && (a.owner === S.me || canEdit);
-  return `<div class="card acard ${od ? 'od' : ''}" data-aid="${esc(a.id)}"><div class="cardh"><span class="fno">${esc(a.proj)}${a.src?.no ? ' · from <a href="#rec-' + esc(a.src.id) + '">' + esc(a.src.no) + '</a>' : ''}</span><span class="pill ${a.status === 'open' ? (od ? 'st-ret' : 'st-rev') : 'st-act'}">${a.status === 'open' ? (od ? 'Overdue' : 'Open') : 'Closed'}</span></div>
+  return `<div class="card acard ${od ? 'od' : ''}" data-aid="${esc(a.id)}"><div class="cardh"><span class="fno">${esc(projFull(a.proj))}${a.src?.no ? ' · from <a href="#rec-' + esc(a.src.id) + '">' + esc(a.src.no) + '</a>' : ''}</span><span class="pill ${a.status === 'open' ? (od ? 'st-ret' : 'st-rev') : 'st-act'}">${a.status === 'open' ? (od ? 'Overdue' : 'Open') : 'Closed'}</span></div>
     <b>${esc(a.title)}</b>${a.detail ? `<span class="sub">${esc(a.detail)}</span>` : ''}
     <span class="meta">Owner: <b>${esc(a.owner ? nm(a.owner) : 'not assigned')}</b> · Due ${esc(a.due ? fmtD(a.due) : '—')} · <span class="pill ${prColor(a.priority)}">${esc(a.priority || 'Medium')}</span></span>
     ${filesHTML(a.files, { empty: false })}${a.status === 'closed' ? `<span class="sub">Closed by ${esc(nm(a.closedBy))} ${fmtDT(a.closedAt)}${a.closeNote ? ' — “' + esc(a.closeNote) + '”' : ''}</span>` : ''}
@@ -2617,7 +2619,7 @@ function openActionForm(a = {}) {
     if (!a.id) { x.status = 'open'; x.by = S.me; x.at = Date.now(); x.log = [{ u: S.me, a: 'Raised', at: Date.now() }]; x.files = fi?.files.length ? await uploadFiles([...fi.files], proj, 'actions/' + id) : []; }
     else x.log = [...(a.log || []), { u: S.me, a: 'Updated', at: Date.now() }];
     await Store.put('actions', id, x); S.editing = null; box.innerHTML = ''; toast(a.id ? 'Action updated' : 'Action raised');
-    if (x.owner && x.owner !== a.owner && x.owner !== S.me) notify([x.owner], { title: 'Corrective action assigned to you', body: `${proj} · due ${fmtD(due)} — ${title.slice(0, 120)}`, href: '#actions' }); };
+    if (x.owner && x.owner !== a.owner && x.owner !== S.me) notify([x.owner], { title: 'Corrective action assigned to you', body: `${projFull(proj)} · due ${fmtD(due)} — ${title.slice(0, 120)}`, href: '#actions' }); };
 }
 function closeAction(a, cardEl) {
   const id = 'cl_' + a.id.replace(/\W/g, ''); const div = document.createElement('div'); div.className = 'paper'; div.style.padding = '12px';
@@ -2628,7 +2630,7 @@ function closeAction(a, cardEl) {
     const files = await uploadFiles([...fi.files], a.proj, 'actions/' + a.id); if (!files.length) return;
     const x = { ...a, status: 'closed', closedBy: S.me, closedAt: Date.now(), closeNote: $('#' + id + '_t').value.trim(), files: [...(a.files || []), ...files], log: [...(a.log || []), { u: S.me, a: 'Closed', at: Date.now() }] }; delete x.id;
     await Store.put('actions', a.id, x); S.editing = null; toast('Action closed');
-    if (a.by && a.by !== S.me) notify([a.by], { title: 'Corrective action closed', body: `${a.proj} — ${a.title.slice(0, 120)}`, href: '#actions' }); };
+    if (a.by && a.by !== S.me) notify([a.by], { title: 'Corrective action closed', body: `${projFull(a.proj)} — ${a.title.slice(0, 120)}`, href: '#actions' }); };
 }
 async function reopenAction(a) { const x = { ...a, status: 'open', log: [...(a.log || []), { u: S.me, a: 'Reopened', at: Date.now() }] }; delete x.id; await Store.put('actions', a.id, x); if (a.owner) notify([a.owner], { title: 'Corrective action reopened', body: a.title.slice(0, 120), href: '#actions' }); }
 function actionsSummaryHTML() {
@@ -2665,7 +2667,7 @@ async function viewVerify(v, id) {
     : ['review', 'closing'].includes(data.status) ? ['NOT YET APPROVED', 'bad', 'Signatures are still pending — work must not start.'] : data.status === 'returned' ? ['RETURNED', 'bad', 'Sent back for correction — not valid.'] : data.status === 'cancelled' ? ['CANCELLED', 'bad', 'Not valid.'] : [String(data.status).toUpperCase(), 'done', ''];
   v.innerHTML = `<div class="band verify"><div class="vbox ${cls}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="dr" pathLength="1" cx="24" cy="24" r="20"/>${cls === 'ok' ? '<path class="dr" pathLength="1" style="--d:.5s" d="M14 25l7 7 13-14"/>' : cls === 'bad' ? '<path class="dr" pathLength="1" style="--d:.5s" d="M16 16l16 16M32 16L16 32"/>' : '<path class="dr" pathLength="1" style="--d:.5s" d="M15 24h18"/>'}</svg><span>${esc(word)}</span></div><p class="lede">${esc(hint)}</p>
     <h1>${esc(data.no || '')}</h1><p class="sub">${esc(f.title)}</p>
-    <table class="kv"><tr><td>Project</td><td>${esc(data.proj)}</td></tr><tr><td>Location</td><td>${esc(data.location || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(data.date))} ${esc(data.from || '')}${data.to ? '–' + esc(data.to) : ''}</td></tr>${data.validTo ? `<tr><td>Valid until</td><td>${esc(fmtDT(data.validTo))}</td></tr>` : ''}<tr><td>Checked at</td><td>${esc(fmtDT(now))}</td></tr></table>
+    <table class="kv"><tr><td>Project</td><td>${esc(projFull(data.proj))}</td></tr><tr><td>Location</td><td>${esc(data.location || '')}</td></tr><tr><td>Date / time</td><td>${esc(fmtD(data.date))} ${esc(data.from || '')}${data.to ? '–' + esc(data.to) : ''}</td></tr>${data.validTo ? `<tr><td>Valid until</td><td>${esc(fmtDT(data.validTo))}</td></tr>` : ''}<tr><td>Checked at</td><td>${esc(fmtDT(now))}</td></tr></table>
     <h3>Signatures</h3><table class="log"><tbody>${(data.log || []).map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? '<br><span class="sub">' + esc(x.t) + '</span>' : ''}</td><td>${esc(x.name)}${x.esign ? '<br><span class="sub">✔ signed electronically</span>' : ''}</td></tr>`).join('')}</tbody></table>
     <p class="sub">GCC HSE Hub · live check · <a href="#inbox">Staff sign-in</a></p></div>`;
 }
@@ -2946,14 +2948,14 @@ function routePlan(f, d) {
     out.push({ kind, i, r: st.r, t: st.t, people, u, self: !people.length && !!d.proj && signers(st.r, d.proj).length > 0 }); };   // self: the only holder is the person raising it
   fl.steps.forEach((st, i) => add('s', st, i)); (fl.close || []).forEach((st, i) => add('c', st, i)); return out;
 }
-const inviteText = (role, proj) => `You are needed on GCC HSE Hub as ${ROLES[role]} for project ${proj} ${projName(proj)} to sign permits and forms.\n1. Open ${location.origin + location.pathname}\n2. Create an account\n3. Ask for the role "${ROLES[role]}" on ${proj}\n\nمطلوب توقيعك على تصاريح مشروع ${proj} بصفة ${ROLES[role]}. افتح الرابط واعمل حساب واطلب الصفة دي.`;
+const inviteText = (role, proj) => `You are needed on GCC HSE Hub as ${ROLES[role]} for project ${proj} ${projName(proj)} to sign permits and forms.\n1. Open ${location.origin + location.pathname}\n2. Create an account\n3. Ask for the role "${ROLES[role]}" on ${proj} ${projName(proj)}\n\nمطلوب توقيعك على تصاريح مشروع ${proj} ${projName(proj)} بصفة ${ROLES[role]}. افتح الرابط واعمل حساب واطلب الصفة دي.`;
 function routeBoxHTML(f, d) {
   const plan = routePlan(f, d); if (!plan.length) return '';
   const me = member(), mgr = me.manager && me.manager !== S.me && S.members[me.manager] ? me.manager : null;
-  return `<div class="rtbox paper"><h3>Who signs this</h3>${!d.proj ? '<p class="sub">Choose the project first — the people who sign depend on it.</p>' : `<p class="sub">Pick the person for each signature on ${esc(d.proj)}. You will see the whole route again before you submit.</p>
+  return `<div class="rtbox paper"><h3>Who signs this</h3>${!d.proj ? '<p class="sub">Choose the project first — the people who sign depend on it.</p>' : `<p class="sub">Pick the person for each signature on ${esc(projFull(d.proj))}. You will see the whole route again before you submit.</p>
     <div class="flds">${mgr ? `<div class="fld"><label>Line manager approval</label><div class="rtfix">${esc(nm(mgr))}${S.members[mgr].job ? ' — ' + esc(S.members[mgr].job) : ''}</div></div>` : ''}${plan.map(p => `<div class="fld"><label>${esc(p.t)} <span class="sub">${esc(ROLES[p.r])}${p.kind === 'c' ? ' · close-out' : ''}</span></label>${p.people.length ?
       `<select data-asg="${p.kind}${p.i}" data-r="${p.r}"><option value="">Choose…</option>${p.people.map(x => `<option value="${esc(x.id)}" ${x.id === p.u ? 'selected' : ''}>${esc(x.name)}${x.job ? ' — ' + esc(x.job) : ''}</option>`).join('')}${p.people.length > 1 ? `<option value="*" ${p.u === '*' ? 'selected' : ''}>Anyone holding this role (${p.people.length})</option>` : ''}</select>` :
-      `<p class="note bad" style="margin:0">${p.self ? `You are the only ${esc(ROLES[p.r])} on ${esc(d.proj)}, and a permit cannot be signed by the person who raised it — someone else has to hold this role.` : `Nobody on ${esc(d.proj)} is registered as ${esc(ROLES[p.r])} yet.`}</p><div class="bar" style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteText(p.r, d.proj))}">Invite on WhatsApp</a><button type="button" class="ghost sm" data-askhead="${p.r}">Ask the department head</button></div>`}</div>`).join('')}</div>`}</div>`;
+      `<p class="note bad" style="margin:0">${p.self ? `You are the only ${esc(ROLES[p.r])} on ${esc(projFull(d.proj))}, and a permit cannot be signed by the person who raised it — someone else has to hold this role.` : `Nobody on ${esc(projFull(d.proj))} is registered as ${esc(ROLES[p.r])} yet.`}</p><div class="bar" style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteText(p.r, d.proj))}">Invite on WhatsApp</a><button type="button" class="ghost sm" data-askhead="${p.r}">Ask the department head</button></div>`}</div>`).join('')}</div>`}</div>`;
 }
 function bindRouteBox(box, f, d) {
   $$('[data-askhead]', box).forEach(b => b.onclick = async () => { b.disabled = true; const r = b.dataset.askhead;
@@ -3400,8 +3402,9 @@ async function export009(d) {
   } catch (e) { toast('Excel not built: ' + e.message, 1); }
 }
 /* dashboard: each project's own file, and — for the department heads — which project sits in which of the 15 columns of form 065 */
-function wk65UI(D) { const box = $('#wk65box'); if (!box) return; const slots = wk65Slots();
-  box.innerHTML = `<h2>Excel files</h2><p class="sub">One project’s report in its own form (GCC/IMS/HSE/009):</p><div class="bar">${D.map(d => `<button class="ghost" data-x9="${esc(d.proj)}">${esc(d.proj)}</button>`).join('') || '<span class="sub">No reports this week.</span>'}</div>
+const XL_MORE = [];   // further Excel reports built from the system's data (src/x070.js, src/x092.js): each adds { id, ui(box, D) } and draws its own controls on the dashboard
+function wk65UI(D) { const box = $('#wk65box'); if (!box) return; const slots = wk65Slots(); setTimeout(() => { if (!$('#xlmore')) { const m = document.createElement('div'); m.id = 'xlmore'; box.after(m); } const m = $('#xlmore'); m.innerHTML = ''; XL_MORE.forEach(x => { const d = document.createElement('div'); d.className = 'card'; d.id = 'xlm-' + x.id; m.appendChild(d); try { x.ui(d, D); } catch (e) { d.textContent = 'Report not available: ' + e.message; } }); }, 0);
+  box.innerHTML = `<h2>Excel files</h2><p class="sub">One project’s report in its own form (GCC/IMS/HSE/009):</p><div class="bar">${D.map(d => `<button class="ghost" data-x9="${esc(d.proj)}">${esc(projFull(d.proj))}</button>`).join('') || '<span class="sub">No reports this week.</span>'}</div>
    ${S.admin ? `<details id="wk65d"><summary>Columns of the consolidated report (form 065 has 15 project columns)</summary><p class="sub">Pick the project of each column, in the order head office uses, and its commencement date (printed under the project name).</p>
    <div class="scroll"><table class="reg"><thead><tr><th>Column</th><th>Project</th><th>Commencement date</th></tr></thead><tbody>${slots.map((c, i) => `<tr><td>${i + 1}</td><td><select data-ws="${i}"><option value="">— empty —</option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === c ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></td><td><input type="date" data-wd="${i}" value="${esc(S.cfg.projects.find(p => p.code === c)?.start || '')}"></td></tr>`).join('')}</tbody></table></div>
    <div class="bar"><button class="btn" id="wk65save">Save columns</button></div></details>` : ''}`;
@@ -3907,6 +3910,279 @@ Object.assign(OF_OVL, {
 "F098": {"pg":[[595.2,842.0,395.2,5.0]],"it":[["t",0,163.9,75.7,142.1,14.7,"camp"],["t",0,451.0,75.7,111.1,14.7,"location"],["t",0,163.9,94.5,142.1,14.7,"date"],["t",0,451.0,94.5,111.1,14.7,"time"],["t",0,163.9,112.6,142.1,14.7,"bus"],["t",0,451.0,112.6,111.1,14.7,"persons"],["s",0,"by","N",163.9,129.9,195.0,14.7],["s",0,"by","p",163.9,151.1,195.0,14.7],["s",0,"by","g",432.1,132.8,120.0,30.0],["m",0,387.8,207.9,44.4,"chk",0,10.0],["r",0,437.6,203.7,124.5,22.9,"chk",0],["m",0,387.8,233.7,44.4,"chk",1,10.0],["r",0,437.6,229.6,124.5,22.7,"chk",1],["m",0,387.8,261.8,44.4,"chk",2,10.0],["r",0,437.6,255.3,124.5,27.6,"chk",2],["m",0,387.8,292.4,44.4,"chk",3,10.0],["r",0,437.6,286.0,124.5,27.5,"chk",3],["m",0,387.8,322.9,44.4,"chk",4,10.0],["r",0,437.6,316.4,124.5,27.6,"chk",4],["m",0,387.8,359.8,44.4,"chk",5,10.0],["r",0,437.6,347.0,124.5,40.2,"chk",5],["m",0,387.8,400.6,44.4,"chk",6,10.0],["r",0,437.6,390.2,124.5,35.3,"chk",6],["m",0,387.8,445.2,44.4,"chk",7,10.0],["r",0,437.6,428.5,124.5,48.0,"chk",7],["m",0,387.8,492.3,44.4,"chk",8,10.0],["r",0,437.6,479.5,124.5,40.2,"chk",8],["m",0,387.8,529.2,44.4,"chk",9,10.0],["r",0,437.6,522.7,124.5,27.5,"chk",9],["m",0,387.8,566.0,44.4,"chk",10,10.0],["r",0,437.6,553.2,124.5,40.2,"chk",10],["m",0,387.8,609.2,44.4,"chk",11,10.0],["r",0,437.6,596.4,124.5,40.2,"chk",11],["g",0,"obs",650.4,12.2,3,[["text",66.4,495.2]]],["s",0,"by","n",75.3,751.1,145.4,12.0],["s",0,"by","g",91.8,768.9,110.0,19.6],["s",0,"s:SUP","n",260.9,751.1,137.3,12.0],["s",0,"s:SUP","g",277.4,768.9,110.0,19.6],["t",0,438.3,751.1,123.3,12.0,"welfare"]],"hd":["Rev 00","Issue Date: 19/10/2026"]},
 "FWSN": {"pg":[[595.4,841.7,395.4,5.0]],"it":[["t",0,115.2,51.9,312.1,13.0,"@proj"],["t",0,441.7,32.1,131.7,11.1,"@no",8],["t",0,204.1,121.5,373.6,13.0,"contractor"],["t",0,87.2,149.0,207.1,13.0,"location"],["t",0,183.4,177.1,394.3,13.0,"incharge"],["t",0,337.7,149.0,91.7,13.0,"date"],["t",0,469.9,149.0,107.8,13.0,"time"],["t",0,231.0,205.1,346.7,13.0,"work",9,1],["t",0,29.0,219.1,547.7,24.4,"work",9,9],["t",0,46.0,288.6,530.7,12.4,"b1",9],["t",0,46.0,302.4,530.7,12.4,"b2",9],["t",0,46.0,316.2,530.7,12.4,"b3",9],["t",0,46.0,329.9,530.7,12.4,"b4",9],["t",0,46.0,343.7,530.7,12.4,"b5",9],["s",0,"by","N",63.2,470.0,225.9,10.8],["s",0,"by","p",102.6,480.9,186.4,10.8],["s",0,"by","g",91.9,491.4,120.0,11.2],["t",0,333.2,470.0,243.5,10.8,"ackname",8.5],["t",0,372.7,480.9,204.0,10.8,"ackdesig",8.5],["t",0,31.0,514.3,92.4,12.0,"idate",9],["t",0,143.4,514.3,105.1,12.0,"itime",9],["t",0,130.9,538.1,230.0,13.0,"reqname",9],["t",0,97.0,594.4,480.8,18.1,"comments",9],["s",0,"s:HSE","D",62.4,619.3,239.7,13.0],["s",0,"s:HSE","T",60.7,636.3,241.4,13.0],["s",0,"s:HSE","N",346.6,619.3,231.1,13.0],["s",0,"s:HSE","g",375.3,634.3,130.0,15.0]]}
 });
+
+/* ---------- form 070: MONTHLY SAFETY STATISTICS REPORT — one project, one month, in the company's own workbook ----------
+   `site/tpl/m070.xlsx` is the company's file with its figures taken out (tools/make_tpl_070.py). The export writes the month's
+   figures into the existing cells and leaves layout, formulas, logo, numbered boxes and print set-up alone (see xlTemplate in ext.js).
+
+   Where the figures come from
+   - the project's weekly reports (S.weekly, form 009 numbering). A week belongs to the month its MONDAY falls in, so the reporting
+     period printed on the sheet runs from the first Monday of the month to the Sunday after its last Monday.
+   - "for the period" = sum of the "this week" values of those weeks;  "to date" = the cumulative the latest week of the month carries;
+     "from start" = to date − period, so the three always add up. When that differs from the cumulative of the last report before the
+     month (a missing week, or a cumulative typed wrong) the user is told which lines to check. With no cumulative in the month the
+     last one before it is "from start" and "to date" = from start + period.
+   - the weekly report has ONE figure for man-hours and manpower, not GCC / sub-contractor: those six + two cells stay empty and the
+     three total formulas (E12, G12, G15) show the system's total until someone types the split, then they are the company's own sum.
+   - table 7 and the name in table 8 come from the incident forms of the project: F063 (mechanism / agency of injury, incident date in
+     the period) and the latest F062 with lost-time days or a fatality.
+   A cell the system has no figure for stays empty — never 0. */
+const X070_ACC = { 19: 22, 20: 23, 21: 24, 26: 57, 27: 26 };              // (3) accidents: sheet row -> weekly item (rows 22–25 RWC / LWC / PPD / PTD: not collected)
+const X070_OTH = { 45: 21, 46: 20, 49: 7, 50: 8, 51: 9, 52: 14 };         // (6) other activities: sheet row -> weekly item (44 SCAR, 48 induction sessions, 53 external attendees: not collected)
+const X070_LBL = { 2: 'Man-hours', 22: 'Near misses', 23: 'First aid cases', 24: 'Medical treatment cases', 57: 'Fatalities', 26: 'Lost time injuries', 60: 'Man-days lost', 21: 'Safety awards', 20: 'Safety violations', 7: 'Induction attendance', 8: 'Tool box talk sessions', 9: 'Tool box talk attendance', 14: 'External training sessions' };
+/* (7) the sheet's 19 injury types: [cell of the count, mechanisms of F063 that mean exactly this] — any other ticked mechanism is counted under "Others" */
+const X070_CAUSE = [['D57', ['Occupational Violence']], ['D58', ['Cave-In or Collapse']], ['D59', []], ['D60', []], ['D61', ['Electricity']], ['D62', []], ['D63', ['Chemicals/ Substances/ Radiation', 'Dust / Fumes / Gases']],
+  ['D64', []], ['D65', ['Struck by Falling Object']], ['D66', ['Fall from Height']], ['H57', []], ['H58', ['Manual Handling']], ['H59', []], ['H60', []], ['H61', []], ['H62', []], ['H63', ['Slip, Trip and Fall']], ['H64', []], ['H65', []]];
+const X070_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const x070num = v => typeof v === 'number' && isFinite(v) ? v : null, x070r = v => Math.round(v * 1e6) / 1e6;
+const x070docs = proj => S.weekly.filter(d => d.proj === proj && /^\d{4}-\d\d-\d\d$/.test(d.week || '')).sort((a, b) => a.week < b.week ? -1 : 1);
+const x070name = ym => `${X070_MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
+const x070iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function x070window(ym) {                                                  // first Monday of the month … Sunday after its last Monday
+  const y = +ym.slice(0, 4), m = +ym.slice(5) - 1, a = new Date(y, m, 1); while (a.getDay() !== 1) a.setDate(a.getDate() + 1);
+  const b = new Date(y, m + 1, 0); while (b.getDay() !== 1) b.setDate(b.getDate() - 1); b.setDate(b.getDate() + 6); return [a, b];
+}
+function x070data(proj, ym) {
+  const all = x070docs(proj), inM = all.filter(d => d.week.slice(0, 7) === ym), before = all.filter(d => d.week.slice(0, 7) < ym), check = [];
+  const lastC = (docs, sn) => { for (let i = docs.length - 1; i >= 0; i--) { const c = x070num(docs[i].items?.[sn]?.c); if (c != null) return c; } return null; };
+  const period = sn => { let s = null; inM.forEach(d => { const w = x070num(d.items?.[sn]?.w); if (w != null) s = (s || 0) + w; }); return s == null ? null : x070r(s); };
+  const line = sn => { const per = period(sn), now = lastC(inM, sn), prev = lastC(before, sn); let from = null, to = null;
+    if (now != null) { to = now; from = per == null ? (prev ?? now) : x070r(now - per);
+      if (from < 0) { from = prev; check.push(`${X070_LBL[sn] || WITEMS[sn]}: the month's total ${per} is more than the cumulative ${now}`); }
+      else if (prev != null && Math.abs(prev - from) > 1e-6) check.push(`${X070_LBL[sn] || WITEMS[sn]}: cumulative was ${prev} before the month, ${now} at its end, but the weeks add up to ${per ?? 0}`); }
+    else if (prev != null) { from = prev; to = per == null ? prev : x070r(prev + per); }
+    return { from, per, to }; };
+  const [a, b] = x070window(ym), mondays = []; for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 7)) mondays.push(x070iso(d));
+  const missing = mondays.filter(w => !inM.some(d => d.week === w));
+  const map = { A2: `PROJECT: ${projName(proj)}${projName(proj) === proj ? '' : ', ' + proj}`, D3: `FROM: ${dmy(a)}`, G3: `TO: ${dmy(b)}` }, put = (ref, v) => { map[ref] = v == null ? '' : v; };
+  // (1) man-hours and (2) manpower: totals only
+  const mh = line(2), mp = inM.map(d => x070num(d.items?.[1]?.w)).filter(v => v != null), avg = mp.length ? Math.round(mp.reduce((s, v) => s + v, 0) / mp.length) : null;
+  put('C12', mh.from);
+  // the GCC / sub-contractor split, where the weekly reports carry it (items 64–67, added 2026-12-14); empty otherwise, and the totals then come from the single figure
+  const g = line(64), sc = line(65); put('A8', g.from); put('E8', g.per); put('G8', g.to); put('A11', sc.from); put('E11', sc.per); put('G11', sc.to);
+  const av = sn => { const v = inM.map(d => x070num(d.items?.[sn]?.w)).filter(x => x != null); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
+  put('A15', av(66)); put('D15', av(67));
+  // (3) accidents, (4) man-days lost
+  Object.entries(X070_ACC).forEach(([r, sn]) => { const l = line(sn); put('E' + r, l.from); put('F' + r, l.per); put('H' + r, l.to); });
+  const lost = line(60), lti = line(26); put('A30', lost.from); put('E30', lost.per); put('G30', lost.to);
+  // (5A) severity rate, (5B) incident frequency rate — the formulas printed on the sheet, on the totals to date
+  const rate = (n, calc, res) => { const ok = n != null && mh.to > 0; put(calc, ok ? `${n}X1000000/${mh.to}` : ''); put(res, ok ? Math.round(n * 1e6 / mh.to * 100) / 100 : ''); };
+  rate(lost.to, 'E33', 'G33'); rate(lti.to, 'E37', 'G37');
+  // (6) other activities: awards and violations have no formula in "to date"; the other rows add E + F themselves
+  Object.entries(X070_OTH).forEach(([r, sn]) => { const l = line(sn); put('E' + r, l.from); put('F' + r, l.per); if (r < 47) put('H' + r, l.to); });
+  // (7) type of injury by cause: investigation reports (F063) of the project whose incident date is in the period
+  const live = r => r.proj === proj && r.status !== 'draft' && r.status !== 'cancelled', A = x070iso(a), B = x070iso(b), arr = v => Array.isArray(v) ? v : v ? [v] : [];
+  const count = {}; X070_CAUSE.forEach(([ref]) => put(ref, ''));
+  S.records.filter(r => r.form === 'F063' && live(r) && r.data?.incDate >= A && r.data?.incDate <= B).forEach(r => { const mech = arr(r.data.mech), ag = arr(r.data.agency), hit = new Set();
+    mech.forEach(m => { let ref = (X070_CAUSE.find(([, ms]) => ms.includes(m)) || [])[0];
+      if (!ref && m === 'Hit by moving object/ Crush/ Vehicle') ref = ag.includes('Fixed Machinery /Plant') ? 'D59' : (ag.includes('Road Transport / Vehicles') || ag.includes('Mobile Plant / Equipment')) ? 'H62' : null;
+      if (!ref && m === 'Penetrating Injury (needle stick, puncture wound)') ref = ag.includes('Powered Equipment / Tools/ Appliances') ? 'H61' : ag.includes('Non-Powered Equipment/ Tools/ Appliances') ? 'H60' : null;
+      hit.add(ref || 'H65'); });
+    hit.forEach(ref => count[ref] = (count[ref] || 0) + 1); });
+  Object.entries(count).forEach(([ref, n]) => put(ref, n));
+  // (8) record of last LTI: the latest notification (F062) up to the end of the period with lost-time days or a fatality; man-hours since the last LTI = weekly item 4
+  const ltis = S.records.filter(r => r.form === 'F062' && live(r) && r.data?.accDate && r.data.accDate <= B && (+r.data.lti > 0 || arr(r.data.type).includes('Fatality'))).sort((p, q) => p.data.accDate < q.data.accDate ? -1 : 1);
+  put('A71', ltis.length ? (ltis[ltis.length - 1].data.empName || '') : ''); put('F71', period(4)); put('H71', lastC(inM, 4));
+  // (9) remarks: the topics the weekly reports list
+  const topics = sns => { const seen = new Set(), out = []; inM.forEach(d => sns.forEach(sn => String(d.items?.[sn]?.t || '').split(/[\r\n;]+/).forEach(t => { t = t.replace(/\s+/g, ' ').trim(); const k = t.toLowerCase(); if (t && !/^(nil|n\/?a|none|-+|_+|\.)$/i.test(t) && !seen.has(k)) { seen.add(k); out.push(t); } }))); return out.join('; '); };
+  put('A77', topics([49, 54])); put('A83', topics([52]));
+  return { map, mh, avg, check, missing, weeks: inM.length };
+}
+async function export070(proj, ym) {
+  try { if (!proj || !ym) return toast('Pick a project and a month', 1);
+    toast('Building the monthly report…');
+    const R = x070data(proj, ym), tab = x070name(ym), n = v => String(x070r(v));
+    const blob = await xlTemplate('m070.xlsx', { 'xl/worksheets/sheet1.xml': R.map }, { re: /xl\/(workbook|worksheets\/sheet1)\.xml$/, fn: x => {
+      if (x.includes('<workbook')) return x.replace('<sheet name="Month"', `<sheet name="${xmlEsc(tab)}"`).split("'Month'!").join(`'${xmlEsc(tab)}'!`);
+      if (R.mh.per != null) x = x.replace('<f>E8+E11</f>', `<f>IF(COUNT(E8,E11)=0,${n(R.mh.per)},E8+E11)</f>`);          // totals: the system's figure until the GCC / sub-contractor split is typed in
+      if (R.mh.to != null) x = x.replace('<f>SUM(G8+G11)</f>', `<f>IF(COUNT(G8,G11)=0,${n(R.mh.to)},SUM(G8+G11))</f>`);
+      if (R.avg != null) x = x.replace('<f>A15+D15</f>', `<f>IF(COUNT(A15,D15)=0,${n(R.avg)},A15+D15)</f>`);
+      return x; } });
+    download(`${proj} Monthly Safety Statistics Report ${tab}.xlsx`, blob);
+    const warn = [R.missing.length ? `no weekly report for the week${R.missing.length > 1 ? 's' : ''} of ${R.missing.map(w => dmy(new Date(w + 'T00:00'))).join(', ')}` : '', ...R.check].filter(Boolean);
+    toast(warn.length ? `Monthly report saved — please check: ${warn.join(' · ')}` : 'Monthly report saved (form 070)', warn.length ? 1 : 0);
+  } catch (e) { toast('Monthly report not built: ' + e.message, 1); }
+}
+XL_MORE.push({ id: '070', ui(box) {
+  const all = S.admin || can('dashboard'), mine = myProjects(), has = new Set(S.weekly.map(d => d.proj));
+  const projs = S.cfg.projects.filter(p => has.has(p.code) && (all || mine.includes(p.code)));
+  if (!projs.length) { box.innerHTML = '<h2>Monthly report</h2><p class="sub">No weekly reports yet — the monthly report is built from them.</p>'; return; }
+  const st = S.x070 = S.x070 || {}; if (!projs.some(p => p.code === st.p)) st.p = (projs.find(p => p.code === S.proj) || projs[0]).code;
+  const months = [...new Set(x070docs(st.p).map(d => d.week.slice(0, 7)))].sort().reverse(); if (!months.includes(st.m)) st.m = months[0] || '';
+  box.innerHTML = `<h2>Monthly report</h2><p class="sub">One project’s month in the company’s form GCC/HSE/Forms 070, built from its weekly reports and incident forms.</p>
+   <div class="filters"><label>Project <select id="x70p">${projs.map(p => `<option value="${esc(p.code)}" ${p.code === st.p ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></label>
+   <label>Month <select id="x70m">${months.map(m => `<option value="${m}" ${m === st.m ? 'selected' : ''}>${esc(x070name(m))}</option>`).join('')}</select></label>
+   <button class="btn" id="x70go">Monthly report (form 070)</button></div>`;
+  $('#x70p', box).onchange = e => { st.p = e.target.value; st.m = ''; this.ui(box); };
+  $('#x70m', box).onchange = e => { st.m = e.target.value; };
+  $('#x70go', box).onclick = () => export070(st.p, st.m);
+} });
+
+/* ---------- Incident and Near Miss Log — the company's workbook GCC/HSE/forms-092, written from the incident forms ----------
+   One row per incident, built from the Incident Notification Reports (F062, the main source) and the Incident Investigation
+   Reports (F063) in S.records; `site/tpl/l092.xlsx` is the company's file with its company data taken out (tools/make_tpl_092.py).
+   Pairing: an F063 belongs to the F062 whose number is written in its "Incident report ref" (letters and digits compared, so
+   "gs383 inr 0004" or "Ref: GS383-INR-0004" still match). On a paired row the notification speaks first and the investigation
+   fills what the notification leaves empty. An F063 with no such notification gets its own row; so does a second F063 on the
+   same notification (the form says: one investigation form per injured person).
+   An option of a form is written in the wording of the sheet's drop-down list only where the two are the same once case, spaces,
+   punctuation and bracketed explanations are ignored, or are named in X92.same; anything else keeps the form's own wording.
+   The sheet has room for 30 incidents (rows 7–36, serials 1–30). Beyond that x92Sheet adds rows with the styles of the sheet's own
+   rows, moves the closing border to the new last row and stretches the 18 data validations over them.
+   Columns the forms have no field for stay empty: insurance status, re-joining date, the medical bill block (AN–AS), and the hidden
+   Date / Time columns B, C (the sheet shows them as "Incident Date / Time" in S, T). */
+const X92 = {
+  tpl: 'l092.xlsx', sheet: 'xl/worksheets/sheet1.xml', first: 7, room: 30, cols: 46,
+  L: {   // the sheet's own lists (FL…FX, rows 7…) — generic wording, checked against the template by tests/test_x092.py
+    type: ['Occupational', 'Non-Occupational', 'Environmental'],
+    cat: ['Near Miss', 'First Aid Case', 'Medical Referred Case', 'Fatality', 'Occupational Illness', 'Dangerous Occurance', 'Property Damage', 'Non-Occupational Injury', 'Non-Occupational Illness', 'Harm to Animal', 'Spill/Release/Discharge to Air', 'Spill/Release/Discharge to Land', 'Spill/Release/Discharge to Water', 'Others (Specify in Remarks)'],
+    sex: ['Male', 'Female'], sev: ['Minor', 'Moderate', 'Serious', 'Fatal'],
+    treat: ['Not Required', 'Site First Aid', 'Hospital/Clinic Referred', 'Hospital Admission'],
+    injury: ['Strain/Sprain', 'Scratch', 'Fracture', 'Burn', 'Sting/Bite', 'Cut/Laceration', 'Bruising', 'Dislocation', 'Foreign Body', 'Other (Specify in Remarks)'],
+    body: ['Head/Neck', 'Cervical Spine', 'Face (Excluding Eye)', 'Neck', 'Ear', 'Forehead', 'Nose', 'Eye', 'Mouth', 'Scalp/Skull', 'Trunk', 'Abdomen', 'Pelvis', 'Back', 'Spine', 'Genitals', 'Thorax', 'Upper Extrimity', 'Clavicle (Collar Bone)', 'Forearm', 'Thumb', 'Elbow', 'Hand', 'Upper Arm', 'Fingers', 'Shoulder', 'Wrist', 'Lower Extrimity', 'Ankle', 'Hip/Groin', 'Thigh', 'Buttocks', 'Knee', 'Toes', 'Foot', 'Lower Leg', 'Internal Organs', 'Arteries', 'Intesties', 'Lungs', 'Brain', 'Kidney', 'Spleen', 'Heart', 'Liver', 'Stomach', 'General', 'Heat Related', 'Occupational Illness', 'Others (Specify in remarks)'],
+    ipst: ['Treatment Completed & Joined Duty', 'Treatment Ongoing & Joined Duty', 'Treatment Ongoing & On Medical Leave'],
+    result: ['LTI', 'Restricted Workday Case'],
+    imm: ['Lifting', 'Carrying', 'Repetetive Movement', 'Twisting', 'Truck Movement', 'Driving', 'Sliding Shutter Installation', 'Housekeeping', 'Slippery Conditions', 'Excessive Noise', 'Weather Conditions', 'Heat/Cold', 'Lighting/Visibility', 'Surface Conditions', 'Poor Communication', 'No Policy/Procedures', 'Poor Job Design', 'Hazards Not Identified', 'Lack of Staff/Budget', 'Lack of Training', 'Lack of Supervision', 'Lack of Experience', 'Lack of Competence', 'Stress/Fatigue', 'Procedures Not Followed', 'Improper Technique', 'Physical Limitations', 'Skylarking/Horseplay', 'Faulty Equipment', 'Lack of Equipment', 'Poorly Maintained', 'Wrong for Task', 'Lack of Signage', 'Others (Specify in remarks)'],
+    root: ['Physical Capability', 'Mental State', 'Un Safe Behaviour', 'Physical Condition', 'Skill Level', 'Mental Stress', 'Inedequate Training/Knowledge Transfer', 'Inadequate/Missing Work Procedures', 'Inadequate Purchasing/Material Handling', 'Inadequate Tools/Equipment', 'Inadequate Risk Assessment/Management', 'Inadequate Contractor Management', 'Inadequate Change of Management', 'Inadequate Leadership Supervision', 'Inadequate Incident Investigation/Analysis', 'Inadequate Engineering/Design/Controls', 'Inadequate Maintenance', 'Inadequate Communication', 'Inadequate Planned Inspections', 'Inadequate Emergency Response Plan', 'Others (Specify in remarks)'],
+    status: ['Open', 'Closed'] },
+  same: {   // form wording (normalised) -> the sheet's wording, where the two differ in spelling only or plainly name the same thing
+    cat: { dangerousoccurrence: 'Dangerous Occurance', firstaidinjury: 'First Aid Case', equipmentpropertydamage: 'Property Damage' },
+    treat: { sitefirstaidclinic: 'Site First Aid' }, injury: { bitesting: 'Sting/Bite' },
+    body: { upperextremity: 'Upper Extrimity', lowerextremity: 'Lower Extrimity', intestines: 'Intesties' },
+    imm: { repetitivemovement: 'Repetetive Movement' },
+    root: { unsafebehavior: 'Un Safe Behaviour', inadequatetrainingknowledgetransfer: 'Inedequate Training/Knowledge Transfer', inadequatemanagementofchange: 'Inadequate Change of Management' } }
+};
+const x92n = s => String(s ?? '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]/g, '');
+const x92t = v => v == null ? '' : String(v).trim();
+const x92a = v => (Array.isArray(v) ? v : v == null ? [] : [v]).map(x92t).filter(Boolean);
+const x92other = list => list.find(v => /^others?$/.test(x92n(v)));
+function x92map(vals, k) {   // form options -> the sheet's wording where they are the same; the form's own wording otherwise
+  const list = X92.L[k], idx = Object.fromEntries(list.map(v => [x92n(v), v])), same = X92.same[k] || {};
+  return [...new Set(x92a(vals).map(v => { const n = x92n(v); return idx[n] || same[n] || (/^others?$/.test(n) && x92other(list)) || v; }))];
+}
+const x92Date = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x92t(s)); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 + 25569 : x92t(s); };   // a real Excel date; anything else as typed
+const x92Time = s => { const m = /^(\d{1,2}):(\d{2})/.exec(x92t(s)); return m && +m[1] < 24 && +m[2] < 60 ? (+m[1] * 60 + +m[2]) / 1440 : x92t(s); };
+function x92AgeSex(s) {   // F062 keeps "Age & sex" in one box: split it only when the whole entry is understood
+  s = x92t(s); if (!s) return { age: '', sex: '' };
+  const p = s.replace(/(\d)([a-z])/gi, '$1 $2').replace(/([a-z])(\d)/gi, '$1 $2'), age = p.match(/\b(\d{1,3})\b/), sex = /\b(female|f)\b/i.test(p) ? 'Female' : /\b(male|m)\b/i.test(p) ? 'Male' : '';
+  const rest = p.replace(/\b\d{1,3}\b/, '').replace(/\b(female|male|f|m|years?|yrs?|yo|old|age|sex)\b/gi, '').replace(/[\s,;:\/&.\-–|()]+/g, '');
+  return rest ? { age: s, sex: '' } : { age: age ? +age[1] : '', sex };
+}
+function x92When(s) {   // F062 "Reported time & date" is one free-text box: a date (day first) and a time are split out only when nothing else is left
+  s = x92t(s); if (!s) return { d: '', t: '' };
+  let rest = s, d = null, t = null, m = rest.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if (m) d = [+m[1], +m[2], +m[3]]; else if ((m = rest.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/))) d = [+m[3], +m[2], +m[1]];
+  if (m) rest = rest.replace(m[0], ' ');
+  const tm = rest.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?/i);
+  if (tm) { let h = +tm[1]; const ap = (tm[3] || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; if (h < 24 && +tm[2] < 60 && !(ap && +tm[1] > 12)) { t = (h * 60 + +tm[2]) / 1440; rest = rest.replace(tm[0], ' '); } }
+  if (d) { const dt = new Date(Date.UTC(d[0], d[1] - 1, d[2])); if (dt.getUTCMonth() !== d[1] - 1 || dt.getUTCDate() !== d[2]) d = null; }
+  rest = rest.replace(/\b(at|on|hrs?|h|date|time)\b/gi, '').replace(/[\s,;:\/&.\-–|()@]+/g, '');
+  if (rest || (!d && t == null)) return { d: s, t: '' };
+  return { d: d ? Date.UTC(d[0], d[1] - 1, d[2]) / 864e5 + 25569 : '', t: t ?? '' };
+}
+function x92ManHours(proj, date) {   // weekly report of that project for the week of the incident: item 2 "Man-hours worked", cumulative
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || ''); if (!m) return '';
+  const wk = mondayOf(new Date(+m[1], +m[2] - 1, +m[3])), d = S.weekly.filter(w => w.proj === proj && w.week === wk), c = d.length === 1 ? d[0].items?.[2]?.c : null;
+  return typeof c === 'number' && isFinite(c) ? c : '';
+}
+function x92Row(N, I, also) {   // N = notification (F062), I = investigation (F063), also = the notification an investigation with its own row belongs to
+  const a = N?.data || {}, b = I?.data || {}, rem = [], first = (...v) => v.map(x92t).find(Boolean) || '';
+  const pick = (vals, k, other, label) => { const out = x92map(vals, k), o = x92other(X92.L[k]), ot = x92a(other).join('; '); if (ot) { if (o && !out.includes(o)) out.push(o); rem.push(`${label}: ${ot}`); } return out.join('; '); };
+  const src = N || also || I, proj = src.proj || '', date = first(a.accDate, b.incDate), types = x92a(N ? a.type : b.type), c = {};
+  c.D = first(a.contractor, also?.data?.contractor, b.nominated === 'Yes' ? b.conName : '');
+  c.E = proj; c.F = x92ManHours(proj, date); c.G = N ? x92t(N.no) : also ? x92t(also.no) : first(b.ref, I.no);
+  c.H = [...new Set(types.map(t => /non-?\s*occupational/i.test(t) ? 'Non-Occupational' : /occupational/i.test(t) ? 'Occupational' : /spill|environment/i.test(t) ? 'Environmental' : '').filter(Boolean))].join('; ');
+  c.I = pick(types, 'cat', N ? a.typeOther : b.typeOther, 'Incident type');
+  c.J = first(a.empName, b.ipName); c.K = x92t(a.fileNo); c.L = x92t(a.eid); c.M = first(a.passport, b.ipPass); c.N = first(a.desig, b.ipOcc); c.O = first(a.mobile, b.ipTel);
+  const as = x92AgeSex(a.ageSex), dob = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.ipDob || ''), on = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  c.P = as.age !== '' ? as.age : dob && on ? on[1] - dob[1] - (on[2] + on[3] < dob[2] + dob[3] ? 1 : 0) : '';
+  c.Q = as.sex || x92map(b.ipGender, 'sex')[0] || '';
+  c.R = first(a.nationality, b.ipNat); c.S = x92Date(date); c.T = x92Time(first(a.accTime, b.incTime)); c.U = first(a.accLoc, x92a([b.loc, b.addr]).join(', '));
+  const rep = x92When(a.reported); c.V = rep.d; c.W = rep.t; c.X = first(a.details, b.desc);
+  c.Y = x92map(a.severity, 'sev')[0] || '';
+  c.Z = x92a(a.injury).length || x92t(a.injOther) ? pick(a.injury, 'injury', a.injOther, 'Injury type') : pick(b.nature, 'injury', b.natureOther, 'Injury type');
+  c.AA = x92t(a.bodyPart) ? x92map(a.bodyPart, 'body')[0] : pick([b.bHead, b.bTrunk, b.bUpper, b.bLower, b.bOrgans, b.bGeneral].flatMap(x92a), 'body', b.bodyOther, 'Body part');
+  c.AB = x92map(a.treatment, 'treat').join('; '); c.AC = x92t(a.hospital); c.AD = '';
+  c.AE = typeof a.lti === 'number' ? a.lti : x92t(a.lti) && isFinite(+a.lti) ? +a.lti : x92t(a.lti);
+  c.AF = x92map(a.status, 'ipst')[0] || ''; c.AG = '';
+  const f62 = [a.task, a.env, a.org, a.human, a.equip].flatMap(x92a);
+  c.AH = f62.length || x92t(a.causeOther) ? pick(f62, 'imm', a.causeOther, 'Immediate cause') : pick([b.unsafeActs, b.unsafeCond].flatMap(x92a), 'imm', [b.unsafeActsOther, b.unsafeCondOther], 'Immediate cause');
+  c.AI = pick([b.personal, b.system].flatMap(x92a), 'root', b.personalOther, 'Root cause');
+  const res = []; if (+a.lti > 0) res.push('LTI'); if (+a.rwc > 0 || x92a(b.type).some(t => /restricted work/i.test(t))) res.push('Restricted Workday Case');
+  const oc = x92a([a.cons3, a.cons3v]).join(': '); if (oc) res.push(oc); c.AJ = res.join('; ');
+  const n62 = N || also; c.AK = n62 ? x92t(n62.no) : ''; c.AL = I ? x92t(I.no) : '';
+  const done = x92a(b.status).some(s => /^closed/i.test(s));
+  c.AM = I ? (done ? 'Closed' : 'Open') : a.closed === 'Yes' && a.invest !== 'Yes' ? 'Closed' : a.closed === 'No' || a.invest === 'Yes' ? 'Open' : '';
+  c.AN = c.AO = c.AP = c.AQ = c.AR = c.AS = ''; c.AT = rem.join('\n');
+  const at = new Date(src.log?.[0]?.at || src.upd || 0);
+  return { c, proj, date, year: on ? on[1] : String(at.getFullYear()), time: first(a.accTime, b.incTime), no: c.G, ids: { AK: c.AK ? n62.id : '', AL: c.AL ? I.id : '' } };
+}
+function x92Data(year, proj) {   // the rows the signed-in user may see, for one year (and one project), sorted by incident date
+  const all = can('dashboard'), mine = myProjects(), seen = r => r.status !== 'draft' && r.status !== 'cancelled' && (all || mine.includes(r.proj));
+  const N = S.records.filter(r => r.form === 'F062' && seen(r)), I = S.records.filter(r => r.form === 'F063' && seen(r)).sort((x, y) => String(x.no).localeCompare(String(y.no)));
+  const key = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), of = new Map(), rows = [];
+  I.forEach(i => { const k = key(i.data?.ref), hit = k ? N.filter(n => key(n.no) && k.includes(key(n.no))) : [];
+    hit.sort((x, y) => key(y.no).length - key(x.no).length || (y.proj === i.proj) - (x.proj === i.proj));
+    if (hit[0]) of.set(hit[0].id, [...(of.get(hit[0].id) || []), i]); else rows.push(x92Row(null, i)); });
+  N.forEach(n => { const inv = of.get(n.id) || [], who = x92n(n.data?.empName), main = inv.find(i => who && x92n(i.data?.ipName) === who) || inv[0];
+    rows.push(x92Row(n, main)); inv.filter(i => i !== main).forEach(i => rows.push(x92Row(null, i, n))); });
+  return rows.filter(r => (!year || r.year === String(year)) && (!proj || r.proj === proj))
+    .sort((x, y) => (x.date || '9').localeCompare(y.date || '9') || x.time.localeCompare(y.time) || String(x.no).localeCompare(String(y.no)));
+}
+/* the sheet XML after xlFill: rows beyond the sheet's 30, links, validations */
+function x92Sheet(xml, n, late, links, nCo, nPr) {
+  const last = 6 + Math.max(n, X92.room), end = X92.first + X92.room - 1, A = Array.from({ length: X92.cols }, (_, i) => XCOL(i + 1));
+  const lateRows = Object.keys(late).map(k => +k.replace(/\D/g, '')), top = Math.max(last, ...lateRows);
+  if (top > end) {
+    const rows = {}, RX = /<row r="(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g, CX = /<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>[\s\S]*?<\/c>)/g;
+    xml.replace(RX, (m, r, at, body) => { const cells = {}; (body || '').replace(CX, (cm, col) => { cells[col] = cm; return cm; }); rows[+r] = { at: at.replace(/ spans="[^"]*"/, ''), cells }; return m; });
+    const sty = r => Object.fromEntries(A.map(col => [col, ((rows[r].cells[col] || '').match(/ s="\d+"/) || [''])[0]])), mid = sty(end - 1), fin = sty(end), midAt = rows[end - 1].at, finAt = rows[end].at;
+    const num = k => { let v = 0; for (const ch of k) v = v * 26 + ch.charCodeAt(0) - 64; return v; };
+    let out = '', hi = Math.max(top, ...Object.keys(rows).map(Number));
+    for (let r = end; r <= hi; r++) { const row = rows[r] || { at: '', cells: {} }, cells = { ...row.cells }; let at = row.at;
+      if (last > end && r <= last) { const st = r === last ? fin : mid; at = r === last ? finAt : midAt;
+        A.forEach(col => { const old = cells[col]; cells[col] = old ? old.replace(/^<c r="[A-Z]+\d+"(?: s="\d+")?/, `<c r="${col}${r}"${st[col]}`) : col === 'A' ? `<c r="A${r}"${st.A}><v>${r - 6}</v></c>` : `<c r="${col}${r}"${st[col]}/>`; }); }
+      ['FJ', 'FK'].forEach(col => { if ((col + r) in late && !cells[col]) cells[col] = `<c r="${col}${r}" s="2"/>`; });
+      if (Object.keys(cells).length) out += `<row r="${r}"${at}>${Object.keys(cells).sort((p, q) => num(p) - num(q)).map(k => cells[k]).join('')}</row>`; }
+    let done = false; xml = xml.replace(RX, (m, r) => +r < end ? m : done ? '' : (done = true, '\u0000')); xml = xml.replace('\u0000', xlFill(out, late));
+    if (Object.keys(late).length) throw new Error('rows beyond the sheet not written: ' + Object.keys(late).slice(0, 4).join(', '));
+    xml = xml.replace(/<dimension ref="A1:([A-Z]+)(\d+)"\/>/, (m, col, r) => `<dimension ref="A1:${col}${Math.max(+r, hi)}"/>`);
+  }
+  if (links.length) { const ls = (xml.match(/<c r="AK7"[^>]*? s="(\d+)"/) || [])[1];   // the sheet's own link style (row 7); Excel gives it to a cell when a link is inserted
+    if (ls) links.forEach(l => { xml = xml.replace(new RegExp(`<c r="${l.ref}"( s="\\d+")?`), () => `<c r="${l.ref}" s="${ls}"`); });
+    xml = xml.replace('</dataValidations>', `</dataValidations><hyperlinks>${links.map(l => `<hyperlink ref="${l.ref}" r:id="${l.rid}"/>`).join('')}</hyperlinks>`); }
+  return xml.replace(/<dataValidations[\s\S]*?<\/dataValidations>/, dv => dv
+    .replace(/sqref="([^"]*)"/g, (m, q) => `sqref="${q.replace(new RegExp(`([A-Z]+)${end}\\b`, 'g'), (x, col) => col + last)}"`)
+    .replace(/\$FJ\$7:\$FJ\$\d+/, () => '$FJ$7:$FJ$' + (6 + Math.max(1, nCo))).replace(/\$FK\$7:\$FK\$\d+/, () => '$FK$7:$FK$' + (6 + Math.max(1, nPr))));
+}
+async function export092(year, proj) {
+  try { toast('Building the incident log…');
+    const rows = x92Data(year, proj), map = {}, late = {}, links = [], end = X92.first + X92.room - 1, put = (ref, v) => { (+ref.replace(/\D/g, '') <= end ? map : late)[ref] = v; };
+    const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    rows.forEach((r, i) => { const n = X92.first + i; Object.entries(r.c).forEach(([col, v]) => put(col + n, v));
+      ['AK', 'AL'].forEach(col => { if (base && r.ids[col]) links.push({ ref: col + n, rid: 'rIdL' + (links.length + 1), url: base + '#rec-' + encodeURIComponent(r.ids[col]) }); }); });
+    // the two lists that are company data are written now: companies named in these rows, and the current projects (plus any code these rows use)
+    const cos = [...new Set(rows.map(r => r.c.D).filter(Boolean))].sort(), prs = [...new Set([...S.cfg.projects.map(p => p.code), ...rows.map(r => r.c.E)].filter(Boolean))];
+    cos.forEach((v, i) => put('FJ' + (7 + i), v)); prs.forEach((v, i) => put('FK' + (7 + i), v));
+    const rel = x => x.replace('</Relationships>', links.map(l => `<Relationship Id="${l.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xmlEsc(l.url).replace(/"/g, '&quot;')}" TargetMode="External"/>`).join('') + '</Relationships>');
+    const blob = await xlTemplate(X92.tpl, { [X92.sheet]: map }, { re: /xl\/worksheets\/(_rels\/sheet1\.xml\.rels|sheet1\.xml)$/, fn: x => x.includes('<Relationships') ? rel(x) : x92Sheet(x, rows.length, late, links, cos.length, prs.length) });
+    download(`Incident and Near Miss Log ${year}${proj ? ' ' + String(proj).replace(/[\\/:*?"<>|]/g, '-') : ''}.xlsx`, blob);
+    toast(rows.length ? `Incident log saved — ${rows.length} incident${rows.length > 1 ? 's' : ''}` : `No incidents in ${year}${proj ? ' on ' + proj : ''} — the log is empty`);
+  } catch (e) { toast('Incident log not built: ' + e.message, 1); }
+}
+XL_MORE.push({ id: '092', ui(box) {
+  const codes = can('dashboard') ? S.cfg.projects.map(p => p.code) : myProjects(), all = x92Data('', ''), now = String(new Date().getFullYear());
+  const years = [...new Set([now, ...all.map(r => r.year)])].sort().reverse(), st = S.x92 || (S.x92 = { y: all.length ? all.map(r => r.year).sort().pop() : now, p: '' });
+  if (!years.includes(st.y)) st.y = years[0]; if (st.p && !codes.includes(st.p)) st.p = '';
+  box.innerHTML = `<h2>Incident and near-miss log</h2><p class="sub">One row per incident, from the incident notification (062) and investigation (063) reports, in the company’s own workbook GCC/HSE/forms-092.</p>
+   <div class="filters"><label>Year <select id="x92y">${years.map(y => `<option ${y === st.y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select></label>
+   <label>Project <select id="x92p"><option value="">All my projects</option>${codes.map(c => `<option value="${esc(c)}" ${c === st.p ? 'selected' : ''}>${esc(c)}${projName(c) === c ? '' : ' · ' + esc(projName(c))}</option>`).join('')}</select></label>
+   <button class="btn" id="x92go">Incident log (form 092)</button></div><p class="sub" id="x92n"></p>`;
+  const count = () => { const n = x92Data(st.y, st.p).length; $('#x92n', box).textContent = n ? `${n} incident${n > 1 ? 's' : ''} in ${st.y}${n > X92.room ? ` — the sheet has ${X92.room} rows, the rest are added in the same format` : ''}` : `No incidents in ${st.y}.`; };
+  $('#x92y', box).onchange = e => { st.y = e.target.value; count(); }; $('#x92p', box).onchange = e => { st.p = e.target.value; count(); };
+  $('#x92go', box).onclick = () => export092(st.y, st.p); count();
+} });
+
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
 boot();
