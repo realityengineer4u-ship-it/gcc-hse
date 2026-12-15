@@ -1818,6 +1818,9 @@ const ST = { draft: ['Draft', 'st-draft'], review: ['In review', 'st-rev'], retu
 function stLabel(r) { const f = FORM[r.form], fl = flowOf(f, r);
   if (r.status === 'review') return ['Awaiting ' + (fl.steps[r.step]?.r === 'MGR' ? nm(r.mgr) + ' (line manager)' : fl.steps[r.step]?.u ? nm(fl.steps[r.step].u) + ' (' + (ROLES[fl.steps[r.step].r] || '') + ')' : (ROLES[fl.steps[r.step]?.r] || '…')), 'st-rev'];
   if (r.status === 'closing') return ['Close-out: awaiting ' + (fl.close[r.cstep]?.u ? nm(fl.close[r.cstep].u) + ' (' + (ROLES[fl.close[r.cstep].r] || '') + ')' : (ROLES[fl.close[r.cstep]?.r] || '…')), 'st-rev'];
+  if (r.status === 'returned') { const e = [...(r.log || [])].reverse().find(q => /^Returned for correction|^Taken back/.test(q.a || ''));   /* who sent it back */
+    if (e && /^Taken back/.test(e.a)) return ['Taken back by ' + nm(e.u), 'st-ret'];
+    if (e) return ['Returned by ' + nm(e.u) + (e.role ? ' (' + (e.role === 'MGR' ? 'line manager' : ROLES[e.role] || e.role) + ')' : ''), 'st-ret']; }
   if (r.status === 'active' && expired(r)) return ['Expired — close out', 'st-ret'];
   if (r.status === 'active' && !f.ptw) return ST.approved; return ST[r.status] || [r.status, 'st-draft']; }
 function holder(r) { const fl = flowOf(FORM[r.form], r);
@@ -2729,6 +2732,8 @@ function translateDOM(root = document.body) {
   const list = []; while (w.nextNode()) list.push(w.currentNode);
   for (const n of list) { const raw = n.nodeValue, k = raw.trim(); if (!k) continue; let tr = dict[k];
     if (!tr && k.startsWith('Awaiting ')) tr = 'بانتظار ' + k.slice(9);
+    if (!tr && k.startsWith('Returned by ')) tr = 'أعاده ' + k.slice(12);
+    if (!tr && k.startsWith('Taken back by ')) tr = 'سحبه ' + k.slice(14);
     if (tr && tr !== k) n.nodeValue = raw.replace(k, tr); }
   $$('input[placeholder],textarea[placeholder]', root).forEach(e => { const t = dict[e.placeholder]; if (t) e.placeholder = t; });
 }
