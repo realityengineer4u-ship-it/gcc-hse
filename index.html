@@ -390,6 +390,16 @@ a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)
 @media (prefers-reduced-motion:reduce){.dr,.brand svg path,.nbrand svg path,.boot svg path{stroke-dashoffset:0}.site .fl{opacity:1}}
 [dir=rtl] fieldset,[dir=rtl] .printsheet,[dir=rtl] .paper{direction:ltr;text-align:left}
 @media print{header,#nav,.noprint,#toast,#offbar,.ntp,#sheet,#splash{display:none!important}body{background:#fff;color:#000;padding:0!important}.band{padding:0!important;margin:0!important}.printsheet{border:0}}
+/* form hover card (src/fhelp.js) */
+#fhelp{position:fixed;z-index:60;display:none;width:min(520px,calc(100vw - 20px));gap:14px;padding:14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--y);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);grid-template-columns:190px minmax(0,1fr);align-items:start}
+#fhelp.on{display:grid;animation:fhIn .14s ease-out}@keyframes fhIn{from{opacity:0;transform:translateY(4px)}}
+#fhelp .fh-pic{background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden;line-height:0}#fhelp .fh-pic img{width:100%;height:auto;display:block}
+#fhelp .fno{font-size:12px;color:var(--mute)}#fhelp .fh-t{display:block;font-size:15.5px;line-height:1.3;margin:2px 22px 6px 0}
+#fhelp h4{margin:8px 0 2px;font-size:11.5px;letter-spacing:.02em;color:var(--yd);font-weight:700}#fhelp p{margin:0;font-size:13.5px;line-height:1.45}#fhelp p.chain{font-size:12px;color:var(--mute);margin-top:3px}
+#fhelp .fh-x{position:absolute;top:6px;inset-inline-end:8px;border:0;background:none;color:var(--mute);font-size:22px;line-height:1;cursor:pointer;display:none}
+#fhelp.sheet{left:10px!important;right:10px;top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;max-height:75vh;overflow:auto;grid-template-columns:120px minmax(0,1fr)}#fhelp.sheet .fh-x{display:block}
+.fcard{position:relative}.fcard .fh-i{position:absolute;top:8px;inset-inline-end:8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--mute);font:italic 700 13px/1 Georgia,serif;cursor:pointer;display:none;padding:0}
+@media (hover:none),(pointer:coarse){.fcard .fh-i{display:block}}
 </style></head><body>
 <div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
 <svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -2028,7 +2038,7 @@ function viewForms(v) {
   const cats = [...new Set(FORMS.map(f => f.cat))];
   v.innerHTML = `<div class="band head"><div><h1>Raise a form</h1><p class="lede">The GCC HSE forms, field-for-field. Each shows who signs it in this system.</p></div></div>
    <div class="band"><div class="filters"><input id="fq" type="search" placeholder="Find a form — hot work, lifting, excavation…" value="${esc(S.fq || '')}"></div>${cats.map(c => `<section class="fcat"><h2 class="cat">${esc(c)}</h2><div class="cards">${FORMS.filter(f => f.cat === c).map(f => { const fl = flowOf(f), can = !readOnly() && (S.admin || f.flow.by.some(hasRole));
-     return `<${can ? `a href="#new-${f.id}"` : 'div'} class="card fcard ic ${can ? '' : 'dim'}" data-t="${esc((f.no + ' ' + f.title).toLowerCase())}">${ficon(f.id)}<span class="fno">${esc(f.no)}</span><b>${esc(f.title)}</b><span class="chain">${[f.flow.by.map(r => r).join('/')].concat(fl.steps.map(s => s.r)).join(' → ')}${fl.close ? ' → <i>active</i> → close: ' + fl.close.map(s => s.r).join(' → ') : ''}</span>${can ? `<span class="btn sm only-wide">Start</span>` : `<span class="meta">Raised by ${f.flow.by.map(r => ROLES[r]).join(', ')}</span>`}</${can ? 'a' : 'div'}>`; }).join('')}</div></section>`).join('')}
+     return `<${can ? `a href="#new-${f.id}"` : 'div'} class="card fcard ic ${can ? '' : 'dim'}" data-f="${f.id}" data-t="${esc((f.no + ' ' + f.title).toLowerCase())}">${ficon(f.id)}<button type="button" class="fh-i" aria-label="About this form">i</button><span class="fno">${esc(f.no)}</span><b>${esc(f.title)}</b><span class="chain">${[f.flow.by.map(r => r).join('/')].concat(fl.steps.map(s => s.r)).join(' → ')}${fl.close ? ' → <i>active</i> → close: ' + fl.close.map(s => s.r).join(' → ') : ''}</span>${can ? `<span class="btn sm only-wide">Start</span>` : `<span class="meta">Raised by ${f.flow.by.map(r => ROLES[r]).join(', ')}</span>`}</${can ? 'a' : 'div'}>`; }).join('')}</div></section>`).join('')}
    <p class="legend">Role codes: ${Object.entries(ROLES).map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}</p></div>`;
   const fq = $('#fq'), filt = () => { const q = (S.fq = fq.value).trim().toLowerCase(); $$('.fcard', v).forEach(c => c.hidden = !!q && !c.dataset.t.includes(q)); $$('.fcat', v).forEach(s => s.hidden = !$('.fcard:not([hidden])', s)); };
   fq.oninput = filt; filt();
@@ -3807,6 +3817,155 @@ function overlayPrint(v, r) {
   const rec = $('.ovrec', v); rec.style.width = (w0 * OV_PX).toFixed(1) + 'px'; rec.style.minHeight = (h0 * OV_PX).toFixed(1) + 'px'; $('.pq', rec).id = 'qr'; qrInto($('.pq', rec), verifyUrl(id)); $('#pp').onclick = () => window.print(); signFiles(v);
   const sh = $('.ovwrap', v), fit = () => { if (sh.isConnected) sh.style.zoom = Math.max(.42, Math.min(1, (sh.parentElement.clientWidth - 4) / (w0 * OV_PX))); }; fit(); addEventListener('resize', fit, { once: true });
 }
+
+/* ---------- what each form is for (hover card on "Raise a form") ----------
+   FHELP[id] = [what it is, when to use it, Arabic what, Arabic when]. Picture: site/tpl/thumb/<id>.jpg (page 1 of the company's blank form,
+   made by tools/make_form_thumbs.py). Plain words for site people; no project names or figures here — this page is public. */
+const FHELP = {
+  F003: ['The month\'s HSE training plan for the project: what topic is given on each day and whether it took place.', 'At the start of every month, and update the status as each session is delivered.', 'خطة تدريبات السلامة للمشروع خلال الشهر: موضوع كل يوم وهل تم التدريب أم لا.', 'في بداية كل شهر، مع تحديث الحالة بعد كل جلسة.'],
+  F004: ['A risk assessment for one task: the hazards, who may be harmed, the controls and the risk before and after them.', 'Before a new activity starts, or when the method, place or conditions of the work change.', 'تقييم مخاطر لنشاط معيّن: المخاطر، من قد يتأذى، إجراءات التحكم، ودرجة الخطر قبلها وبعدها.', 'قبل بدء أي نشاط جديد، أو عند تغيّر طريقة العمل أو مكانه أو ظروفه.'],
+  F005: ['Lists the environmental aspects of an activity (dust, noise, waste, spills…), their impact and how they are controlled.', 'Before an activity that can affect the environment starts, and at each review date.', 'حصر الجوانب البيئية للنشاط (غبار، ضوضاء، مخلفات، انسكابات…) وتأثيرها وطرق التحكم فيها.', 'قبل بدء أي نشاط له أثر بيئي، وعند كل موعد مراجعة.'],
+  F006: ['Safety induction for a visitor or VIP: site rules, PPE, emergency points and escort, signed by the visitor.', 'Every time a visitor enters the site, before they go past the gate.', 'توعية السلامة للزائر أو كبار الزوار: قواعد الموقع، معدات الوقاية، نقاط الطوارئ والمرافقة، ويوقّع عليها الزائر.', 'مع كل زائر يدخل الموقع، قبل أن يتجاوز البوابة.'],
+  F007: ['Safety induction for a delivery driver or supplier: speed, routes, banksman, unloading rules.', 'The first time a driver or supplier comes to site, before they drive inside.', 'توعية السلامة لسائق التوريد أو المورّد: السرعة، المسارات، مُرشد المركبات، وقواعد التنزيل.', 'أول مرة يحضر فيها السائق أو المورّد للموقع، قبل دخوله بالمركبة.'],
+  F008: ['Permit for work that makes flames, sparks or heat: welding, cutting, grinding, torching.', 'Before any hot work outside a set workshop. Close it out after the fire watch ends.', 'تصريح لأي عمل ينتج لهباً أو شرراً أو حرارة: لحام، قطع، تجليخ، لهب مباشر.', 'قبل أي عمل ساخن خارج الورشة المخصصة، ويُغلق بعد انتهاء مراقبة الحريق.'],
+  F009: ['Checklist of order and cleanliness: access ways, waste, material storage, slips and trips.', 'On the routine site walk (daily or weekly). Any "No" opens a corrective action.', 'قائمة فحص النظافة والترتيب: الممرات، المخلفات، تخزين المواد، مخاطر الانزلاق والتعثر.', 'أثناء الجولة الدورية بالموقع (يومياً أو أسبوعياً)، وأي إجابة "لا" تفتح إجراءً تصحيحياً.'],
+  F010: ['Checks an excavation before and during work: services located, shoring, edges, access, barriers.', 'Before people enter an excavation and at each daily check while it is open.', 'فحص الحفرية قبل العمل وأثناءه: تحديد الخدمات المدفونة، التدعيم، الحواف، المداخل، الحواجز.', 'قبل نزول العمال للحفرية، وفي كل فحص يومي طالما الحفرية مفتوحة.'],
+  F011: ['Permit to strip formwork once the concrete has gained strength, with the area made safe.', 'Before removing any shuttering or props.', 'تصريح فك الشدات بعد وصول الخرسانة للمقاومة المطلوبة، مع تأمين المنطقة.', 'قبل فك أي شدة أو دعامات.'],
+  F012: ['Permit to use a ladder for a short task, with the ladder checked and the user briefed.', 'Before working from a ladder, where no safer access (platform, scaffold) is practical.', 'تصريح استخدام السلم لعمل قصير، بعد فحص السلم وتوعية المستخدم.', 'قبل العمل على سلم، عندما لا توجد وسيلة وصول أكثر أماناً (منصة أو سقالة).'],
+  F013: ['Permit to work outside normal hours: lighting, supervision, first aid and fatigue control.', 'Before any work after normal hours, at night or on a holiday.', 'تصريح العمل خارج الساعات المعتادة: الإضاءة، الإشراف، الإسعافات، ومنع الإرهاق.', 'قبل أي عمل بعد ساعات الدوام أو ليلاً أو في يوم عطلة.'],
+  F014: ['Lift plan and crane co-ordination: load, radius, ground, crane overlap and who controls the lift.', 'Before a crane lift, above all where two cranes can reach the same area.', 'خطة الرفع وتنسيق الرافعات: الحمولة، نصف القطر، الأرض، تداخل الرافعات، ومن يتحكم في الرفع.', 'قبل أي رفع بالرافعة، خاصة عندما تتداخل رافعتان في نفس المنطقة.'],
+  F014A: ['Permit for a lifting operation: crane, operator, rigger, lifting gear and exclusion zone checked.', 'Before each lift that needs a permit under the lifting plan.', 'تصريح عملية الرفع: فحص الرافعة والمشغل وعامل التربيط ومعدات الرفع ومنطقة الحظر.', 'قبل كل عملية رفع تحتاج تصريحاً حسب خطة الرفع.'],
+  F015: ['Assessment of a routine lift: weight, lifting gear, crane capacity and the people involved.', 'Before a lift, to confirm the crane and gear are right for the load.', 'تقييم عملية رفع: الوزن، معدات الرفع، قدرة الرافعة، والأشخاص المشاركين.', 'قبل الرفع، للتأكد أن الرافعة والمعدات مناسبة للحمولة.'],
+  F016: ['Permit for outdoor work in summer heat: water, shade, rest breaks and the midday break.', 'During the summer months for work in the sun, above all near midday.', 'تصريح العمل في حرارة الصيف: المياه، الظل، فترات الراحة، واستراحة منتصف النهار.', 'خلال أشهر الصيف للعمل تحت الشمس، خاصة قرب الظهيرة.'],
+  F017: ['Checklist for a concrete pump: outriggers, ground, boom, pipes, hoses and operator.', 'When the pump is set up, before the pour starts.', 'قائمة فحص مضخة الخرسانة: الأرجل، الأرض، الذراع، المواسير، الخراطيم والمشغل.', 'عند تركيب المضخة، قبل بدء الصب.'],
+  F017P: ['Permit to pour concrete: formwork, reinforcement, access, pump and people checked.', 'Before every concrete pour.', 'تصريح صب الخرسانة: فحص الشدات والحديد والمداخل والمضخة والعمال.', 'قبل كل عملية صب.'],
+  F018: ['Checks temporary site lighting: fittings, cables, earthing, height and protection.', 'When temporary lights are installed, and on the periodic electrical check.', 'فحص الإضاءة المؤقتة بالموقع: الكشافات، الكابلات، التأريض، الارتفاع والحماية.', 'عند تركيب الإضاءة المؤقتة، وفي الفحص الكهربائي الدوري.'],
+  F019: ['Records light levels (lux) measured in work areas against the required level.', 'When checking that night work or indoor areas are lit well enough.', 'تسجيل شدة الإضاءة (لوكس) في أماكن العمل ومقارنتها بالمطلوب.', 'عند التأكد من كفاية الإضاءة للعمل الليلي أو الأماكن المغلقة.'],
+  F020: ['Permit to dig: buried services cleared, shoring, edges, access, spoil and barriers.', 'Before any excavation starts. Close it out when the excavation is backfilled or made safe.', 'تصريح الحفر: التأكد من الخدمات المدفونة، التدعيم، الحواف، المداخل، الردم والحواجز.', 'قبل بدء أي حفر، ويُغلق بعد الردم أو تأمين الحفرية.'],
+  F020A: ['HSE survey around an excavation: edges, barriers, signs, lighting and access.', 'On the HSE walk of open excavations.', 'مسح السلامة حول الحفريات: الحواف، الحواجز، اللوحات، الإضاءة والمداخل.', 'خلال جولة السلامة على الحفريات المفتوحة.'],
+  F021: ['Survey of the fire extinguishers on site: location, type, pressure, seal and service date.', 'On the periodic fire-equipment survey.', 'حصر طفايات الحريق بالموقع: المكان، النوع، الضغط، الختم وتاريخ الصيانة.', 'في الحصر الدوري لمعدات الحريق.'],
+  F021A: ['Monthly check of each fire extinguisher, ticked month by month.', 'Every month, for every extinguisher.', 'الفحص الشهري لكل طفاية حريق، يُعلَّم شهراً بشهر.', 'كل شهر، لكل طفاية.'],
+  F022: ['Heat stress readings (TWL) taken through the day, with the work and rest that applies.', 'In hot months, at the set times each day.', 'قراءات الإجهاد الحراري (TWL) خلال اليوم، مع نظام العمل والراحة المناسب لها.', 'في الأشهر الحارة، في الأوقات المحددة يومياً.'],
+  F023: ['Record that the approved method statement and risk assessment were explained to the crew, with their signatures.', 'Before the crew starts the work the method statement covers.', 'سجل شرح طريقة العمل المعتمدة وتقييم المخاطر للعمال، مع توقيعاتهم.', 'قبل أن يبدأ الفريق العمل الذي تغطيه طريقة العمل.'],
+  F024: ['Environmental site inspection: waste, spills, dust, noise, chemicals and water.', 'On the periodic environmental walk.', 'تفتيش بيئي للموقع: المخلفات، الانسكابات، الغبار، الضوضاء، الكيماويات والمياه.', 'في الجولة البيئية الدورية.'],
+  F025: ['Daily pre-use check of a vehicle or plant by its operator: brakes, lights, horn, tyres, leaks.', 'Every day, before the machine is used.', 'فحص يومي للمعدة أو المركبة من مشغلها قبل الاستخدام: الفرامل، الأنوار، الكلاكس، الإطارات، التسريبات.', 'كل يوم، قبل تشغيل المعدة.'],
+  F026: ['The month\'s construction waste: quantities by type and where it was disposed of.', 'At the end of every month.', 'مخلفات الإنشاء خلال الشهر: الكميات حسب النوع وجهة التخلص منها.', 'في نهاية كل شهر.'],
+  F027: ['Inspection record of full body harnesses: webbing, stitching, buckles, D-rings, lanyards.', 'When a harness is issued and on each periodic check.', 'سجل فحص أحزمة الأمان الكاملة: الأحزمة، الخياطة، الأبازيم، الحلقات والحبال.', 'عند تسليم الحزام وفي كل فحص دوري.'],
+  F028: ['Inspection record of lifelines and anchor points.', 'When a lifeline is installed and on each periodic check.', 'سجل فحص خطوط الحياة ونقاط التثبيت.', 'عند تركيب خط الحياة وفي كل فحص دوري.'],
+  F029: ['Weekly register of every scaffold: location, inspection result and tag status.', 'Every week, for every scaffold on site.', 'السجل الأسبوعي لكل السقالات: المكان، نتيجة الفحص وحالة البطاقة.', 'كل أسبوع، لكل سقالة بالموقع.'],
+  F030: ['Inspection of lifting tackle with the colour code of the period.', 'On each periodic lifting-gear inspection, when the colour code changes.', 'فحص معدات الرفع مع كود اللون للفترة.', 'في كل فحص دوري لمعدات الرفع، عند تغيير كود اللون.'],
+  F031: ['Checklist of an air compressor: guards, hoses, valves, gauges and condition.', 'When a compressor comes to site and on its periodic check.', 'قائمة فحص الضاغط الهوائي: الحمايات، الخراطيم، الصمامات، العدادات والحالة العامة.', 'عند دخول الضاغط للموقع وفي فحصه الدوري.'],
+  F032: ['Register of ladders inspected: rungs, stiles, feet, labels, sound or defective.', 'On the periodic ladder check.', 'سجل فحص السلالم: الدرجات، القوائم، القواعد، البطاقات، سليم أو معيب.', 'في الفحص الدوري للسلالم.'],
+  F033: ['Fire inspection of office portacabins: extinguishers, wiring, exits, smoke detectors.', 'On the periodic office fire check.', 'تفتيش الحريق على كرفانات المكاتب: الطفايات، التوصيلات، المخارج، كواشف الدخان.', 'في الفحص الدوري للحريق بالمكاتب.'],
+  F034: ['Fire prevention audit of the site: hot work, storage, emergency equipment, exits.', 'On the periodic fire audit.', 'تدقيق منع الحريق بالموقع: الأعمال الساخنة، التخزين، معدات الطوارئ، المخارج.', 'في التدقيق الدوري للحريق.'],
+  F035: ['Log of lockout tags: what was isolated, by whom, when it was put on and taken off.', 'Every time equipment is isolated and tagged out.', 'سجل بطاقات العزل والإغلاق: ما تم عزله، بواسطة من، ومتى وُضعت ورُفعت البطاقة.', 'في كل مرة يتم فيها عزل معدة ووضع بطاقة.'],
+  F036: ['Log of the power tools on site: tool, number, check date, colour code and condition.', 'When a tool comes to site and on each periodic tool check.', 'سجل العدد الكهربائية بالموقع: الأداة، الرقم، تاريخ الفحص، كود اللون والحالة.', 'عند دخول الأداة للموقع وفي كل فحص دوري.'],
+  F037: ['Register of lifting accessories and tackle with their certificates and checks.', 'When gear arrives on site and at each inspection.', 'سجل ملحقات ومعدات الرفع مع شهاداتها وفحوصاتها.', 'عند وصول المعدات للموقع وفي كل فحص.'],
+  F038: ['Monthly generator check: guards, earthing, fuel, leaks, extinguisher, panel.', 'Every month, for every generator.', 'الفحص الشهري للمولد: الحمايات، التأريض، الوقود، التسريبات، الطفاية، اللوحة.', 'كل شهر، لكل مولد.'],
+  F039: ['Register of lifting equipment and gear with certificate and expiry dates.', 'When equipment arrives and whenever a certificate is renewed.', 'سجل معدات الرفع مع الشهادات وتواريخ انتهائها.', 'عند وصول المعدة وعند تجديد أي شهادة.'],
+  F040: ['Noise levels measured at places on site against the limit.', 'On the periodic noise check, or near noisy work.', 'قياس مستويات الضوضاء في أماكن بالموقع ومقارنتها بالحد المسموح.', 'في القياس الدوري للضوضاء، أو قرب الأعمال عالية الضوضاء.'],
+  F041: ['Record of pest control visits: date, areas treated, chemicals used.', 'After each pest control visit.', 'سجل زيارات مكافحة الحشرات: التاريخ، الأماكن المعالجة، المواد المستخدمة.', 'بعد كل زيارة مكافحة.'],
+  F042: ['Quarterly environmental audit of the project, with findings and actions.', 'Once a quarter.', 'التدقيق البيئي الربع سنوي للمشروع، مع الملاحظات والإجراءات.', 'مرة كل ربع سنة.'],
+  F043: ['Monthly check of a manual bar-bending machine.', 'Every month, for every machine.', 'الفحص الشهري لماكينة ثني الحديد اليدوية.', 'كل شهر، لكل ماكينة.'],
+  F044: ['Checklist of air conditioners: wiring, drainage, mounting, filters.', 'On the periodic check of site AC units.', 'قائمة فحص المكيفات: التوصيلات، التصريف، التثبيت، الفلاتر.', 'في الفحص الدوري لمكيفات الموقع.'],
+  F045: ['Schedule of cleaning and disinfection of welfare areas, ticked when done.', 'Daily or weekly, as the schedule sets.', 'جدول تنظيف وتعقيم مرافق الراحة، ويُعلَّم عند التنفيذ.', 'يومياً أو أسبوعياً حسب الجدول.'],
+  F046: ['Inspection of electrical installations: boards, RCDs, cables, earthing, labels.', 'On the periodic electrical inspection.', 'تفتيش التمديدات الكهربائية: اللوحات، قواطع التسريب، الكابلات، التأريض، البطاقات.', 'في التفتيش الكهربائي الدوري.'],
+  F047: ['Permit to pressure test pipes or vessels: test pressure, exclusion zone, gauges.', 'Before any pressure test.', 'تصريح اختبار الضغط للمواسير أو الأوعية: ضغط الاختبار، منطقة الحظر، العدادات.', 'قبل أي اختبار ضغط.'],
+  F048: ['Permit to isolate a pressurised system before work on it.', 'Before opening or working on any system under pressure.', 'تصريح عزل نظام مضغوط قبل العمل عليه.', 'قبل فتح أو العمل على أي نظام تحت ضغط.'],
+  F049: ['Checklist of temporary site electrics and power tools.', 'On the periodic check of temporary power and tools.', 'قائمة فحص الكهرباء المؤقتة والعدد الكهربائية بالموقع.', 'في الفحص الدوري للكهرباء المؤقتة والعدد.'],
+  F050: ['Inspection of a piece of electrical equipment before use.', 'When electrical equipment comes to site and on its periodic check.', 'فحص المعدات الكهربائية قبل الاستخدام.', 'عند دخول المعدة الكهربائية للموقع وفي فحصها الدوري.'],
+  F051: ['COSHH assessment of a hazardous substance: hazards, exposure, controls, PPE, first aid.', 'Before a new chemical or hazardous substance is used on site.', 'تقييم المواد الخطرة على الصحة (COSHH): المخاطر، التعرض، التحكم، معدات الوقاية، الإسعاف.', 'قبل استخدام أي مادة كيميائية أو خطرة جديدة بالموقع.'],
+  F052: ['Crane set-up checklist: ground, outriggers, mats, radius, limits, operator.', 'Each time a mobile crane is set up, before the first lift.', 'قائمة فحص تجهيز الرافعة: الأرض، الأرجل، القواعد، نصف القطر، أجهزة الحد، المشغل.', 'في كل مرة تُجهَّز فيها رافعة متحركة، قبل أول رفع.'],
+  F052A: ['Weekly inspection of a crane.', 'Every week, for every crane on site.', 'الفحص الأسبوعي للرافعة.', 'كل أسبوع، لكل رافعة بالموقع.'],
+  F053: ['Inspection of gas welding and cutting sets: cylinders, regulators, hoses, flashback arrestors.', 'Before use and on the periodic check.', 'فحص أطقم اللحام والقطع بالغاز: الأسطوانات، المنظمات، الخراطيم، مانعات الارتداد.', 'قبل الاستخدام وفي الفحص الدوري.'],
+  F054: ['Medical questionnaire filled by a worker before joining the site.', 'Before a new worker is mobilised to site.', 'استبيان طبي يملؤه العامل قبل الالتحاق بالموقع.', 'قبل التحاق أي عامل جديد بالموقع.'],
+  F055: ['Scaffold safety inspection: base, ties, bracing, platforms, guardrails, access, tag.', 'Before first use, every week, and after bad weather or changes.', 'تفتيش سلامة السقالة: القاعدة، الربط، التكتيف، الأرضيات، الدرابزين، المداخل، البطاقة.', 'قبل أول استخدام، وكل أسبوع، وبعد سوء الطقس أو أي تعديل.'],
+  F056: ['Warning letter or disciplinary notice to a worker for an HSE violation.', 'When a worker breaks an HSE rule and a written warning is needed.', 'خطاب إنذار أو جزاء لعامل بسبب مخالفة سلامة.', 'عند مخالفة العامل لقاعدة سلامة واحتياج إنذار مكتوب.'],
+  F057: ['Daily check of a MEWP (boom lift, scissor lift) before use.', 'Every day, before the MEWP is used.', 'الفحص اليومي لمنصة العمل المتحركة (بوم أو مقصية) قبل الاستخدام.', 'كل يوم، قبل تشغيل المنصة.'],
+  F058: ['Checklist of material stacking and storage areas.', 'On the periodic site walk of storage areas.', 'قائمة فحص أماكن رص وتخزين المواد.', 'في الجولة الدورية على أماكن التخزين.'],
+  F059: ['Checklist of welfare facilities: toilets, drinking water, rest and eating areas.', 'On the periodic welfare check.', 'قائمة فحص مرافق الراحة: دورات المياه، مياه الشرب، أماكن الراحة والأكل.', 'في الفحص الدوري لمرافق الراحة.'],
+  F060: ['Permit for testing and commissioning of systems, with isolation and the area controlled.', 'Before testing or energising a system for the first time.', 'تصريح اختبار وتشغيل الأنظمة، مع العزل والتحكم في المنطقة.', 'قبل اختبار أو تشغيل أي نظام لأول مرة.'],
+  F061: ['A sub-contractor\'s signed commitment to follow the GCC golden safety rules.', 'When a sub-contractor starts on site.', 'تعهد موقّع من مقاول الباطن بالالتزام بقواعد السلامة الذهبية لـ GCC.', 'عند بدء مقاول الباطن العمل بالموقع.'],
+  F062: ['First notice of an incident: what happened, who was hurt, first aid, immediate actions.', 'As soon as possible after any incident, injury or near miss.', 'الإبلاغ الأولي عن الحادث: ماذا حدث، من أُصيب، الإسعاف، والإجراءات الفورية.', 'في أسرع وقت بعد أي حادث أو إصابة أو حادث وشيك.'],
+  F063: ['Full investigation of an incident: sequence, root causes, corrective actions.', 'After the incident notice, for incidents that need investigating.', 'التحقيق الكامل في الحادث: تسلسل الأحداث، الأسباب الجذرية، الإجراءات التصحيحية.', 'بعد الإبلاغ، للحوادث التي تحتاج تحقيقاً.'],
+  F064: ['Statement written by the injured person or a witness.', 'During an incident investigation, as soon as possible after the event.', 'إفادة مكتوبة من المصاب أو الشاهد.', 'أثناء التحقيق في الحادث، في أقرب وقت بعده.'],
+  F066: ['Permit for work at height: access, edge protection, harness, anchor, rescue plan.', 'Before work at height where a permit is required.', 'تصريح العمل على ارتفاع: وسيلة الوصول، حماية الحواف، الحزام، نقطة التثبيت، خطة الإنقاذ.', 'قبل العمل على ارتفاع حيث يلزم تصريح.'],
+  F066A: ['Checklist for work at height, used with the permit.', 'Before work at height starts, and on checks while it goes on.', 'قائمة فحص العمل على ارتفاع، تُستخدم مع التصريح.', 'قبل بدء العمل على ارتفاع، وأثناء الفحص خلال العمل.'],
+  F067: ['Inspection of plant and equipment before use on site.', 'When plant comes to site and on its periodic check.', 'فحص المعدات والآليات قبل استخدامها بالموقع.', 'عند دخول المعدة للموقع وفي فحصها الدوري.'],
+  F068: ['Inspection of welding and gas cutting equipment.', 'Before use and on the periodic check.', 'فحص معدات اللحام والقطع بالغاز.', 'قبل الاستخدام وفي الفحص الدوري.'],
+  F069: ['Permit to enter a confined space: gas test, ventilation, standby person, rescue.', 'Before anyone enters a tank, manhole, chamber or other confined space.', 'تصريح دخول الأماكن المحصورة: قياس الغازات، التهوية، شخص المراقبة، الإنقاذ.', 'قبل دخول أي شخص لخزان أو غرفة تفتيش أو أي مكان محصور.'],
+  F071: ['HSE survey of the welfare facilities on site.', 'On the periodic welfare survey.', 'مسح السلامة لمرافق الراحة بالموقع.', 'في المسح الدوري لمرافق الراحة.'],
+  F072: ['Feedback from workers on the summer heat measures.', 'During or after the summer heat campaign.', 'آراء العمال في إجراءات الوقاية من حرارة الصيف.', 'أثناء حملة الصيف أو بعدها.'],
+  F073: ['Matrix of who received heat stress prevention training.', 'Before and during the summer, as workers are trained.', 'مصفوفة من تلقّى تدريب الوقاية من الإجهاد الحراري.', 'قبل الصيف وخلاله، مع تدريب العمال.'],
+  F074: ['Checklist of heat stress controls on site: water, shade, rest, first aid.', 'On checks during the hot months.', 'قائمة فحص إجراءات الوقاية من الإجهاد الحراري: المياه، الظل، الراحة، الإسعاف.', 'خلال الفحوصات في الأشهر الحارة.'],
+  F075: ['Plan of corrective actions for findings: action, owner, target date, status.', 'After an audit, inspection or incident that left findings.', 'خطة الإجراءات التصحيحية للملاحظات: الإجراء، المسؤول، الموعد، الحالة.', 'بعد تدقيق أو تفتيش أو حادث نتجت عنه ملاحظات.'],
+  F076: ['Minutes of the HSE meeting: attendees, points raised, actions and owners.', 'After every HSE meeting.', 'محضر اجتماع السلامة: الحضور، النقاط، الإجراءات والمسؤولين.', 'بعد كل اجتماع سلامة.'],
+  F076G: ['Agenda of the HSE meeting.', 'Before the HSE meeting, to send to attendees.', 'جدول أعمال اجتماع السلامة.', 'قبل اجتماع السلامة، لإرساله للحضور.'],
+  F077: ['The HSE engineer\'s or officer\'s plan for the week.', 'At the start of every week.', 'خطة مهندس أو مشرف السلامة للأسبوع.', 'في بداية كل أسبوع.'],
+  F078: ['Checklist to identify the hazards of an area or activity.', 'Before a new activity, or when preparing a risk assessment.', 'قائمة لتحديد مخاطر منطقة أو نشاط.', 'قبل نشاط جديد، أو عند إعداد تقييم المخاطر.'],
+  F079: ['Report of damaged PPE and its replacement.', 'When PPE is found damaged.', 'تقرير عن معدات الوقاية التالفة واستبدالها.', 'عند اكتشاف تلف في معدات الوقاية.'],
+  F080: ['Permit to use a MEWP: machine checked, operator trained, ground, harness, rescue.', 'Before work from a boom or scissor lift where a permit is required.', 'تصريح استخدام منصة العمل المتحركة: فحص المعدة، تدريب المشغل، الأرض، الحزام، الإنقاذ.', 'قبل العمل من منصة بوم أو مقصية حيث يلزم تصريح.'],
+  F081: ['General permit for work that no other permit covers.', 'Before such work starts, when the site requires a permit for it.', 'تصريح عام لأي عمل لا يغطيه تصريح آخر.', 'قبل بدء هذا العمل، عندما يتطلب الموقع تصريحاً له.'],
+  F082: ['Safety checks before and during night shift work.', 'Every night shift.', 'فحوصات السلامة قبل وأثناء العمل الليلي.', 'في كل وردية ليلية.'],
+  F083: ['Permit to remove edge protection temporarily, with other fall protection in place.', 'Before any guardrail or edge protection is taken down.', 'تصريح إزالة حماية الحواف مؤقتاً مع توفير حماية بديلة من السقوط.', 'قبل إزالة أي درابزين أو حماية حواف.'],
+  F084: ['Report of an emergency drill: scenario, timings, what went well, improvements.', 'After every mock drill.', 'تقرير تجربة الطوارئ (الإخلاء): السيناريو، الأوقات، الإيجابيات، التحسينات.', 'بعد كل تجربة طوارئ.'],
+  F085: ['The project\'s HSE statistics and performance for a year.', 'At the end of the year.', 'إحصائيات وأداء السلامة للمشروع خلال السنة.', 'في نهاية السنة.'],
+  F086: ['Handover between HSE staff at the end of a duty: open issues and what to follow up.', 'At every change of duty.', 'التسليم بين موظفي السلامة عند انتهاء المناوبة: المواضيع المفتوحة وما يلزم متابعته.', 'عند كل تغيير مناوبة.'],
+  F087: ['Daily site observation report: unsafe acts and conditions seen, and what was done.', 'Every day on the HSE site walk.', 'تقرير الملاحظات اليومية بالموقع: الأفعال والظروف غير الآمنة وما تم بشأنها.', 'كل يوم أثناء جولة السلامة.'],
+  F088: ['Non-conformance report: a breach of a requirement, its cause and the correction.', 'When a serious or repeated breach of HSE requirements is found.', 'تقرير عدم المطابقة: مخالفة لمتطلب، سببها والتصحيح.', 'عند اكتشاف مخالفة جسيمة أو متكررة لمتطلبات السلامة.'],
+  F089: ['HSE alert sharing a lesson from an incident or hazard, with photos.', 'After an event others on site or in the company should learn from.', 'تنبيه سلامة لنشر الدرس المستفاد من حادث أو خطر، مع الصور.', 'بعد أي حدث يجب أن يتعلم منه الآخرون في الموقع أو الشركة.'],
+  F090: ['Gap analysis: how the site meets each requirement and what is missing.', 'At project start or before an audit.', 'تحليل الفجوات: مدى استيفاء الموقع لكل متطلب وما ينقصه.', 'في بداية المشروع أو قبل التدقيق.'],
+  F091: ['Permit to go onto a roof: access, edges, fragile surfaces, harness.', 'Before anyone goes onto a roof for work.', 'تصريح الصعود للسطح: وسيلة الوصول، الحواف، الأسطح الهشة، الحزام.', 'قبل صعود أي شخص للسطح للعمل.'],
+  F093: ['Checklist of a loading platform: rating, barriers, gates, fixing.', 'When the platform is installed and on its periodic check.', 'قائمة فحص منصة التحميل: الحمولة المقررة، الحواجز، البوابات، التثبيت.', 'عند تركيب المنصة وفي فحصها الدوري.'],
+  F094: ['Checklist of the food storage area: hygiene, temperature, pests.', 'On the periodic welfare check.', 'قائمة فحص مكان تخزين الطعام: النظافة، الحرارة، الحشرات.', 'في الفحص الدوري لمرافق الراحة.'],
+  F095: ['Nomination of a worker for the man of the month award, with the reason.', 'Once a month.', 'ترشيح عامل لجائزة رجل الشهر مع السبب.', 'مرة كل شهر.'],
+  F096: ['Handover of an area from one construction stage or trade to the next, with its HSE condition.', 'When an area passes to the next trade or stage.', 'تسليم منطقة من مرحلة أو تخصص للتالي، مع حالة السلامة فيها.', 'عند انتقال المنطقة للتخصص أو المرحلة التالية.'],
+  F097: ['Report of theft or loss of material: what, where, when and who was told.', 'As soon as theft or loss is found.', 'تقرير سرقة أو فقد مواد: ماذا، أين، متى، ومن تم إبلاغه.', 'فور اكتشاف السرقة أو الفقد.'],
+  F098: ['Security inspection: fences, gates, lighting, guards, access control.', 'On the periodic security check.', 'تفتيش الأمن: الأسوار، البوابات، الإضاءة، الحراسة، التحكم في الدخول.', 'في الفحص الأمني الدوري.'],
+  F001: ['Record of an HSE training session: topic, trainer and attendees with signatures.', 'After every training session or toolbox talk.', 'سجل جلسة تدريب سلامة: الموضوع، المدرب والحضور بتوقيعاتهم.', 'بعد كل جلسة تدريب أو حديث سلامة.'],
+  F002: ['Pre-start briefing of the day\'s work, hazards and controls, signed by the crew.', 'Every morning before work starts.', 'إيجاز ما قبل بدء العمل: أعمال اليوم ومخاطرها وطرق التحكم، ويوقّع الفريق.', 'كل صباح قبل بدء العمل.'],
+  FWSN: ['Notice that stops work at once because of a serious HSE danger.', 'When work must stop immediately until the danger is put right.', 'إخطار بإيقاف العمل فوراً بسبب خطر جسيم على السلامة.', 'عندما يجب إيقاف العمل فوراً حتى تتم معالجة الخطر.'],
+};
+
+// The card: a mouse resting on a form card (or keyboard focus) shows it beside the card; on a phone the small "i" key on the card opens it.
+const fhTxt = id => { const h = FHELP[id]; return h && (LANG === 'ar' ? [h[2], h[3]] : [h[0], h[1]]); };
+let fhEl = null, fhFor = '', fhT = 0, fhCard = null;
+function fhBuild(id) {
+  const f = FORM[id], h = fhTxt(id); if (!f || !h) return false;
+  if (!fhEl) { fhEl = document.createElement('div'); fhEl.id = 'fhelp'; fhEl.setAttribute('role', 'tooltip'); document.body.appendChild(fhEl);
+    fhEl.addEventListener('mouseenter', () => clearTimeout(fhT)); fhEl.addEventListener('mouseleave', () => fhHide(150));
+    fhEl.addEventListener('click', e => { if (e.target.closest('.fh-x')) fhHide(0); }); }
+  if (fhFor !== id) {
+    const ar = LANG === 'ar', fl = flowOf(f), who = f.flow.by.map(r => ROLES[r] || r).join(ar ? '، ' : ', '),
+      chain = [f.flow.by.join('/')].concat(fl.steps.map(s => s.r)).join(' → ') + (fl.close ? ' → active → close: ' + fl.close.map(s => s.r).join(' → ') : '');
+    fhEl.innerHTML = `<button type="button" class="fh-x" aria-label="Close">×</button><div class="fh-pic"><img src="tpl/thumb/${esc(id)}.jpg" alt="${esc(f.title)}"></div>
+      <div class="fh-txt"><span class="fno">${esc(f.no)}</span><b class="fh-t">${esc(f.title)}</b>
+      <h4>${ar ? 'ما هو' : 'What it is'}</h4><p>${esc(h[0])}</p><h4>${ar ? 'متى يُستخدم' : 'When to use it'}</h4><p>${esc(h[1])}</p>
+      <h4>${ar ? 'من يُنشئه' : 'Raised by'}</h4><p>${esc(who)}</p><p class="chain" dir="ltr">${esc(chain)}</p></div>`;
+    fhFor = id; }
+  return true;
+}
+function fhShow(card, sheet) {
+  clearTimeout(fhT); if (!fhBuild(card.dataset.f)) return; fhCard = card;
+  fhEl.classList.toggle('sheet', !!sheet); fhEl.classList.add('on');
+  if (sheet) { fhEl.style.left = fhEl.style.top = ''; return; }
+  const im = fhEl.querySelector('img'); if (im && !im.complete) im.onload = () => { if (fhCard === card && fhEl.classList.contains('on')) fhShow(card); };   // the card grows when the picture arrives
+  const r = card.getBoundingClientRect(), w = fhEl.offsetWidth, h = fhEl.offsetHeight, vw = innerWidth, vh = innerHeight, g = 10;
+  let x = r.right + g; if (x + w > vw - g) x = r.left - g - w; if (x < g) x = Math.max(g, Math.min(vw - w - g, r.left));
+  let y = r.top; if (x === r.right + g || x === r.left - g - w) y = Math.min(Math.max(g, r.top + r.height / 2 - h / 2), vh - h - g); else y = r.bottom + g + h > vh ? Math.max(g, r.top - g - h) : r.bottom + g;
+  const top = (document.querySelector('header')?.getBoundingClientRect().bottom || 0) + g;   // never over the app bar
+  fhEl.style.left = x + 'px'; fhEl.style.top = Math.max(top, Math.min(y, vh - h - g)) + 'px';
+}
+function fhHide(ms) { clearTimeout(fhT); fhT = setTimeout(() => { if (fhEl) fhEl.classList.remove('on', 'sheet'); fhCard = null; }, ms); }
+const fhHover = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+document.addEventListener('mouseover', e => { if (!fhHover()) return; const c = e.target.closest?.('.fcard[data-f]'); if (!c || c === fhCard) return; clearTimeout(fhT); fhT = setTimeout(() => fhShow(c), fhEl?.classList.contains('on') ? 60 : 350); });
+document.addEventListener('mouseout', e => { const c = e.target.closest?.('.fcard[data-f]'); if (c && !c.contains(e.relatedTarget) && !fhEl?.contains(e.relatedTarget)) fhHide(150); });
+document.addEventListener('focusin', e => { const c = e.target.closest?.('.fcard[data-f]'); if (c && fhHover()) fhShow(c); });
+document.addEventListener('focusout', e => { if (e.target.closest?.('.fcard[data-f]')) fhHide(100); });
+document.addEventListener('click', e => { const i = e.target.closest?.('.fh-i'); if (i) { e.preventDefault(); e.stopPropagation(); fhShow(i.closest('.fcard'), true); return; }
+  if (fhEl?.classList.contains('sheet') && !fhEl.contains(e.target)) fhHide(0); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fhHide(0); });
+addEventListener('hashchange', () => fhHide(0)); addEventListener('scroll', () => { if (fhEl?.classList.contains('on') && !fhEl.classList.contains('sheet')) { fhEl.classList.remove('on'); fhCard = null; } }, { passive: true, capture: true });   // the card was placed for where the form was; a pending show is kept
 
 /* generated by tools/make_form_overlays.py from the company's PDF forms — do not edit by hand */
 Object.assign(OF_OVL, {
