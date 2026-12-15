@@ -403,7 +403,7 @@ a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)
 /* register: kind of form */
 .kindbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.kindbar button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:7px 16px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
 .kindbar button.on{background:var(--y);border-color:var(--y);color:#1c2126;font-weight:600}
-@media (max-width:899px){.nav-x{display:none}}
+@media (max-width:899px){#nav a[href="#register"]>span{text-align:center;font-size:10.5px;line-height:1.05}.nav-x{display:block}}   /* two lines on the tab bar */
 </style></head><body>
 <div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
 <svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -3957,7 +3957,7 @@ function fhBuild(id) {
   return true;
 }
 function fhShow(card, sheet) {
-  clearTimeout(fhT); if (!fhBuild(card.dataset.f)) return; fhCard = card;
+  clearTimeout(fhT); if (!card.isConnected || !fhBuild(card.dataset.f)) return; fhCard = card; /* the screen may have changed while the delay ran */
   fhEl.classList.toggle('sheet', !!sheet); fhEl.classList.add('on');
   if (sheet) { fhEl.style.left = fhEl.style.top = ''; return; }
   const im = fhEl.querySelector('img'); if (im && !im.complete) im.onload = () => { if (fhCard === card && fhEl.classList.contains('on')) fhShow(card); };   // the card grows when the picture arrives
@@ -3969,8 +3969,8 @@ function fhShow(card, sheet) {
 }
 function fhHide(ms) { clearTimeout(fhT); fhT = setTimeout(() => { if (fhEl) fhEl.classList.remove('on', 'sheet'); fhCard = null; }, ms); }
 const fhHover = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
-document.addEventListener('mouseover', e => { if (!fhHover()) return; const c = e.target.closest?.('.fcard[data-f]'); if (!c || c === fhCard) return; clearTimeout(fhT); fhT = setTimeout(() => fhShow(c), fhEl?.classList.contains('on') ? 60 : 350); });
-document.addEventListener('mouseout', e => { const c = e.target.closest?.('.fcard[data-f]'); if (c && !c.contains(e.relatedTarget) && !fhEl?.contains(e.relatedTarget)) fhHide(150); });
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || !fhHover()) return; /* a finger tap also fires mouse events: only a real mouse opens it */ const c = e.target.closest?.('.fcard[data-f]'); if (!c || c === fhCard) return; clearTimeout(fhT); fhT = setTimeout(() => fhShow(c), fhEl?.classList.contains('on') ? 60 : 350); });
+document.addEventListener('pointerout', e => { const c = e.target.closest?.('.fcard[data-f]'); if (c && !c.contains(e.relatedTarget) && !fhEl?.contains(e.relatedTarget)) fhHide(150); });
 document.addEventListener('focusin', e => { const c = e.target.closest?.('.fcard[data-f]'); if (c && fhHover()) fhShow(c); });
 document.addEventListener('focusout', e => { if (e.target.closest?.('.fcard[data-f]')) fhHide(100); });
 document.addEventListener('click', e => { const i = e.target.closest?.('.fh-i'); if (i) { e.preventDefault(); e.stopPropagation(); fhShow(i.closest('.fcard'), true); return; }
