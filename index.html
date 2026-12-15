@@ -2345,6 +2345,7 @@ function viewAdmin(v) {
      <p class="sub">Link for staff: <code>${esc(location.origin + location.pathname)}</code></p></div>
      <div class="stats"><div class="${pend.length ? 'warn' : ''}"><b>${pend.length}</b><span>Requests waiting</span></div><div><b>${rest.filter(id => S.members[id].status === 'approved' || S.members[id].admin).length}</b><span>Active users</span></div></div></div>
    <div class="band"><h2>Access requests <span class="n">${pend.length}</span></h2>${pend.length ? `<div class="cards">${pend.map(id => person(id, S.members[id])).join('')}</div>` : '<p class="empty">No requests waiting.</p>'}</div>
+   ${invitesHTML()}
    <div class="band"><h2>People</h2><div class="cards">${rest.map(id => person(id, S.members[id])).join('')}</div>
      <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM' && k !== 'MGR').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. As department head you can also act as any role from “Acting as”.</p></div>
    <div class="band"><h2>Who signs on each project</h2><p class="sub">A permit goes to everyone holding the next role on its project. To put a person here — a construction manager, for example — they create an account, then under People you tick their role and add the project. An empty box means nobody can sign that step there.</p>
@@ -2361,7 +2362,7 @@ function viewAdmin(v) {
     if (act === 'reject') m.status = 'rejected'; else { if (!m.admin && !m.projects.length) { toast('Give at least one project (or ALL)', 1); return; } m.status = 'approved'; m.approvedAt = Date.now(); m.approvedBy = S.me; }
     await Store.put('members', id, m); toast(act === 'reject' ? 'Access removed for ' + m.name : 'Saved — ' + m.name + ' can use the system');
     if (act !== 'reject' && m.mobile && act === 'approve') { const t = encodeURIComponent(`Your GCC HSE Hub access is approved. Open: ${location.origin + location.pathname}`); window.open(`https://wa.me/${String(m.mobile).replace(/\D/g, '')}?text=${t}`, '_blank', 'noopener'); } });
-  bindHeadReqs(v); $$('[data-addp]', v).forEach(b => b.onclick = async () => { b.disabled = true; await addProject(b.dataset.addp, b.dataset.addn); toast(b.dataset.addp + ' added to the project list'); });
+  bindHeadReqs(v); bindInvites(v); $$('[data-addp]', v).forEach(b => b.onclick = async () => { b.disabled = true; await addProject(b.dataset.addp, b.dataset.addn); toast(b.dataset.addp + ' added to the project list'); });
   $('#hms').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, headMobile: $('#hm').value.trim() }); toast('Saved'); };
   $('#pjs').onclick = async () => { const projects = $('#pj').value.split('\n').map(l => l.split(',')).filter(a => a[0].trim()).map(([c, ...n]) => ({ code: c.trim().toUpperCase(), name: n.join(',').trim() })); await Store.put('config', 'app', { ...S.cfg, projects }); toast('Projects saved'); };
   $('#fls').onclick = async () => { const flows = {}; $$('[data-f]').forEach(tr => { const f = FORM[tr.dataset.f], st = $('[data-st]', tr).value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]), cl = $('[data-cl]', tr)?.value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]);
@@ -2374,6 +2375,7 @@ function viewAdmin(v) {
 const authTopHTML = () => `<div class="authtop"><div class="row"><svg width="58" height="58" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>${langSegHTML()}</div>
      <h1>GCC HSE Hub</h1><p>Permits to work, inspections and the weekly HSE dashboard for GCC Contracting sites.</p>${SITE_SVG}</div>`;
 function viewLogin(v) {
+  if (S.act) return viewActivate(v);   // an account the department head prepared: confirm the mobile, choose a password (src/invite.js)
   const up = S.signup, fg = S.forgot && !up;
   v.innerHTML = `<div class="authp">${authTopHTML()}
    <form id="lg" class="authcard" novalidate><h2>${fg ? 'Reset your password' : up ? 'Create account' : 'Sign in'}</h2>${fg ? '<p class="sub" style="margin:-8px 0 0">Enter your email and we will send you a link to set a new password.</p>' : up ? '<p class="sub" style="margin:-8px 0 0">Then send your access request to the department head.</p>' : ''}
@@ -2394,13 +2396,14 @@ function viewLogin(v) {
       if (error) { err.textContent = /rate|too many|seconds/i.test(error.message) ? 'Too many emails were requested just now. Wait a while, then try again.' : error.message; btn.disabled = false; return; }
       const ok = $('#lg_ok'); ok.hidden = false; ok.textContent = 'If this email has an account, a link to set a new password is on its way. It can take a few minutes — check the spam folder too.'; return; }
     const password = $('#lg_pw').value;
+    if (!up && email && !password) { btn.disabled = true; const m = await tryActivate(email); if (m === 'go') return; btn.disabled = false; err.textContent = m || 'Enter your password.'; return; }
     if (!email || password.length < 8) { err.textContent = 'Enter your email and a password of at least 8 characters.'; return; }
     btn.disabled = true;
     if (up) { const name = $('#lg_name').value.trim(), mobile = $('#lg_mob').value.trim(); if (!name) { err.textContent = 'Enter your full name.'; btn.disabled = false; return; }
       const { data, error } = await S.sb.auth.signUp({ email, password, options: { data: { name, mobile } } });
       if (error) { err.textContent = error.message; btn.disabled = false; return; }
       if (!data.session) { err.textContent = 'Account created. Check your email to confirm it, then sign in.'; btn.disabled = false; return; } }
-    else { const { error } = await S.sb.auth.signInWithPassword({ email, password }); if (error) { err.textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message; btn.disabled = false; return; } }
+    else { const { error } = await S.sb.auth.signInWithPassword({ email, password }); if (error) { const m = error.message === 'Invalid login credentials' ? await tryActivate(email) : ''; if (m === 'go') return; err.textContent = m || (error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message); btn.disabled = false; return; } }
     location.reload(); };
 }
 // opened from the reset email: the link has signed the person in; all that is left is choosing the new password
@@ -2715,7 +2718,7 @@ const I18N = {
     'Draft': 'مسودة', 'Returned': 'مُعاد', 'Active — work may start': 'ساري — يمكن بدء العمل', 'Suspended — stop work': 'موقوف — أوقف العمل', 'Close-out in review': 'الإغلاق قيد المراجعة', 'Closed': 'مغلق', 'Approved': 'معتمد', 'Recorded': 'مسجّل', 'Open findings': 'ملاحظات مفتوحة', 'Cancelled': 'ملغي', 'Expired — close out': 'منتهي — يجب الإغلاق',
     'Corrective actions': 'الإجراءات التصحيحية', 'Open': 'مفتوح', 'Overdue': 'متأخر', 'Mine': 'المسندة لي', 'Assigned to me': 'مسندة لي', '+ New observation / action': '+ ملاحظة / إجراء جديد', 'Assign / edit': 'إسناد / تعديل', 'Close with photo': 'إغلاق بصورة', 'Reopen': 'إعادة فتح', 'Notifications': 'الإشعارات', 'Mark all read': 'تعليم الكل كمقروء',
     'Sign in': 'دخول', 'Create account': 'إنشاء حساب', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور', 'Full name': 'الاسم الكامل', 'Request access': 'طلب صلاحية', 'Send request': 'إرسال الطلب', 'Waiting for approval': 'بانتظار الموافقة', 'Project': 'المشروع', 'Job title': 'المسمى الوظيفي', 'Photos & attachments': 'الصور والمرفقات', 'Add photo': 'إضافة صورة',
-    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', '& checklists': 'وقوائم الفحص', 'Permits & checklists': 'التصاريح وقوائم الفحص', 'Checklists': 'قوائم الفحص', 'Other forms': 'نماذج أخرى', 'All': 'الكل', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'SENT': 'تم الإرسال', 'Who signs this': 'من سيوقّع', 'Check the route': 'راجع مسار الاعتماد', 'Confirm and submit': 'تأكيد وإرسال', 'Back to the form': 'رجوع للنموذج', 'Invite on WhatsApp': 'دعوة على واتساب', 'Ask the department head': 'إبلاغ رئيس القسم', 'Download PDF (signed)': 'تحميل PDF موقّع', 'Word copy (no signatures)': 'نسخة Word بدون توقيعات', 'Print with QR': 'طباعة مع QR', 'Position': 'الوظيفة', 'Report a problem': 'بلاغ أو اقتراح', 'Send to department head': 'إرسال لرئيس القسم', 'Send request to department head': 'إرسال الطلب لرئيس القسم', 'Project code': 'كود المشروع', 'Project name': 'اسم المشروع', 'A fault in the app': 'عطل في التطبيق', 'A suggestion': 'اقتراح', 'A problem': 'مشكلة', 'Details': 'التفاصيل', 'Add project': 'إضافة المشروع', 'Mark as handled': 'تم التعامل', 'Dismiss': 'تجاهل', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
+    'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'Confirm it is you': 'تأكيد الهوية', 'Choose your password': 'اختر كلمة المرور', 'Mobile number': 'رقم الموبايل', 'Continue': 'متابعة', 'Back to sign in': 'رجوع لتسجيل الدخول', 'New password': 'كلمة المرور الجديدة', 'Repeat the password': 'أعد كتابة كلمة المرور', 'Save password and sign in': 'حفظ كلمة المرور والدخول', 'Prepared accounts': 'حسابات مُجهّزة', 'Prepare a new account': 'تجهيز حساب جديد', 'Prepare account': 'تجهيز الحساب', '& checklists': 'وقوائم الفحص', 'Permits & checklists': 'التصاريح وقوائم الفحص', 'Checklists': 'قوائم الفحص', 'Other forms': 'نماذج أخرى', 'All': 'الكل', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'SENT': 'تم الإرسال', 'Who signs this': 'من سيوقّع', 'Check the route': 'راجع مسار الاعتماد', 'Confirm and submit': 'تأكيد وإرسال', 'Back to the form': 'رجوع للنموذج', 'Invite on WhatsApp': 'دعوة على واتساب', 'Ask the department head': 'إبلاغ رئيس القسم', 'Download PDF (signed)': 'تحميل PDF موقّع', 'Word copy (no signatures)': 'نسخة Word بدون توقيعات', 'Print with QR': 'طباعة مع QR', 'Position': 'الوظيفة', 'Report a problem': 'بلاغ أو اقتراح', 'Send to department head': 'إرسال لرئيس القسم', 'Send request to department head': 'إرسال الطلب لرئيس القسم', 'Project code': 'كود المشروع', 'Project name': 'اسم المشروع', 'A fault in the app': 'عطل في التطبيق', 'A suggestion': 'اقتراح', 'A problem': 'مشكلة', 'Details': 'التفاصيل', 'Add project': 'إضافة المشروع', 'Mark as handled': 'تم التعامل', 'Dismiss': 'تجاهل', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
 };
 let LANG = (() => { try { const l = localStorage.getItem('lang'); return LANGS[l] ? l : 'en'; } catch { return 'en'; } })();   // a saved language that no longer exists falls back to English
 function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
@@ -3977,6 +3980,85 @@ document.addEventListener('click', e => { const i = e.target.closest?.('.fh-i');
   if (fhEl?.classList.contains('sheet') && !fhEl.contains(e.target)) fhHide(0); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fhHide(0); });
 addEventListener('hashchange', () => fhHide(0)); addEventListener('scroll', () => { if (fhEl?.classList.contains('on') && !fhEl.classList.contains('sheet')) { fhEl.classList.remove('on'); fhCard = null; } }, { passive: true, capture: true });   // the card was placed for where the form was; a pending show is kept
+
+/* ---------- accounts prepared by the department head (supabase/14_invites.sql, edge function `activate`) ----------
+   Settings: the head enters a person's name, email, mobile, roles, projects and line manager — the account waits for them.
+   Sign-in: that person types the email (no password yet) → confirms the mobile number on file → must choose a password → is in, with the
+   roles already set. Nobody else ever knows the password. */
+const actCall = async body => { try { const { data, error } = await S.sb.functions.invoke('activate', { body }); if (error) throw error; return data || {}; } catch { return { ok: false, why: 'net' }; } };
+const ACT_MSG = { locked: 'This account is locked after too many wrong mobile numbers. Ask the department head to unlock it.', net: 'No connection to the server. Check the internet and try again.',
+  exists: 'An account with this email already exists. Sign in with your password, or use "Forgot password?".', password: 'Use a password of 8 to 72 characters.', failed: 'The account could not be made. Try again, or tell the department head.' };
+function viewActivate(v) {
+  const a = S.act, step = a.step;
+  v.innerHTML = `<div class="authp">${authTopHTML()}
+   <form id="ac" class="authcard" novalidate><h2>${step === 'pw' ? 'Choose your password' : 'Confirm it is you'}</h2>
+   <p class="sub" style="margin:-8px 0 0">${step === 'pw' ? `Welcome${a.name ? ', ' + esc(a.name) : ''}. Your account is ready — choose the password you will sign in with. Nobody else will know it.` : `An account was prepared for <b>${esc(a.email)}</b>. Type the mobile number you gave the department head.`}</p>
+   ${step === 'pw' ? `<div class="fld"><label for="ac_pw">New password<b class="req">*</b></label><input id="ac_pw" type="password" autocomplete="new-password" minlength="8" required></div>
+     <div class="fld"><label for="ac_pw2">Repeat the password<b class="req">*</b></label><input id="ac_pw2" type="password" autocomplete="new-password" minlength="8" required></div>`
+   : `<div class="fld"><label for="ac_mob">Mobile number<b class="req">*</b></label><input id="ac_mob" type="tel" inputmode="tel" autocomplete="tel" placeholder="05x xxx xxxx" required></div>`}
+   <p id="err" class="err" role="alert"></p><button class="btn" type="submit">${step === 'pw' ? 'Save password and sign in' : 'Continue'}</button>
+   <button class="link" type="button" id="ac_back">Back to sign in</button></form></div>`;
+  $('#ac_back').onclick = () => { S.act = null; S.authEmail = a.email; render(); };
+  (step === 'pw' ? $('#ac_pw') : $('#ac_mob')).focus();
+  $('#ac').onsubmit = async e => { e.preventDefault(); const err = $('#err'), btn = $('#ac button[type=submit]'); err.textContent = '';
+    if (step !== 'pw') { const mobile = $('#ac_mob').value.trim(); if (mobile.replace(/\D/g, '').length < 7) { err.textContent = 'Enter your mobile number.'; return; }
+      btn.disabled = true; const r = await actCall({ action: 'check', email: a.email, mobile });
+      if (r.ok) { S.act = { ...a, step: 'pw', mobile, name: r.name }; render(); return; }
+      btn.disabled = false; err.textContent = r.state === 'locked' ? ACT_MSG.locked : r.left != null ? `This is not the number on file. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left.` : ACT_MSG[r.why] || ACT_MSG.failed; return; }
+    const p1 = $('#ac_pw').value, p2 = $('#ac_pw2').value;
+    if (p1.length < 8) { err.textContent = 'Use at least 8 characters.'; return; }
+    if (p1 !== p2) { err.textContent = 'The two passwords are not the same.'; return; }
+    btn.disabled = true; const r = await actCall({ action: 'activate', email: a.email, mobile: a.mobile, password: p1 });
+    if (!r.ok) { btn.disabled = false; err.textContent = r.state === 'locked' ? ACT_MSG.locked : ACT_MSG[r.why] || ACT_MSG.failed; return; }
+    const { error } = await S.sb.auth.signInWithPassword({ email: a.email, password: p1 });
+    if (error) { btn.disabled = false; err.textContent = 'Your password is saved. Go back and sign in with it.'; return; }
+    S.act = null; location.reload(); };
+}
+// from the sign-in form: an email with no password yet, or a failed sign-in — is an account waiting for this email?
+async function tryActivate(email) {
+  const r = await actCall({ action: 'status', email });
+  if (r.state === 'invited') { S.act = { email: email.trim().toLowerCase(), step: 'mob' }; S.authMsg = ''; render(); return 'go'; }
+  if (r.state === 'locked') return ACT_MSG.locked;
+  return '';
+}
+
+// ---------- Settings: the list of prepared accounts ----------
+S.invites = null;
+async function loadInvites() { const { data } = await S.sb.from('invites').select('id,data').order('id'); S.invites = (data || []).map(r => ({ ...r.data, id: r.id })); }
+function invitesHTML() {
+  if (!S.admin) return '';
+  if (S.invites == null) { loadInvites().then(() => { if (location.hash === '#admin') paint(); }); return '<div class="band" id="invband"><h2>Prepared accounts</h2><p class="sub">Loading…</p></div>'; }
+  const st = i => i.status === 'active' ? ['Signed in — active', 'st-act'] : i.status === 'locked' ? ['Locked — wrong mobile 5 times', 'st-bad'] : ['Waiting for first sign-in', 'st-rev'];
+  const mgrName = e => { if (!e) return '—'; const m = Object.values(S.members).find(x => (x.email || '').toLowerCase() === e); const i = S.invites.find(x => x.id === e); return m?.name || i?.name || e; };
+  const roleBoxes = Object.keys(ROLES).filter(r => r !== 'ADM' && r !== 'MGR').map(r => `<label class="ck" title="${esc(ROLES[r])}"><input type="checkbox" data-irole="${r}"><span>${r}</span></label>`).join('');
+  const mgrOpts = [...Object.values(S.members).filter(m => m.status === 'approved' || m.admin).map(m => [(m.email || '').toLowerCase(), m.name]), ...S.invites.filter(i => i.status !== 'active').map(i => [i.id, i.name + ' (not signed in yet)'])]
+    .filter(([e]) => e).map(([e, n]) => `<option value="${esc(e)}">${esc(n || e)}</option>`).join('');
+  return `<div class="band" id="invband"><h2>Prepared accounts <span class="n">${S.invites.filter(i => i.status !== 'active').length}</span></h2>
+   <p class="sub">Make an account for someone before they open the system. They open the link, type their email, confirm the mobile number you enter here and choose their own password — then they are in with the roles below. Nobody receives a password.</p>
+   ${S.invites.length ? `<div class="scroll"><table class="reg stack"><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Roles</th><th>Projects</th><th>Line manager</th><th>Status</th><th></th></tr></thead><tbody>${S.invites.map(i => { const [l, c] = st(i);
+     return `<tr data-inv="${esc(i.id)}"><td><b>${esc(i.name || '')}</b><span class="sub"> ${esc(i.job || '')}</span></td><td>${esc(i.id)}</td><td>${esc(i.mobile || '')}</td><td>${esc((i.roles || []).join(', '))}</td><td>${esc((i.projects || []).join(', '))}</td><td>${esc(mgrName(i.managerEmail))}</td><td><span class="pill ${c}">${esc(l)}</span></td>
+     <td class="nowrap">${i.status === 'locked' ? '<button class="btn sm" data-iact="unlock">Unlock</button> ' : ''}${i.status !== 'active' ? '<button class="ghost sm danger" data-iact="del">Remove</button>' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">No prepared accounts.</p>'}
+   <details><summary>Prepare a new account</summary><div class="flds" id="invnew">
+     <div class="fld"><label>Full name<b class="req">*</b></label><input data-if="name"></div><div class="fld"><label>Email<b class="req">*</b></label><input data-if="email" type="email" autocapitalize="none"></div>
+     <div class="fld"><label>Mobile (they confirm it at first sign-in)<b class="req">*</b></label><input data-if="mobile" type="tel"></div><div class="fld"><label>Job title</label><input data-if="job"></div>
+     <div class="fld"><label>Projects — codes separated by commas, or ALL<b class="req">*</b></label><input data-if="projects" placeholder="GS389"></div>
+     <div class="fld"><label>Line manager</label><select data-if="managerEmail"><option value="">— none —</option>${mgrOpts}</select></div>
+     <div class="fld wide"><label>Roles</label><div class="chks">${roleBoxes}</div></div></div>
+     <div class="bar"><button class="btn" id="invadd">Prepare account</button></div></details></div>`;
+}
+function bindInvites(v) {
+  const band = $('#invband', v); if (!band || S.invites == null) return;
+  $$('[data-iact]', band).forEach(b => b.onclick = async () => { const id = b.closest('[data-inv]').dataset.inv, i = S.invites.find(x => x.id === id); if (!i) return;
+    if (b.dataset.iact === 'del') { if (!confirm(`Remove the prepared account for ${i.name || id}? They will not be able to activate it.`)) return; await S.sb.from('invites').delete().eq('id', id); }
+    else { const d = { ...i }; delete d.id; await Store.put('invites', id, { ...d, status: 'waiting', tries: 0 }); }
+    await loadInvites(); paint(); toast('Saved'); });
+  const add = $('#invadd', band); if (add) add.onclick = async () => { const g = k => ($(`[data-if="${k}"]`, band)?.value || '').trim();
+    const email = g('email').toLowerCase(), d = { name: g('name'), mobile: g('mobile'), job: g('job'), managerEmail: g('managerEmail') || null,
+      projects: g('projects').split(',').map(x => x.trim().toUpperCase()).filter(Boolean), roles: $$('[data-irole]:checked', band).map(e => e.dataset.irole), perms: [], by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
+    if (!d.name || !/^\S+@\S+\.\S+$/.test(email) || d.mobile.replace(/\D/g, '').length < 7 || !d.projects.length) { toast('Name, email, mobile and at least one project are needed', 1); return; }
+    if (Object.values(S.members).some(m => (m.email || '').toLowerCase() === email)) { toast('This email already has an account — set it under People', 1); return; }
+    add.disabled = true; try { await Store.put('invites', email, d); await loadInvites(); paint(); toast('Account prepared for ' + d.name + ' — send them the link'); } finally { add.disabled = false; } };
+}
 
 /* generated by tools/make_form_overlays.py from the company's PDF forms — do not edit by hand */
 Object.assign(OF_OVL, {
