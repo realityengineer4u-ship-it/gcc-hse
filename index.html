@@ -1821,6 +1821,8 @@ function stLabel(r) { const f = FORM[r.form], fl = flowOf(f, r);
   if (r.status === 'returned') { const e = [...(r.log || [])].reverse().find(q => /^Returned for correction|^Taken back/.test(q.a || ''));   /* who sent it back */
     if (e && /^Taken back/.test(e.a)) return ['Taken back by ' + nm(e.u), 'st-ret'];
     if (e) return ['Returned by ' + nm(e.u) + (e.role ? ' (' + (e.role === 'MGR' ? 'line manager' : ROLES[e.role] || e.role) + ')' : ''), 'st-ret']; }
+  if (r.status === 'suspended') { const e = [...(r.log || [])].reverse().find(q => /^Permit suspended/.test(q.a || ''));
+    if (e) return ['Work stopped by ' + nm(e.u) + (r.hold && r.hold !== 'active' ? ' — before it was active' : ''), 'st-ret']; }
   if (r.status === 'active' && expired(r)) return ['Expired — close out', 'st-ret'];
   if (r.status === 'active' && !f.ptw) return ST.approved; return ST[r.status] || [r.status, 'st-draft']; }
 function holder(r) { const fl = flowOf(FORM[r.form], r);
@@ -1844,8 +1846,8 @@ function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f, r
   if (r.status === 'review' && !fl.steps[r.step] && S.admin) a.approve = 1;          // a record from before routes were kept, stranded by a shorter flow: the department head moves it on
   if (r.status === 'review' && mine) a.withdraw = 1;                                // rule 6
   if (r.status === 'closing' && canSign(fl.close[r.cstep], r)) a.capprove = a.cret = 1;
-  if (['active', 'suspended'].includes(r.status) && fl.close && (mine || hasRole('ENG'))) a.closeReq = 1;
-  if (r.status === 'active' && fl.close && (hasRole('HSE') || hasRole('CM'))) a.suspend = 1;
+  if ((r.status === 'active' || r.status === 'suspended' && (r.hold || 'active') === 'active') && fl.close && (mine || hasRole('ENG'))) a.closeReq = 1;
+  if (['review', 'active', 'closing'].includes(r.status) && fl.close && (hasRole('HSE') || hasRole('CM'))) a.suspend = 1;   // HSE / CM stop a permit at any stage (owner, 2026-12-15)
   if (r.status === 'suspended' && (hasRole('HSE') || hasRole('CM'))) a.reinstate = 1;
   if (r.status === 'findings' && (hasRole('HSE') || mine)) a.fclose = 1;
   if (['active', 'approved'].includes(r.status) && (mine || hasRole('HSE'))) a.live = 1;
@@ -1867,8 +1869,8 @@ async function act(r, type, note, extra = {}) {
     x.cstep = 0; x.status = fl.close.length ? 'closing' : 'closed'; }
   else if (type === 'capprove') { log('Close-out signed', fl.close[x.cstep]); x.cstep++; if (x.cstep >= fl.close.length) x.status = 'closed'; }
   else if (type === 'cret') { log('Close-out returned', fl.close[x.cstep]); x.status = 'active'; }
-  else if (type === 'suspend') { log('Permit suspended — stop work'); x.status = 'suspended'; }
-  else if (type === 'reinstate') { log('Permit reinstated'); x.status = 'active'; }
+  else if (type === 'suspend') { log('Permit suspended — stop work'); x.hold = r.status; x.status = 'suspended'; }   // hold: where it stood, so reinstating puts it back there
+  else if (type === 'reinstate') { log('Permit reinstated'); x.status = r.hold || 'active'; delete x.hold; }
   else if (type === 'fclose') { log('Findings closed'); x.status = 'recorded'; }
   else if (type === 'cancel') { log('Cancelled'); x.status = 'cancelled'; }
   x.upd = Date.now(); delete x.id;
@@ -1876,7 +1878,8 @@ async function act(r, type, note, extra = {}) {
     stamp(x.status === 'closed' && type !== 'closeReq' ? 'closed' : type === 'approve' && x.status === 'active' ? 'active' : type, x.no);
     if (navigator.onLine) { notifyRecord(r.id, x);
       if (['findings', 'recorded', 'approved', 'active'].includes(x.status) && ['submit', 'approve'].includes(type)) { const n = await raiseActionsFrom(r.id, x); if (n) toast(n + ' corrective action(s) raised from the No / ✗ items'); } }
-  } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); }
+    return true;
+  } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); return false; }
 }
 
 /* ================= form renderer ================= */
@@ -2105,14 +2108,14 @@ function viewRec(v, id) {
   S.editing = null; const f = FORM[r.form], fl = flowOf(f, r), a = canAct(r), [l, c] = stLabel(r), d = r.data || {}, nf_ = findings(f, d);
   names([r.by, ...r.log.map(x => x.u)]);
   const steps = [{ t: 'Raised by ' + (ROLES[r.log[0]?.role] || 'originator'), done: r.status !== 'draft', who: r.log.find(x => x.a === 'Submitted') }];
-  const [round, cround] = rounds(r);
-  fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: (r.status === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(r.status), cur: r.status === 'review' && i === r.step, who: round.find(x => x.a === 'Approved' && x.t === s.t) }));
-  if (fl.close) { steps.push({ t: 'Active — engineer starts work', done: ['closing', 'closed', 'active', 'suspended'].includes(r.status), cur: r.status === 'active' || r.status === 'suspended' });
-    steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(r.status), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
-    fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: r.status === 'closed' || (r.status === 'closing' && i < r.cstep), cur: r.status === 'closing' && i === r.cstep, who: cround.find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
+  const [round, cround] = rounds(r), es = r.status === 'suspended' ? (r.hold || 'active') : r.status;   // a stopped permit is drawn where it stood
+  fl.steps.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: (es === 'review' && i < r.step) || !['draft', 'review', 'returned'].includes(es), cur: es === 'review' && i === r.step, who: round.find(x => x.a === 'Approved' && x.t === s.t) }));
+  if (fl.close) { steps.push({ t: 'Active — engineer starts work', done: ['closing', 'closed', 'active'].includes(es), cur: es === 'active' });
+    steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(es), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
+    fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: es === 'closed' || (es === 'closing' && i < r.cstep), cur: es === 'closing' && i === r.cstep, who: cround.find(x => x.a === 'Close-out signed' && x.t === s.t) })); }
   const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
   v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projFull(r.proj))}</span><h1>${esc(r.no || 'Draft')} <span class="pill ${c}">${esc(l)}</span></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
-     ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
+     ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.ptw && r.status === 'review' && (vt => vt && Date.now() > vt)(validTo(d)) ? `<p class="note bad" id="lateptw">The time on this permit has already passed (${esc(fmtDT(validTo(d)))}). Approving it now makes it active and expired at once — return it so the originator sets the new date and time.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
      <ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.u && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(projFull(r.proj))} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol></div>
    <div class="band actions" ${Object.keys(a).filter(k => k !== 'live').length ? '' : 'hidden'}><h3>${pending ? 'Your sign-off: ' + esc(pending.t) : 'Actions'}</h3>
      ${a.closeReq ? `<div class="chks"><label class="ck"><input type="radio" name="cres" value="complete" checked><span>The work is complete</span></label><label class="ck"><input type="radio" name="cres" value="incomplete"><span>The work is incomplete — left in condition below</span></label></div>` : ''}
@@ -2139,7 +2142,8 @@ function viewRec(v, id) {
     const extra = t === 'closeReq' ? { result: $('input[name=cres]:checked').value, reason: note } : {};
     if (t === 'approve' || t === 'capprove') { const sig = await takeSignature(); if (!sig) { $('#err').textContent = 'Draw your signature in the box and tick the confirmation to sign.'; return; } extra.sig = sig; }
     if (t === 'closeReq' && extra.result === 'incomplete' && !note) { $('#err').textContent = 'State the condition the work was left in.'; return; }
-    b.disabled = true; await act(r, t, note, extra); });
+    b.disabled = true; const nt = $('#note'); nt.value = '';   // the comment belongs to this action only: it used to stay in the box and ride on the next signature
+    if (!await act(r, t, note, extra)) { const n2 = $('#note'); if (n2) n2.value = note; b.disabled = false; } });
   const sl = $('#saveLive'); if (sl) { $('#body').addEventListener('input', () => refreshCalcs($('#body'))); $('#body').addEventListener('click', e => { const b = e.target.closest('[data-addrow]'); if (b) { const x = JSON.parse(JSON.stringify(r)); x.data = collect($('#body'), f, x.data); (x.data[b.dataset.addrow] ||= []).push({}); delete x.id; Store.put('records', r.id, x).catch(() => {}); } });
     sl.onclick = async () => { const x = JSON.parse(JSON.stringify(r)); x.data = collect($('#body'), f, x.data); x.upd = Date.now(); x.log.push({ u: S.me, role: S.acting, a: 'Log updated', at: Date.now() }); delete x.id; await Store.put('records', r.id, x); toast('Log updated'); }; }
   $('#dl').onclick = () => download(`${r.no || 'draft'} ${f.title}.doc`, docExport(r), 'application/msword');
@@ -2491,6 +2495,7 @@ function targetsFor(x) {   // who is told after a change: the people who can sig
   if (role === 'MGR') return liveMember(x.mgr) ? { role, ids: others([x.mgr]) } : { role, ids: heads(), stuck: 1 };
   if (st) { const can = st.u ? [st.u] : eligible(f, role, x.proj, x.by).map(p => p.id); return can.length ? { role, ids: others(can) } : { role, ids: heads(), stuck: 1 }; }
   if (role) return { role, ids: others(signers(role, x.proj).map(p => p.id)) };
+  if (x.status === 'suspended' && x.hold && x.hold !== 'active') return { role: null, ids: [...new Set([...(x.by !== S.me ? [x.by] : []), ...(targetsFor({ ...x, status: x.hold }).stuck ? [] : targetsFor({ ...x, status: x.hold }).ids)])] };   // stopped before it was active: the originator and whoever it was waiting on
   return { role, ids: ['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me ? [x.by] : [] };
 }
 async function notify(ids, data) {
@@ -2734,6 +2739,7 @@ function translateDOM(root = document.body) {
     if (!tr && k.startsWith('Awaiting ')) tr = 'بانتظار ' + k.slice(9);
     if (!tr && k.startsWith('Returned by ')) tr = 'أعاده ' + k.slice(12);
     if (!tr && k.startsWith('Taken back by ')) tr = 'سحبه ' + k.slice(14);
+    if (!tr && k.startsWith('Work stopped by ')) tr = 'أوقف العمل: ' + k.slice(16).replace(' — before it was active', ' — قبل التفعيل');
     if (tr && tr !== k) n.nodeValue = raw.replace(k, tr); }
   $$('input[placeholder],textarea[placeholder]', root).forEach(e => { const t = dict[e.placeholder]; if (t) e.placeholder = t; });
 }
@@ -2972,9 +2978,11 @@ async function downloadPDF(r) {
 /* ---------- the route: who signs, chosen before submit, confirmed on one screen ---------- */
 function routePlan(f, d) {
   const fl = baseFlow(f), out = [];
-  const add = (kind, st, i) => { const people = d.proj ? eligible(f, st.r, d.proj, d.by || S.me) : [], q = d.asg?.[kind]?.[i]; let u = q && q.r === st.r ? q.u : '';
+  const add = (kind, st, i) => { const all = d.proj ? eligible(f, st.r, d.proj, d.by || S.me) : [], q = d.asg?.[kind]?.[i]; let u = q && q.r === st.r ? q.u : '';
+    // the project's own people first; department heads after them, marked — on the trial the engineers sent the HSE step to the head instead of the site's HSE
+    const site = all.filter(p => !S.members[p.id]?.admin), people = [...site, ...all.filter(p => S.members[p.id]?.admin).map(p => ({ ...p, job: (p.job ? p.job + ' · ' : '') + 'department head' }))];
     if (u && u !== '*' && !people.some(p => p.id === u)) u = ''; if (u === '*' && people.length < 2) u = '';
-    if (!u && people.length === 1) u = people[0].id;
+    if (!u && site.length === 1) u = site[0].id; else if (!u && people.length === 1) u = people[0].id;
     out.push({ kind, i, r: st.r, t: st.t, people, u, self: !people.length && !!d.proj && signers(st.r, d.proj).length > 0 }); };   // self: the only holder is the person raising it
   fl.steps.forEach((st, i) => add('s', st, i)); (fl.close || []).forEach((st, i) => add('c', st, i)); return out;
 }
@@ -2988,8 +2996,10 @@ function routeBoxHTML(f, d) {
       `<p class="note bad" style="margin:0">${p.self ? `You are the only ${esc(ROLES[p.r])} on ${esc(projFull(d.proj))}, and a permit cannot be signed by the person who raised it — someone else has to hold this role.` : `Nobody on ${esc(projFull(d.proj))} is registered as ${esc(ROLES[p.r])} yet.`}</p><div class="bar" style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteText(p.r, d.proj))}">Invite on WhatsApp</a><button type="button" class="ghost sm" data-askhead="${p.r}">Ask the department head</button></div>`}</div>`).join('')}</div>`}</div>`;
 }
 function bindRouteBox(box, f, d) {
-  $$('[data-askhead]', box).forEach(b => b.onclick = async () => { b.disabled = true; const r = b.dataset.askhead;
-    if (await sendToHead(FREQ + '[Problem] No ' + ROLES[r] + ' on ' + d.proj, 'Nobody is registered as ' + ROLES[r] + ' on ' + d.proj + ' ' + projName(d.proj) + ', so ' + f.title + ' cannot be approved there. — ' + S.myName)) toast('The department head has been told'); else b.disabled = false; });
+  $$('[data-askhead]', box).forEach(b => b.onclick = async () => { b.disabled = true; const r = b.dataset.askhead, key = r + '|' + d.proj;
+    S.askedHead ||= new Set(); if (S.askedHead.has(key)) { toast('Already sent — the department head has it'); return; }   // the box is redrawn as the form changes; one request is enough
+    S.askedHead.add(key);
+    if (await sendToHead(FREQ + '[Problem] No ' + ROLES[r] + ' on ' + d.proj, 'Nobody is registered as ' + ROLES[r] + ' on ' + d.proj + ' ' + projName(d.proj) + ', so ' + f.title + ' cannot be approved there. — ' + S.myName)) toast('The department head has been told'); else { b.disabled = false; S.askedHead.delete(key); } });
 }
 function closeRoute() { const o = $('#route'); if (o) { o.remove(); document.documentElement.classList.remove('lock'); } }
 function showRoute(f, d, plan, go, keepDraft) {
