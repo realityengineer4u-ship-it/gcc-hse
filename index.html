@@ -404,6 +404,20 @@ a.card{transition:transform .15s var(--ease)}a.card:active{transform:scale(.985)
 .kindbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.kindbar button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:7px 16px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
 .kindbar button.on{background:var(--y);border-color:var(--y);color:#1c2126;font-weight:600}
 @media (max-width:899px){#nav a[href="#register"]>span{text-align:center;font-size:10.5px;line-height:1.05}.nav-x{display:block}}   /* two lines on the tab bar */
+
+/* v28 settings: approval chain steps, checks, project rows */
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.stp{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 8px;border:1px solid var(--line);border-radius:6px;font-weight:700;font-size:13px;background:var(--paper)}
+.stp i{font-style:normal;font-size:11px;color:var(--mute);margin-right:4px}
+.stp button{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;padding:2px 5px;cursor:pointer;border-radius:4px}
+.stp button:hover,.stp button:focus-visible{color:var(--ink);background:var(--line)}
+.chain select[data-add]{width:auto!important;max-width:96px;min-width:0;min-height:0!important;height:30px!important;padding:2px 22px 2px 8px!important;font-size:13px;background-position:right 6px center}
+.cn{margin:0 0 4px;font-size:12.5px;line-height:1.35;padding-left:8px;border-left:3px solid var(--line)}
+.cn.bad{border-color:var(--bad);color:var(--bad)}.cn.warn{border-color:var(--rv)}.cn.info{color:var(--mute)}
+.chip.warnc{background:var(--rvb);color:var(--rv)}
+table.chains td{vertical-align:top}table.chains td:last-child{min-width:220px}
+.pjadd{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pjadd input{flex:1 1 180px;width:auto}
+.projt input{width:100%}
 </style></head><body>
 <div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
 <svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -1778,7 +1792,7 @@ const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c |
 const projFull = c => { const n = projName(c); return !c ? n : n === c ? c : c + ' ' + n; };   // code and name together, wherever a project is shown (the owner's rule)
 async function names() {}
 const myPos = () => { const m = member(); return m.job || (m.roles || []).map(r => ROLES[r] || r).join(' / '); };   // what a non-admin sees instead of the role switch
-const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? 'User' : '—'));
+const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? S.cfg.gone?.[id] || 'User' : '—'));   // gone: people the department head deleted keep their name on old forms
 
 /* ================= workflow engine ================= */
 ROLES.MGR = 'Line manager';
@@ -1799,18 +1813,19 @@ const signers = (role, proj) => Object.entries(S.members).filter(([, m]) => (m.a
 const selfBar = (f, by, id) => !!f.flow.close && id === by;                                   // rule 3
 const eligible = (f, role, proj, by) => signers(role, proj).filter(p => !selfBar(f, by, p.id));
 function flowOf(f, r) { const base = baseFlow(f), a = r?.asg, sent = r && !['draft', 'returned'].includes(r.status || 'draft');
-  const lab = (arr, role) => (arr || []).find(s => s.r === role)?.t || (base.steps.concat(base.close || []).find(s => s.r === role)?.t) || (ROLES[role] + ' approval');
+  const lab = (arr, role, n = 0) => (arr || []).filter(s => s.r === role)[n]?.t || (base.steps.concat(base.close || []).filter(s => s.r === role)[n]?.t) || (ROLES[role] + ' approval' + (n ? ' ' + (n + 1) : ''));
   const pinOk = (role, u) => u && u !== '*' && eligible(f, role, r.proj, r.by).some(p => p.id === u) ? u : undefined;   // rule 2
-  const snap = (k, arr, own) => sent && Array.isArray(a?.[k]) ? a[k].map(q => ({ r: q.r, t: lab(own, q.r), u: pinOk(q.r, q.u) }))   // rule 1
+  const snap = (k, arr, own) => sent && Array.isArray(a?.[k]) ? a[k].map((q, i) => ({ r: q.r, t: lab(own, q.r, nthOf(a[k], i)), u: pinOk(q.r, q.u) }))   // rule 1
     : (arr || []).map((st, i) => { const q = a?.[k]?.[i]; return q && q.r === st.r ? { ...st, u: r.proj ? pinOk(st.r, q.u) : (q.u && q.u !== '*' ? q.u : undefined) } : st; });
   const out = r ? { ...base, steps: snap('s', base.steps, f.flow.steps), close: base.close ? snap('c', base.close, f.flow.close) : null } : base;
   return r?.mgr ? { ...out, steps: [MGRSTEP(r), ...out.steps] } : out; }
 const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.by !== S.me && (r.mgr === S.me || S.admin))
   : hasRole(st.r) && onProj(r.proj) && (!st.u || st.u === S.me || S.admin) && !selfBar(FORM[r.form], r.by, S.me));
+const nthOf = (list, i) => { const r = x => x?.r ?? x; return list.slice(0, i).filter(x => r(x) === r(list[i])).length; };   // the 2nd HSE step is the paper's 2nd HSE box
 function baseFlow(f) {
   const o = S.cfg.flows?.[f.id]; if (!o) return f.flow;
-  const lab = (arr, r) => (arr || []).find(s => s.r === r)?.t || (ROLES[r] + ' approval');
-  return { ...f.flow, steps: (o.steps || []).map(r => ({ r, t: lab(f.flow.steps, r) })), close: f.flow.close ? (o.close || []).map(r => ({ r, t: lab(f.flow.close, r) })) : null };
+  const lab = (arr, r, n) => (arr || []).filter(s => s.r === r)[n]?.t || (ROLES[r] + ' approval' + (n ? ' ' + (n + 1) : ''));
+  return { ...f.flow, steps: (o.steps || []).map((r, i, l) => ({ r, t: lab(f.flow.steps, r, nthOf(l, i)) })), close: f.flow.close ? (o.close || []).map((r, i, l) => ({ r, t: lab(f.flow.close, r, nthOf(l, i)) })) : null };
 }
 const ST = { draft: ['Draft', 'st-draft'], review: ['In review', 'st-rev'], returned: ['Returned', 'st-ret'], active: ['Active — work may start', 'st-act'],
   suspended: ['Suspended — stop work', 'st-ret'], closing: ['Close-out in review', 'st-rev'], closed: ['Closed', 'st-done'], approved: ['Approved', 'st-act'],
@@ -2186,12 +2201,13 @@ function viewReg(v) {
      : [['active', cnt('active'), 'Active'], ['review', cnt('review'), 'In review'], ['expired', cnt('expired'), 'Expired open'], ['closed', cnt('closed'), 'Closed']]).map(([k, n, l]) => `<button type="button" data-qst="${k}" class="${q.st === k ? 'on' : ''} ${k === 'expired' && n ? 'warn' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div></div>
    <div class="band"><div class="kindbar" role="group" aria-label="Show">${KINDS.map(([k, l]) => `<button type="button" data-qk="${k}" class="${(q.k || '') === k ? 'on' : ''}" aria-pressed="${(q.k || '') === k}">${l}</button>`).join('')}</div>
    <div class="filters"><input id="qs" type="search" placeholder="Search permit no., location, description…" value="${esc(q.s || '')}"><select id="qf"><option value="">All forms</option>${FORMS.filter(f => !q.k || kindOf(f.id) === q.k).map(f => `<option value="${f.id}" ${q.form === f.id ? 'selected' : ''}>${esc(f.title)}</option>`).join('')}</select>
+   <select id="qp" aria-label="Project"><option value="">All projects</option>${S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select>
    <select id="qst"><option value="">Any status</option>${[['open', 'Open (not closed)'], ['active', 'Active'], ['review', 'In review'], ['returned', 'Returned'], ['closing', 'Close-out'], ['expired', 'Expired'], ['findings', 'Open findings'], ['closed', 'Closed'], ['recorded', 'Recorded'], ['approved', 'Approved'], ['cancelled', 'Cancelled']].map(([k, l]) => `<option value="${k}" ${q.st === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="ghost only-wide" id="csv">Export CSV</button></div>
    <div class="cards only-narrow">${rs.slice(0, 150).map(card).join('') || `<p class="empty">${S.loaded.rec ? 'No records match.' : 'Loading…'}</p>`}${rs.length > 150 ? `<p class="sub">Showing the latest 150 of ${rs.length} — search or filter to narrow it down.</p>` : ''}</div>
-   <div class="scroll only-wide"><table class="reg"><thead><tr><th>Permit / form no.</th><th>Form</th><th>Location / subject</th><th>Date</th><th>Status</th><th>Raised by</th><th>Updated</th></tr></thead><tbody>${rs.map(r => { const d = r.data || {}, [l, c] = stLabel(r);
-     return `<tr data-id="${esc(r.id)}"><td><a href="#rec-${esc(r.id)}">${esc(r.no || 'Draft')}</a></td><td>${esc(FORM[r.form].title)}</td><td>${esc(d.location || d.area || d.activity || d.name || d.driver || d.month || '')}</td><td class="nowrap">${fmtD(d.date || d.vdate || d.ddate)}</td><td><span class="pill ${c}">${esc(l)}</span></td><td>${esc(nm(r.by))}</td><td class="nowrap">${fmtDT(r.upd)}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">${S.loaded.rec ? 'No records match.' : 'Loading…'}</td></tr>`}</tbody></table></div></div>`;
+   <div class="scroll only-wide"><table class="reg"><thead><tr><th>Permit / form no.</th><th>Project</th><th>Form</th><th>Location / subject</th><th>Date</th><th>Status</th><th>Raised by</th><th>Updated</th></tr></thead><tbody>${rs.map(r => { const d = r.data || {}, [l, c] = stLabel(r);
+     return `<tr data-id="${esc(r.id)}"><td><a href="#rec-${esc(r.id)}">${esc(r.no || 'Draft')}</a></td><td><b>${esc(r.proj || '—')}</b>${r.proj && projName(r.proj) !== r.proj ? `<br><span class="sub">${esc(projName(r.proj))}</span>` : ''}</td><td>${esc(FORM[r.form].title)}</td><td>${esc(d.location || d.area || d.activity || d.name || d.driver || d.month || '')}</td><td class="nowrap">${fmtD(d.date || d.vdate || d.ddate)}</td><td><span class="pill ${c}">${esc(l)}</span></td><td>${esc(nm(r.by))}</td><td class="nowrap">${fmtDT(r.upd)}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">${S.loaded.rec ? 'No records match.' : 'Loading…'}</td></tr>`}</tbody></table></div></div>`;
   const upd = () => { S.q = { k: q.k || '', s: $('#qs').value, form: $('#qf').value, st: $('#qst').value }; const p = $('#qs').selectionStart; viewReg(v); const s = $('#qs'); s.focus(); s.setSelectionRange(p, p); };
-  $('#qs').oninput = upd; $('#qf').onchange = upd; $('#qst').onchange = upd;
+  $('#qs').oninput = upd; $('#qf').onchange = upd; $('#qst').onchange = upd; $('#qp').onchange = e => { S.proj = e.target.value; render(); };   // the same project filter as the one in the top bar
   $$('[data-qk]', v).forEach(b => b.onclick = () => { const k = b.dataset.qk; S.q = { ...q, k, form: k && q.form && kindOf(q.form) !== k ? '' : q.form, st: q.st === 'open' || !q.st ? q.st : '' }; viewReg(v); });   // a status picked from the old kind's boxes would hide everything
   $$('[data-qst]', v).forEach(b => b.onclick = () => { $('#qst').value = q.st === b.dataset.qst ? '' : b.dataset.qst; upd(); });
   $('#csv').onclick = () => download(`GCC ${q.k ? KINDS.find(x => x[0] === q.k)[1].toLowerCase() : 'permits and checklists'} register.csv`, [['No', 'Form', 'Project', 'Location', 'Date', 'Status', 'Raised by', 'Updated']].concat(rs.map(r => [r.no, FORM[r.form].title, r.proj, r.data?.location || '', r.data?.date || '', stLabel(r)[0], nm(r.by), fmtDT(r.upd)])).map(row => row.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
@@ -2333,7 +2349,8 @@ async function viewActivity(v) {
     $('#alist').innerHTML = `<div class="scroll"><table class="reg stack"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${rows.map(a => `<tr><td class="nowrap">${fmtDT(Date.parse(a.at))}</td><td>${esc(nm(a.actor))}</td><td>${esc(what(a))}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Nothing yet.</td></tr>'}</tbody></table></div>`; };
   $('#aq').oninput = draw; draw();
 }
-const TEAM = ['HSE', 'CM', 'PM', 'ENG', 'QC', 'LS'];   // the roles approval chains use
+const TEAM = ['HSE', 'CM', 'PM', 'ENG', 'QC', 'LS'];
+const signRoles = () => { const used = new Set(FORMS.flatMap(f => { const c = baseFlow(f); return [...c.steps, ...(c.close || [])].map(s => s.r); })); return [...TEAM, ...Object.keys(ROLES)].filter((r, i, a) => a.indexOf(r) === i && used.has(r)); };   // the roles the approval chains use now
 function viewAdmin(v) {
   const ids = Object.keys(S.members).sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));
   const pend = ids.filter(id => S.members[id].status === 'pending'), rest = ids.filter(id => S.members[id].status !== 'pending');
@@ -2348,7 +2365,7 @@ function viewAdmin(v) {
       <p class="sub">Line manager — every request this person raises goes to him first for an electronic signature</p><select data-mgr><option value="">— none —</option>${ids.filter(o => o !== id && (S.members[o].admin || S.members[o].status === 'approved')).map(o => `<option value="${esc(o)}" ${m.manager === o ? 'selected' : ''}>${esc(S.members[o].name || 'User')}${S.members[o].job ? ' · ' + esc(S.members[o].job) : ''}</option>`).join('')}</select>
       <p class="sub">Projects they can see and work on — codes separated by commas, or ALL</p><input data-projs value="${esc((m.projects?.length ? m.projects : (m.status === 'pending' && m.reqProject && m.reqProject !== 'HO' ? [m.reqProject] : [])).join(', '))}" placeholder="e.g. GS389, GS387 or ALL">
       <p class="sub">Extra access</p><div class="chks">${permBoxes(m)}<label class="ck"><input type="checkbox" data-admin ${m.admin ? 'checked' : ''}><span>Department head (full control)</span></label></div>
-      <div class="bar">${m.status !== 'approved' || m.admin ? '<button class="btn sm" data-act="approve">Approve with these permissions</button>' : '<button class="btn sm" data-act="save">Save changes</button>'}${m.status !== 'rejected' ? '<button class="ghost sm danger" data-act="reject">' + (m.status === 'approved' ? 'Revoke access' : 'Reject') + '</button>' : ''}</div></details>`}</div>`;
+      <div class="bar">${m.status !== 'approved' || m.admin ? '<button class="btn sm" data-act="approve">Approve with these permissions</button>' : '<button class="btn sm" data-act="save">Save changes</button>'}${m.status === 'rejected' && !m.admin ? '<button class="ghost sm danger" data-purge>Delete completely</button>' : ''}${m.status !== 'rejected' ? '<button class="ghost sm danger" data-act="reject">' + (m.status === 'approved' ? 'Revoke access' : 'Reject') + '</button>' : ''}</div></details>`}</div>`;
   v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">You decide who uses the system, what each person signs, which projects they see and who sees the all-projects dashboard and activity log. The database enforces these rules.</p>
      <p class="sub">Link for staff: <code>${esc(location.origin + location.pathname)}</code></p></div>
      <div class="stats"><div class="${pend.length ? 'warn' : ''}"><b>${pend.length}</b><span>Requests waiting</span></div><div><b>${rest.filter(id => S.members[id].status === 'approved' || S.members[id].admin).length}</b><span>Active users</span></div></div></div>
@@ -2357,26 +2374,26 @@ function viewAdmin(v) {
    <div class="band"><h2>People</h2><div class="cards">${rest.map(id => person(id, S.members[id])).join('')}</div>
      <p class="legend">Role codes: ${Object.entries(ROLES).filter(([k]) => k !== 'ADM' && k !== 'MGR').map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}. As department head you can also act as any role from “Acting as”.</p></div>
    <div class="band"><h2>Who signs on each project</h2><p class="sub">A permit goes to everyone holding the next role on its project. To put a person here — a construction manager, for example — they create an account, then under People you tick their role and add the project. An empty box means nobody can sign that step there.</p>
-     <div class="scroll"><table class="reg stack"><thead><tr><th>Project</th>${TEAM.map(k => `<th>${esc(ROLES[k])}</th>`).join('')}</tr></thead><tbody>${S.cfg.projects.map(p => `<tr><td><b>${esc(p.code)}</b> <span class="sub">${esc(p.name)}</span></td>${TEAM.map(k => { const w = signers(k, p.code); return `<td>${w.length ? w.map(x => esc(x.name)).join(', ') : '<span class="chip neg">nobody</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
+     <div class="scroll"><table class="reg stack"><thead><tr><th>Project</th>${signRoles().map(k => `<th>${esc(ROLES[k])}</th>`).join('')}</tr></thead><tbody>${S.cfg.projects.map(p => `<tr><td><b>${esc(p.code)}</b> <span class="sub">${esc(p.name)}</span></td>${signRoles().map(k => { const w = signers(k, p.code); return `<td>${w.length ? w.map(x => esc(x.name)).join(', ') : '<span class="chip neg">nobody</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
    ${headReqsHTML()}
    <div class="band"><h2>Your WhatsApp for requests</h2><p class="sub">New sign-ups get a button to remind you on this number.</p><div class="filters"><input id="hm" type="tel" value="${esc(S.cfg.headMobile || '')}" placeholder="+9715…" style="max-width:260px"><button class="btn" id="hms">Save</button></div></div>
-   <div class="band"><h2>Projects</h2><p class="sub">One per line: code, name. Codes are matched against “Project Number” in the weekly Excel reports (GS + 3 digits, INT, AVENA).</p><textarea id="pj" rows="8">${esc(S.cfg.projects.map(p => p.code + ', ' + p.name).join('\n'))}</textarea><div class="bar"><button class="btn" id="pjs">Save projects</button></div></div>
-   <div class="band"><h2>Approval chains</h2><p class="sub">Defaults follow each form’s own signature blocks. Change the order or roles with role codes separated by commas (e.g. <code>HSE, CM</code>).</p><div class="scroll"><table class="reg stack"><thead><tr><th>Form</th><th>Approval chain</th><th>Close-out chain</th></tr></thead><tbody>${FORMS.map(f => { const fl = flowOf(f);
-     return `<tr data-f="${f.id}"><td>${esc(f.title)}</td><td><input data-st value="${fl.steps.map(s => s.r).join(', ')}"></td><td>${f.flow.close ? `<input data-cl value="${fl.close.map(s => s.r).join(', ')}">` : '<span class="sub">no close-out</span>'}</td></tr>`; }).join('')}</tbody></table></div><div class="bar"><button class="btn" id="fls">Save chains</button><button class="ghost" id="flr">Reset to form defaults</button></div></div>`;
+   ${projectsHTML()}
+   ${chainsHTML()}`;
   $$('[data-m] [data-act]').forEach(b => b.onclick = async () => { const card = b.closest('[data-m]'), id = card.dataset.m, m = { ...S.members[id] }; delete m.id; const act = b.dataset.act;
     m.roles = $$('[data-role]:checked', card).map(e => e.dataset.role); m.perms = $$('[data-perm]:checked', card).map(e => e.dataset.perm); m.admin = $('[data-admin]', card)?.checked || false;
     m.manager = $('[data-mgr]', card)?.value || null;
     m.projects = $('[data-projs]', card).value.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    const unk = m.projects.filter(c => c !== 'ALL' && !S.cfg.projects.some(p => p.code === c));
+    if (act !== 'reject' && unk.length) { toast(unk.join(', ') + (unk.length > 1 ? ' are' : ' is') + ' not in the project list — check the code, or add the project under Projects first', 1); return; }
     if (act === 'reject') m.status = 'rejected'; else { if (!m.admin && !m.projects.length) { toast('Give at least one project (or ALL)', 1); return; } m.status = 'approved'; m.approvedAt = Date.now(); m.approvedBy = S.me; }
     await Store.put('members', id, m); toast(act === 'reject' ? 'Access removed for ' + m.name : 'Saved — ' + m.name + ' can use the system');
     if (act !== 'reject' && m.mobile && act === 'approve') { const t = encodeURIComponent(`Your GCC HSE Hub access is approved. Open: ${location.origin + location.pathname}`); window.open(`https://wa.me/${String(m.mobile).replace(/\D/g, '')}?text=${t}`, '_blank', 'noopener'); } });
   bindHeadReqs(v); bindInvites(v); $$('[data-addp]', v).forEach(b => b.onclick = async () => { b.disabled = true; await addProject(b.dataset.addp, b.dataset.addn); toast(b.dataset.addp + ' added to the project list'); });
   $('#hms').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, headMobile: $('#hm').value.trim() }); toast('Saved'); };
-  $('#pjs').onclick = async () => { const projects = $('#pj').value.split('\n').map(l => l.split(',')).filter(a => a[0].trim()).map(([c, ...n]) => ({ code: c.trim().toUpperCase(), name: n.join(',').trim() })); await Store.put('config', 'app', { ...S.cfg, projects }); toast('Projects saved'); };
-  $('#fls').onclick = async () => { const flows = {}; $$('[data-f]').forEach(tr => { const f = FORM[tr.dataset.f], st = $('[data-st]', tr).value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]), cl = $('[data-cl]', tr)?.value.split(',').map(x => x.trim().toUpperCase()).filter(r => ROLES[r]);
-      if (st.join() !== f.flow.steps.map(x => x.r).join() || (cl && cl.join() !== f.flow.close.map(x => x.r).join())) flows[f.id] = { steps: st, close: cl || null }; });
-    await Store.put('config', 'app', { ...S.cfg, flows }); toast('Approval chains saved'); };
-  $('#flr').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, flows: {} }); toast('Reset to defaults'); };
+  bindProjects(v); bindChains(v);
+  $$('[data-purge]', v).forEach(b => b.onclick = async () => { const id = b.closest('[data-m]').dataset.m, m = S.members[id], n = S.records.filter(r => r.by === id).length;
+    if (!confirm(`Delete ${m.name || 'this person'} completely? They can then send a new access request with the same email.${n ? ` The ${n} form${n > 1 ? 's' : ''} they raised keep${n > 1 ? '' : 's'} their name.` : ''}`)) return;
+    b.disabled = true; try { await Store.put('config', 'app', { ...S.cfg, gone: { ...(S.cfg.gone || {}), [id]: m.name || 'User' } }); await Store.del('members', id); toast((m.name || 'The person') + ' deleted — they can send a new request'); } catch { b.disabled = false; } });
 }
 
 /* ---------- login / sign-up ---------- */
@@ -2472,7 +2489,7 @@ async function boot() {
   await Promise.all([
     Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); S.loadedMe = true; const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
       if (!S.admin && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; paint(); }),
-    Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; S.cfgLoaded = !!a; paint(); }),
+    Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { ...(a || {}), projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; delete S.cfg.id;   /* keep every saved setting (wk65 columns, deleted people's names) */ S.cfgLoaded = !!a; paint(); }),
     Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; paint(); }),
     Store.sub('weekly', docs => { S.weekly = docs; paint(); }),
     Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') paint(); })]);
@@ -3846,6 +3863,92 @@ function overlayPrint(v, r) {
    <div class="band printsheet"><div class="scroll"><div class="ovwrap">${sheets.join('')}${record}${(r.files || []).length ? '<div class="of" style="padding:10px"><p class="ofp"><b>Photos</b></p>' + filesHTML(r.files) + '</div>' : ''}</div></div></div>`;
   const rec = $('.ovrec', v); rec.style.width = (w0 * OV_PX).toFixed(1) + 'px'; rec.style.minHeight = (h0 * OV_PX).toFixed(1) + 'px'; $('.pq', rec).id = 'qr'; qrInto($('.pq', rec), verifyUrl(id)); $('#pp').onclick = () => window.print(); signFiles(v);
   const sh = $('.ovwrap', v), fit = () => { if (sh.isConnected) sh.style.zoom = Math.max(.42, Math.min(1, (sh.parentElement.clientWidth - 4) / (w0 * OV_PX))); }; fit(); addEventListener('resize', fit, { once: true });
+}
+
+/* ---------- Settings: approval chains and the project list (v28) ----------
+   Chains: edited step by step (no typed codes), checked against the printed paper, the people on each project and permit safety before saving.
+   Projects: one row each; the code is the key every record, person and weekly report uses, so it is fixed once added (owner, 2026-12-16). */
+const SIGN_ROLES = () => Object.keys(ROLES).filter(r => r !== 'ADM' && r !== 'MGR');
+const paperOf = f => ({ steps: f.flow.steps.map(s => s.r), close: f.flow.close ? f.flow.close.map(s => s.r) : null });
+const chainNow = f => { const d = S.chainDraft?.[f.id], fl = baseFlow(f); return d || { steps: fl.steps.map(s => s.r), close: fl.close ? fl.close.map(s => s.r) : null }; };
+const sameChain = (a, b) => a.steps.join() === b.steps.join() && (a.close || []).join() === (b.close || []).join();
+const roleList = l => [...new Set(l)].map(r => ROLES[r] || r).join(', ');
+function chainNotes(f, c) {
+  const out = [], paper = paperOf(f), projs = S.cfg.projects.map(p => p.code), cnt = (l, r) => l.filter(x => x === r).length;
+  const odd = [...c.steps, ...(c.close || [])].filter(r => !SIGN_ROLES().includes(r));
+  if (odd.length) out.push(['bad', 'Not a signing role: ' + odd.join(', ') + ' — remove it.']);
+  if (f.flow.close && !c.steps.length) out.push(['bad', 'A permit needs at least one approval step — without one it becomes Active the moment it is sent.']);
+  if (f.flow.close && !(c.close || []).length) out.push(['warn', 'No close-out signature: the permit closes as soon as the originator asks.']);
+  [['steps', ''], ['close', 'close-out ']].forEach(([k, w]) => { const now = c[k] || [], was = paper[k] || [];
+    const extra = now.filter((r, i) => cnt(now.slice(0, i + 1), r) > cnt(was, r)), gone = was.filter((r, i) => cnt(was.slice(0, i + 1), r) > cnt(now, r));
+    if (extra.length) out.push(['info', `No ${w}box on the printed paper for ${roleList(extra)}: it is signed in the system and shown in the record, not on the PDF.`]);
+    if (gone.length) out.push(['info', `The paper’s ${w}box for ${roleList(gone)} will print empty.`]); });
+  [...new Set([...c.steps, ...(c.close || [])])].filter(r => SIGN_ROLES().includes(r)).forEach(r => { const none = projs.filter(p => !signers(r, p).length);
+    if (none.length) out.push(['warn', `Nobody holds ${ROLES[r]} on ${none.length === projs.length ? 'any project' : none.slice(0, 5).join(', ') + (none.length > 5 ? ` and ${none.length - 5} more` : '')} — forms there stop at this step.`]); });
+  return out;
+}
+const chipsHTML = (k, list, none) => `<div class="chain" data-k="${k}">${list.map((r, i) => `<span class="stp" title="${esc(ROLES[r] || r)}"><i>${i + 1}</i>${esc(r)}${i ? `<button type="button" data-mv="${i}" aria-label="Move ${esc(r)} one step earlier">‹</button>` : ''}<button type="button" data-rm="${i}" aria-label="Remove ${esc(r)}">×</button></span>`).join('')}${list.length ? '' : `<span class="sub">${none}</span>`}
+  <select data-add aria-label="Add a signature step"><option value="">+ add</option>${SIGN_ROLES().map(r => `<option value="${r}">${r} · ${esc(ROLES[r])}</option>`).join('')}</select></div>`;
+function chainRowHTML(f) { const c = chainNow(f), ch = !sameChain(c, paperOf(f)), notes = chainNotes(f, c);
+  return `<tr data-f="${f.id}" data-ptw="${f.flow.close ? 1 : ''}" data-ch="${ch ? 1 : ''}" data-w="${notes.some(n => n[0] !== 'info') ? 1 : ''}" data-q="${esc((f.title + ' ' + (f.no || '') + ' ' + f.id + ' ' + (f.cat || '')).toLowerCase())}">
+   <td><b>${esc(f.title)}</b><br><span class="sub">${esc(String(f.no || f.id).replace(/^GCC\/HSE\//, ''))} · ${esc(f.cat || '')}</span>${ch ? ' <span class="chip warnc">changed</span>' : ''}</td>
+   <td>${chipsHTML('s', c.steps, f.flow.close ? 'none' : 'none — recorded when sent')}</td><td>${f.flow.close ? chipsHTML('c', c.close || [], 'none') : '<span class="sub">no close-out</span>'}</td>
+   <td>${notes.map(([k, t]) => `<p class="cn ${k}">${esc(t)}</p>`).join('') || '<span class="sub">OK</span>'}${ch ? '<button type="button" class="ghost sm" data-paper>Back to the paper</button>' : ''}</td></tr>`; }
+function chainsHTML() { S.chainDraft = {}; const n = Object.keys(S.cfg.flows || {}).length;
+  return `<div class="band" id="chains"><h2>Approval chains</h2><p class="sub">Each form starts with the signatures printed on its own paper. Change a chain only where a site really works differently. A form already sent keeps the chain it was sent with — a change applies to forms sent after you save. The line manager, when a person has one, always signs first.</p>
+   <div class="filters"><input type="search" id="chq" placeholder="Find a form…"><select id="chf" aria-label="Show"><option value="">All forms (${FORMS.length})</option><option value="ptw">Permits to work</option><option value="ch">Changed from the paper (${n})</option><option value="w">With a warning</option></select></div>
+   <div class="scroll"><table class="reg stack chains"><thead><tr><th>Form</th><th>Approval</th><th>Close-out</th><th>Check</th></tr></thead><tbody>${FORMS.map(chainRowHTML).join('')}</tbody></table></div>
+   <div class="bar"><button class="btn" id="fls">Save chains</button><button class="ghost" id="flr">Put every form back to its paper</button></div><p class="err" id="flerr" role="alert"></p></div>`; }
+function bindChains(v) { const box = $('#chains', v); if (!box) return;
+  const filt = () => { const q = $('#chq').value.trim().toLowerCase(), k = $('#chf').value; S.chFilt = { q, k };
+    $$('tr[data-f]', box).forEach(tr => { tr.hidden = !!(q && !tr.dataset.q.includes(q)) || (k === 'ptw' && !tr.dataset.ptw) || (k === 'ch' && !tr.dataset.ch) || (k === 'w' && !tr.dataset.w); }); };
+  $('#chq').value = S.chFilt?.q || ''; $('#chf').value = S.chFilt?.k || ''; $('#chq').oninput = filt; $('#chf').onchange = filt; filt();
+  const redraw = (fid, c) => { S.chainDraft[fid] = c; S.dirty = route(); $(`tr[data-f="${fid}"]`, box).outerHTML = chainRowHTML(FORM[fid]); $('#flerr').textContent = ''; filt(); };
+  box.addEventListener('click', e => { const b = e.target.closest('button'), tr = e.target.closest('tr[data-f]'); if (!b || !tr) return; const f = FORM[tr.dataset.f], c = JSON.parse(JSON.stringify(chainNow(f)));
+    if (b.matches('[data-paper]')) return redraw(f.id, paperOf(f));
+    const l = c[b.closest('[data-k]')?.dataset.k === 'c' ? 'close' : 'steps']; if (!l) return;
+    if (b.dataset.rm != null) l.splice(+b.dataset.rm, 1); else if (b.dataset.mv != null) { const i = +b.dataset.mv; [l[i - 1], l[i]] = [l[i], l[i - 1]]; } else return;
+    redraw(f.id, c); });
+  box.addEventListener('change', e => { const s = e.target; if (!s.matches('[data-add]') || !s.value) return; const f = FORM[s.closest('tr[data-f]').dataset.f], c = JSON.parse(JSON.stringify(chainNow(f)));
+    (s.closest('[data-k]').dataset.k === 'c' ? (c.close = c.close || []) : c.steps).push(s.value); redraw(f.id, c); });
+  $('#fls').onclick = async () => { const bad = FORMS.filter(f => chainNotes(f, chainNow(f)).some(n => n[0] === 'bad'));
+    if (bad.length) { $('#flerr').textContent = 'Not saved — fix the red line on: ' + bad.map(f => f.title).join(', ') + '.'; $('#chf').value = 'w'; filt(); return; }
+    const n = Object.keys(S.chainDraft).length; if (!n) { toast('Nothing changed'); return; }
+    const flows = {}; FORMS.forEach(f => { const c = chainNow(f); if (!sameChain(c, paperOf(f))) flows[f.id] = { steps: c.steps, close: f.flow.close ? c.close || [] : null }; });
+    await Store.put('config', 'app', { ...S.cfg, flows }); toast('Approval chains saved — forms already sent keep their old chain'); };
+  $('#flr').onclick = async () => { const n = Object.keys(S.cfg.flows || {}).length; if (!n) { S.chainDraft = {}; S.dirty = null; render(); toast('Every form already follows its paper'); return; }
+    if (!confirm(`Put ${n} changed form${n > 1 ? 's' : ''} back to the signatures printed on the paper? Forms already sent keep their chain.`)) return;
+    await Store.put('config', 'app', { ...S.cfg, flows: {} }); toast('Every form follows its paper again'); };
+}
+
+const projUse = code => ({ ppl: Object.values(S.members).filter(m => !m.admin && m.status !== 'rejected' && (m.projects || []).includes(code)).length, rec: S.records.filter(r => r.proj === code).length, wk: (S.weekly || []).filter(d => d.proj === code).length });
+const useText = u => [u.rec && u.rec + ' form' + (u.rec > 1 ? 's' : ''), u.ppl && u.ppl + ' ' + (u.ppl > 1 ? 'people' : 'person'), u.wk && u.wk + ' weekly report' + (u.wk > 1 ? 's' : '')].filter(Boolean).join(', ');
+function normProj(code, name) { code = String(code || '').toUpperCase().replace(/\s+/g, ''); name = String(name || '').trim().replace(/\s+/g, ' ').replace(/\|/g, '/');
+  if (!code || !name) return { err: 'Enter the project code and the project name.' };
+  if (!/^[A-Z0-9][A-Z0-9_-]{1,11}$/.test(code)) return { err: 'The code takes letters and numbers only (e.g. GS394, INT).' };
+  if (/^GS/.test(code) && !/^GS\d{3}$/.test(code)) return { err: 'GS codes are GS and 3 digits, as in “Project Number” of the weekly Excel (e.g. GS394).' };
+  return { code, name }; }
+const projRowsHTML = () => S.projDraft.map((p, i) => { const u = projUse(p.code), t = useText(u);
+  return `<tr data-pi="${i}"><td><b>${esc(p.code)}</b></td><td><input data-pn value="${esc(p.name)}" aria-label="Name of ${esc(p.code)}" maxlength="80"></td><td class="sub">${t || 'not used yet'}</td><td><button type="button" class="ghost sm danger" data-pdel aria-label="Remove ${esc(p.code)}">Remove</button></td></tr>`; }).join('');
+function projectsHTML() { S.projDraft = S.cfg.projects.map(p => ({ ...p }));
+  return `<div class="band" id="projs"><h2>Projects <span class="n">${S.cfg.projects.length}</span></h2><p class="sub">The code is matched against “Project Number” in the weekly Excel reports and is kept on every form and person, so it cannot be changed once added — only the name can. To fix a wrong code that nothing uses yet, remove it and add it again.</p>
+   <div class="scroll"><table class="reg stack projt"><thead><tr><th>Code</th><th>Name</th><th>Used by</th><th></th></tr></thead><tbody id="pjrows">${projRowsHTML()}</tbody></table></div>
+   <div class="pjadd"><input id="pnc" placeholder="Code, e.g. GS394" maxlength="14" autocapitalize="characters" autocomplete="off" aria-label="New project code"><input id="pnn" placeholder="Project name" maxlength="80" autocomplete="off" aria-label="New project name"><button type="button" class="ghost" id="pna">Add to the list</button></div>
+   <p class="err" id="pjerr" role="alert"></p><div class="bar"><button class="btn" id="pjs">Save projects</button></div></div>`; }
+function bindProjects(v) { const box = $('#projs', v); if (!box) return; const err = t => { $('#pjerr').textContent = t || ''; };
+  const redraw = () => { S.dirty = route(); $('#pjrows').innerHTML = projRowsHTML(); };
+  box.addEventListener('input', e => { if (e.target.matches('[data-pn]')) S.projDraft[+e.target.closest('[data-pi]').dataset.pi].name = e.target.value; });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-pdel]'); if (!b) return; const i = +b.closest('[data-pi]').dataset.pi, p = S.projDraft[i], t = useText(projUse(p.code));
+    if (t && !confirm(`${p.code} is used by ${t}. Removing it takes it out of the lists; nothing is deleted, and adding ${p.code} again brings everything back. Remove it?`)) return;
+    S.projDraft.splice(i, 1); redraw(); });
+  const add = () => { const r = normProj($('#pnc').value, $('#pnn').value); if (r.err) return err(r.err);
+    if (S.projDraft.some(p => p.code === r.code)) return err(r.code + ' is already in the list.');
+    S.projDraft.push({ code: r.code, name: r.name }); $('#pnc').value = $('#pnn').value = ''; err(); redraw(); $('#pnc').focus(); };
+  $('#pna').onclick = add; $('#pnn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+  $('#pjs').onclick = async () => { if ($('#pnc').value.trim() || $('#pnn').value.trim()) { add(); if ($('#pjerr').textContent) return; }
+    const bad = S.projDraft.find(p => !String(p.name || '').trim()); if (bad) return err('Give ' + bad.code + ' a name.');
+    const projects = S.projDraft.map(p => ({ ...p, name: p.name.trim().replace(/\s+/g, ' ').replace(/\|/g, '/') })); err();
+    await Store.put('config', 'app', { ...S.cfg, projects }); toast('Projects saved'); };
 }
 
 /* ---------- what each form is for (hover card on "Raise a form") ----------
