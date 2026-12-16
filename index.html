@@ -435,6 +435,16 @@ details.chg>summary{cursor:pointer;padding:12px 14px;font-size:16px;list-style-p
 @media (max-width:760px){.chh{grid-template-columns:1fr}.cht{justify-content:flex-start}}
 .pjadd{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pjadd input{flex:1 1 180px;width:auto}
 .projt input{width:100%}
+.sgt td.sgc{min-width:150px}.sgn{display:inline-flex;align-items:center;gap:2px;margin:2px 4px 2px 0;padding:2px 4px 2px 9px;border:1.5px solid var(--line);border-radius:999px;font-size:13px;background:var(--paper)}.sgn.hd{border-color:var(--ink)}
+.sgx{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;padding:0 4px;cursor:pointer;border-radius:999px}.sgx:hover,.sgx:focus-visible{color:#b42318;background:color-mix(in srgb,#b42318 12%,transparent)}
+.sga{border:1.5px dashed var(--line);background:none;border-radius:999px;width:28px;height:26px;cursor:pointer;color:var(--mute);font-weight:700;margin:2px 0}.sga:hover,.sga:focus-visible{border-color:var(--ink);color:var(--ink)}
+.sgadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.sgadd select{max-width:220px}.sgq{margin-top:12px}
+.bodymap{position:relative;overflow:hidden;width:100%;max-width:520px;aspect-ratio:690/472;background:#fff;border:1.5px solid var(--line);border-radius:10px;cursor:crosshair;touch-action:manipulation}
+.bodymap .bmk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #c00;background:color-mix(in srgb,#c00 14%,#fff);color:#c00;font-weight:800;font-size:15px;line-height:20px;padding:0;text-align:center;cursor:pointer}
+.bodymap .bmk.ro{display:block;cursor:default}.bodymap .bdot{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;background:rgb(204 0 0 / .45);border:1.5px solid #c00}
+.bdash{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:899px){.bdash{grid-template-columns:1fr}}.bbar{display:block;height:10px;border-radius:5px;background:#c00;width:var(--w);opacity:.7}
+.nfiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.nfile{display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border:1.5px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--paper);max-width:100%}
+.nfile b{font-size:10.5px;padding:3px 5px;border-radius:5px;background:var(--ink);color:var(--paper)}.nfile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}.nfile small{color:var(--mute)}.nfile:hover{border-color:var(--ink)}
 .wrev{margin-top:14px}.wrev h3{margin:0 0 8px}.wrf{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:var(--paper)}.wrf>summary{cursor:pointer}.wrf td.nowrap{white-space:nowrap}.wrf td .ck{display:inline-flex;margin:0 6px 0 0;padding:4px 8px;min-height:0}
 /* announcements and polls */
 .ncards{display:grid;gap:10px}.ncard{border:1.5px solid var(--line);border-inline-start:5px solid var(--y);border-radius:12px;padding:12px 14px;background:var(--paper);margin-bottom:10px}
@@ -452,31 +462,42 @@ button.pill{font:inherit;cursor:pointer}[data-route]{cursor:pointer}[data-route]
 @media(max-width:700px){#rtpop{align-items:flex-end;padding:0}.rtp-card{border-radius:16px 16px 0 0;max-height:88vh}}
 .sigfile{display:block;max-width:300px;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}.sigfile.sm{max-width:180px}
 #sgnew{width:100%;max-width:520px;height:auto;aspect-ratio:520/160;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none}
-/* organisation chart: a top-down tree on wide screens, an indented list on a phone */
-.orgwrap{overflow:auto;padding:4px 0 12px}
-.olanes{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}.olane{flex:0 1 auto;min-width:240px;max-width:100%;overflow-x:auto;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 14px;background:color-mix(in srgb,var(--paper) 60%,transparent)}.olane>h3{margin:0 0 8px;font-size:15px}.olane .otop{margin-bottom:12px}.ocard .ow{font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:3px;margin-top:2px}.ocard.dropw{border-style:dashed}@media(max-width:899px){.olanes{flex-direction:column}.olane{min-width:0;width:100%}}.otop{border:2px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px;color:var(--mute);font-size:13px;text-align:center}
-.org,.org ul{list-style:none;margin:0;padding:0}
-.ocard{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:170px;max-width:220px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;text-align:start;position:relative}
-.ocard b{line-height:1.2}.ocard .oj{font-size:12.5px;color:var(--mute)}.ocard .or{display:flex;flex-wrap:wrap;gap:3px}.ocard .op{font-size:12px;font-weight:700}
+/* organisation chart: a node graph (cards + curved wires on a pannable canvas), like Dynamo */
+.ogrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.ogrid.has{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.ogrid:not(.has) .opane{display:none}.opane{max-height:clamp(440px,calc(100vh - 250px),900px);overflow:auto}}
+.ogcol{min-width:0}.opane{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:var(--paper)}
+.ogx{position:relative;overflow:clip;height:clamp(440px,calc(100vh - 320px),900px);border:1.5px solid var(--line);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+  background:radial-gradient(circle,color-mix(in srgb,var(--mute) 28%,transparent) 1px,transparent 1.4px) 0 0/22px 22px,color-mix(in srgb,var(--bg) 70%,var(--paper))}
+.ogx.panning{cursor:grabbing}@media(max-width:899px){.ogx{height:64vh;min-height:380px}}
+.ogw{position:absolute;left:0;top:0;transform-origin:0 0}.ogw.anim{transition:transform .28s cubic-bezier(.2,.7,.2,1)}
+.odept{position:absolute;border-radius:16px;background:color-mix(in srgb,var(--dc) 9%,transparent);border:1.5px solid color-mix(in srgb,var(--dc) 45%,transparent)}
+.odept>span{display:block;padding:9px 14px;font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase;border-radius:14px 14px 0 0;background:color-mix(in srgb,var(--dc) 22%,var(--paper));color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.odept small{font:600 12px Barlow,sans-serif;color:var(--mute);margin-inline-start:6px}
+.ogs{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+.ogs path,.olegend path{fill:none}.ow .ohit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}.ow .ovis{pointer-events:none;stroke-width:2.6;stroke-linecap:round}
+.ow.rep .ovis,.lg.rep{stroke:color-mix(in srgb,var(--ink) 62%,transparent);stroke-width:2.6}
+.ow.works .ovis,.lg.works{stroke:light-dark(#1f6fb2,#6db7ef);stroke-dasharray:8 6;stroke-width:2.6}
+.ow.bad .ovis,.lg.bad{stroke:var(--bad);stroke-dasharray:4 5;stroke-width:2.6}
+.ow:hover .ovis{stroke-width:4}.ow.sel .ovis{stroke-width:4.5;filter:drop-shadow(0 0 3px var(--y))}
+.otmp{stroke:var(--yd);stroke-width:3;stroke-dasharray:2 6;stroke-linecap:round;pointer-events:none}
+.owx{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border-radius:999px;border:2px solid var(--paper);background:var(--bad);color:#fff;font:700 17px/1 Barlow,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgb(0 0 0/.3)}
+.ogtools{position:absolute;top:10px;inset-inline-end:10px;display:flex;gap:4px;z-index:3}.ogtools button{min-width:36px;background:var(--paper);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.olegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13px;color:var(--mute)}.olegend span{display:inline-flex;align-items:center;gap:6px}
+.omenu{position:absolute;z-index:4;display:grid;gap:4px;min-width:210px;max-width:min(300px,calc(100% - 12px));padding:8px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:0 10px 28px rgb(0 0 0/.22);cursor:default}
+.omenu[hidden]{display:none}.omenu p{margin:0 0 4px;font-size:13px}.omenu small{display:block;color:var(--mute);font-size:11.5px;font-weight:400;line-height:1.3;margin-top:2px}
+.omenu button{text-align:start;padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.omenu button:hover:not([disabled]),.omenu button:focus-visible{border-color:var(--y);background:color-mix(in srgb,var(--y) 18%,var(--paper))}.omenu button[disabled]{opacity:.55;cursor:not-allowed}.omenu .oc{border-color:transparent;color:var(--mute)}
+.ocard{position:absolute;box-sizing:border-box;width:200px;height:96px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px 8px;border:1.5px solid color-mix(in srgb,var(--dc) 50%,var(--line));border-top:5px solid var(--dc);border-radius:10px;background:var(--paper);cursor:pointer;text-align:start;box-shadow:0 1px 3px rgb(0 0 0/.1);touch-action:none}
+.ocard>b,.ocard .oj,.ocard .op{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ocard b{line-height:1.2;font-size:14.5px}.ocard .oj{font-size:12.5px;color:var(--mute)}.ocard .or{display:flex;flex-wrap:nowrap;overflow:hidden;gap:3px;max-width:100%}.ocard .op{font-size:12px;font-weight:700;margin-top:auto}.ocard .op.pen{color:var(--rv)}
 .ocard .rp{font-style:normal;font-size:11px;padding:0 6px;border:1.5px solid var(--ink);border-radius:999px;font-weight:700}.ocard .rp.h{background:var(--ink);color:var(--paper)}
-.ocard.head{border-color:var(--ink)}.ocard.inv{border-style:dashed;opacity:.85}.ocard.sel{outline:3px solid var(--y);outline-offset:1px}.ocard.drag{opacity:.4}
-.ocard.drop,.otop.drop{background:color-mix(in srgb,var(--y) 25%,var(--paper));border-color:var(--y)}.ocard:focus-visible{outline:3px solid var(--y)}
-@media(min-width:900px){
-  .org{display:flex;justify-content:center;gap:24px;min-width:max-content}
-  .org ul{display:flex;justify-content:center;padding-top:22px;position:relative}
-  .org li{display:flex;flex-direction:column;align-items:center;position:relative;padding:22px 8px 0}
-  .org>li{padding-top:0}
-  .org ul li::before,.org ul li::after{content:"";position:absolute;top:0;width:50%;height:22px;border-top:2px solid var(--line)}
-  .org ul li::before{right:50%}.org ul li::after{left:50%;border-left:2px solid var(--line)}
-  .org ul li:only-child::before{display:none}.org ul li:only-child::after{border-top:0}
-  .org ul li:first-child::before,.org ul li:last-child::after{border-top:0}.org ul li:first-child::after{border-radius:8px 0 0 0}.org ul li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
-  .org ul::before{content:"";position:absolute;top:0;left:50%;height:22px;border-left:2px solid var(--line)}
-}
-@media(max-width:899px){
-  .org ul{padding-inline-start:18px;margin-inline-start:12px;border-inline-start:2px solid var(--line)}
-  .org li{padding:6px 0 0;position:relative}.org ul>li::before{content:"";position:absolute;inset-inline-start:-18px;top:28px;width:16px;border-top:2px solid var(--line)}
-  .ocard{max-width:none;width:100%}
-}
+.ocard.ohead{box-shadow:0 0 0 1.5px var(--ink),0 2px 6px rgb(0 0 0/.12)}.ocard.inv{border-style:dashed;border-top-style:solid;background:color-mix(in srgb,var(--paper) 80%,transparent)}.ocard.sel{outline:3px solid var(--y);outline-offset:2px}.ocard.drag{opacity:.85;box-shadow:0 12px 28px rgb(0 0 0/.25);z-index:2;cursor:grabbing}
+.ocard.otgt{background:color-mix(in srgb,var(--y) 22%,var(--paper));outline:3px dashed var(--y);outline-offset:2px}.ocard:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.oflag{position:absolute;top:6px;inset-inline-end:8px;width:18px;height:18px;border-radius:999px;background:var(--bad);color:#fff;font:700 12px/18px Barlow,sans-serif;text-align:center}
+.opt{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:999px;border:2px solid var(--dc);background:var(--paper);cursor:crosshair;z-index:1;transition:transform .12s}
+.opt::after{content:"";position:absolute;inset:-9px;border-radius:999px}.opt.t{left:50%;top:-5px}.opt.b{left:50%;top:calc(100% + 1.5px)}.opt.l{left:-1.5px;top:43px}.opt.r{left:calc(100% + 1.5px);top:43px}
+.opt.on{background:var(--dc)}.opt:hover,.ocard.otgt .opt{transform:scale(1.35)}
+@media(pointer:coarse){.opt{width:14px;height:14px;margin:-7px 0 0 -7px}.opt::after{inset:-12px}}
+@media(prefers-reduced-motion:reduce){.ogw.anim,.opt{transition:none}}
 .opanel h3{margin:0 0 4px}
 .updbar{position:fixed;inset-inline:12px;bottom:calc(var(--tabh) + var(--sab) + 12px);z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--bar);color:#eceae4;box-shadow:0 8px 24px rgb(0 0 0/.3);font-size:14px}@media(min-width:900px){.updbar{inset-inline:auto 24px;bottom:24px;max-width:420px}}
 :root[lang=hi] body{font-family:Barlow,"Noto Sans Devanagari",sans-serif}:root[lang=hi] :is(h1,h2,h3,.fno,.pill,.kpi b,.stats b,legend,.brand,#ttl){font-family:"Barlow Condensed","Noto Sans Devanagari",sans-serif}
@@ -1443,7 +1464,7 @@ const FORMS = [
    {h:'4. Type of medical treatment provided', f:[['treatment','Type of medical treatment provided','chk',{o:['Not Required','Site First Aid Clinic','Hospital / Clinic Referred','Hospital Admission']}]]},
    {h:'5. Medical facility', f:[['hospital','Hospital / clinic name','t'],['status','Status of injured person','sel',{o:['Treatment Completed & Joined duty','Treatment Ongoing & Joined duty','Treatment Ongoing & on medical leave']}]]},
    {h:'Injury details', f:[['injury','Injury details','chk',{o:['Strain / sprain','scratch','fracture','burn','Sting / bite','Cut /laceration','bruising','dislocation','foreign body']}],['injOther','Other','t'],['bodyPart','Body part affected','t'],
-     ['n3','','info',{txt:'Please indicate body part injured on chart below (the chart is on the printed sheet and is marked by hand)'}]]},
+     ['bodyMap','Please indicate body part injured on chart below','body']]},
    {h:'Consequences of incident', f:[['lti','Lost time injury (days)','n'],['rwc','Restricted work case (days)','n'],['cons3','Other consequence (the blank line of the paper)','t'],['cons3v','Other consequence — entry','t']]},
    {h:'Witness details', f:[['witName','Name (witness 01)','t'],['witContact','Contact details','t'],['witDept','Department / company','t'],['lineMgr','Reporting line manager','t']]},
    {h:'Section D: Incident details', f:[['details','Describe in detail what happened – what, where, who and how. Include diagrams images and use additional pages if required','ta',{req:1}]]},
@@ -2007,6 +2028,7 @@ function fieldHTML(fd, d, ro, live) {
   if (t === 'chk') return `<div class="fld wide"><label>${esc(label)}${req}</label><div class="chks">${o.o.map(op => `<label class="ck"><input type="checkbox" data-k="${k}" data-o="${esc(op)}" ${(v || []).includes(op) ? 'checked' : ''} ${dis}><span>${esc(op)}</span></label>`).join('')}</div></div>`;
   if (t === 'yesno' && ro) return `<div class="fld"><label>${esc(label)}</label><span class="chip ${v === 'No' ? 'neg' : ''}">${esc(v || '—')}</span></div>`;
   if (t === 'yesno') return `<div class="fld"><label>${esc(label)}${req}</label><div class="chks">${['Yes', 'No'].map(op => `<label class="ck"><input type="radio" name="yn_${k}" data-k="${k}" value="${op}" ${v === op ? 'checked' : ''} ${dis}><span>${op}</span></label>`).join('')}</div></div>`;
+  if (t === 'body') return bodyFieldHTML(k, label, v, ro);   // form 062 body chart (x900_body.js)
   if (t === 'calc') { const val = calc(o.fx, d); return `<div class="fld"><label>${esc(label)}</label><output class="big" data-calcf="${esc(o.fx)}">${val === '' ? '–' : nf(val)}</output></div>`; }
   if (t === 'sel') return `<div class="fld"><label for="f_${k}">${esc(label)}${req}</label><select id="f_${k}" data-k="${k}" ${dis}><option></option>${o.o.map(op => `<option ${op === v ? 'selected' : ''}>${esc(op)}</option>`).join('')}</select></div>`;
   const ty = { d: 'date', tm: 'time', n: 'number' }[t] || 'text';
@@ -2022,6 +2044,7 @@ function collect(root, f, base = {}) {
     else if (t === 'yn') { if (!$(`[data-k="${k}"]`, root)) continue; const a = []; o.items.forEach((_, i) => { const x = { g: o.g.map((__, gi) => $(`[data-k="${k}"][data-i="${i}"][data-g="${gi}"]:checked`, root)?.value || '') };
       const fl = $(`[data-k="${k}"][data-i="${i}"][data-flag]`, root), rm = $(`[data-k="${k}"][data-i="${i}"][data-rem]`, root); if (fl) x.flag = fl.checked; if (rm) x.rem = rm.value; a[i] = x; }); d[k] = a; }
     else if (t === 'mx') { if (!$(`[data-k="${k}"]`, root)) continue; const a = o.items.map(() => ({})); $$(`.mxb[data-k="${k}"]`, root).forEach(b => { if (b.textContent !== '·') a[b.dataset.i][b.dataset.c] = b.textContent; }); d[k] = a; }
+    else if (t === 'body') { const e = $(`.bodymap[data-k="${k}"]`, root); if (e) d[k] = bodyCollect(e); }
     else if (t === 'chk') { if (!$(`[data-k="${k}"]`, root)) continue; d[k] = $$(`[data-k="${k}"][data-o]:checked`, root).map(e => e.dataset.o); }
     else if (t === 'yesno') { const e = $(`[data-k="${k}"]:checked`, root); if ($(`[data-k="${k}"]`, root)) d[k] = e ? e.value : ''; }
     else { const e = $(`[data-k="${k}"]:not([data-r])`, root); if (e) d[k] = e.value; }
@@ -2124,7 +2147,7 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
-  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs', 'org', 'mysig', 'notices'].includes(h));
+  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs', 'org', 'mysig', 'notices'].includes(h) || h.startsWith('notice-'));
   renderTop();
   const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin', org: 'admin' }[h];
   if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
@@ -2135,6 +2158,7 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
   if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
   if (h.startsWith('print-')) return viewPrint(v, h.slice(6));
+  if (h.startsWith('notice-')) return viewNotice(v, h.slice(7));
   ({ more: viewMore, report: viewReport, actions: viewActions, inbox: isSub() ? viewSubHome : viewInbox, subs: viewSubs, org: viewOrg, mysig: viewMySig, notices: viewNotices, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
 }
 function renderTop() {
@@ -2364,7 +2388,7 @@ function viewDash(v) {
      <details><summary>Source files</summary><ul class="issues">${D.map(d => `<li><b>${esc(d.proj)}</b> <span class="sub">${esc(projName(d.proj))}</span> ${esc(d.src || 'entered online')} · period “${esc(d.range || '')}” · ${esc(nm(d.by))} ${fmtDT(d.at)}</li>`).join('')}</ul></details></div>`;
   names(D.map(d => d.by));
   $('#wk').onchange = e => { S.wk = e.target.value; render(); }; $('#met').onchange = e => { S.metric = +e.target.value; render(); };
-  $$('[data-col]').forEach(b => b.onclick = () => { S.mcol = b.dataset.col; render(); }); $('#xl').onclick = () => exportXL(D); $('#xl65').onclick = () => export065(S.wk); wk65UI(D);
+  $$('[data-col]').forEach(b => b.onclick = () => { S.mcol = b.dataset.col; render(); }); $('#xl').onclick = () => exportXL(D); $('#xl65').onclick = () => export065(S.wk); wk65UI(D); bodyDashMount(v);
   drawTrend();
 }
 let trendRO;
@@ -2508,6 +2532,38 @@ async function viewActivity(v) {
 }
 const TEAM = ['HSE', 'CM', 'PM', 'ENG', 'QC', 'LS'];
 const signRoles = () => { const used = new Set(FORMS.flatMap(f => { const c = baseFlow(f); return [...c.steps, ...(c.close || [])].map(s => s.r); })); return [...TEAM, ...Object.keys(ROLES)].filter((r, i, a) => a.indexOf(r) === i && used.has(r)); };   // the roles the approval chains use now
+/* "Who signs on each project" is edited in place (owner, 2026-12-16: "from this section the user can edit the roles and add people to each role"):
+   + in a cell gives that role on that project to a person (adds the role and the project to their account, or every project); × takes it away —
+   on that project only (their other projects stay) or the role everywhere. Department heads cover every project, so for them × removes the role. */
+function signTableHTML() { const ps = S.cfg.projects, rs = signRoles(), staff = Object.entries(S.members).filter(([, m]) => m.kind !== 'sub' && (m.admin || m.status === 'approved')).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''));
+  const cell = (k, p) => { const w = signers(k, p.code), ed = S.sgEd === k + '|' + p.code;
+    return `<td class="sgc">${w.map(x => `<span class="sgn${S.members[x.id]?.admin ? ' hd' : ''}" title="${esc(x.job || '')}${S.members[x.id]?.admin ? ' · department head' : ''}">${esc(x.name)}<button type="button" class="sgx" data-srm="${esc(x.id)}|${k}|${esc(p.code)}" aria-label="Take ${esc(ROLES[k])} on ${esc(p.code)} from ${esc(x.name)}">×</button></span>`).join('')}${w.length ? '' : '<span class="chip neg">nobody</span>'}
+      ${ed ? `<span class="sgadd"><select data-sgp><option value="">— person —</option>${staff.filter(([id]) => !w.some(x => x.id === id)).map(([id, m]) => `<option value="${esc(id)}">${esc(m.name || '')}${m.job ? ' · ' + esc(m.job) : ''}</option>`).join('')}</select>
+        <label class="ck"><input type="checkbox" data-sgall><span>every project</span></label><button type="button" class="btn sm" data-sgok="${k}|${esc(p.code)}">Add</button><button type="button" class="ghost sm" data-sgno>Cancel</button></span>`
+      : `<button type="button" class="sga" data-sgadd="${k}|${esc(p.code)}" aria-label="Add a ${esc(ROLES[k])} on ${esc(p.code)}">+</button>`}</td>`; };
+  return `<div class="band" id="signt"><h2>Who signs on each project</h2><p class="sub">A permit goes to everyone holding the next role on its project. <b>+</b> gives a role on a project to a person (their account gets the role and the project); <b>×</b> takes it away. Department heads (dark) cover every project. An empty box means nobody can sign that step there.</p>
+     <div class="scroll"><table class="reg stack sgt"><thead><tr><th>Project</th>${rs.map(k => `<th>${esc(ROLES[k])}</th>`).join('')}</tr></thead><tbody>${ps.map(p => `<tr><td><b>${esc(p.code)}</b> <span class="sub">${esc(p.name)}</span></td>${rs.map(k => cell(k, p)).join('')}</tr>`).join('')}</tbody></table></div><div id="sgask"></div></div>`; }
+function bindSignTable(v) { const box = $('#signt', v); if (!box) return; const codes = () => S.cfg.projects.map(p => p.code);
+  const save = async (id, m, msg) => { const d = { ...m }; delete d.id; await Store.put('members', id, d); S.sgEd = null; S.dirty = null; toast(msg); render(); };
+  box.onclick = async e => { const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.sgadd) { S.sgEd = t.dataset.sgadd; $('#sgask').innerHTML = ''; S.dirty = null; render(); setTimeout(() => $('#signt [data-sgp]')?.focus(), 30); return; }
+    if (t.hasAttribute('data-sgno')) { S.sgEd = null; S.dirty = null; render(); return; }
+    if (t.dataset.sgok) { const [k, pc] = t.dataset.sgok.split('|'), id = $('#signt [data-sgp]').value, all = $('#signt [data-sgall]').checked; if (!id) { toast('Choose a person', 1); return; }
+      const m = { ...S.members[id] }; m.roles = [...new Set([...(m.roles || []), k])];
+      if (!m.admin) m.projects = all ? ['ALL'] : (m.projects || []).includes('ALL') ? m.projects : [...new Set([...(m.projects || []), pc])];
+      return save(id, m, `${m.name} now signs as ${ROLES[k]} on ${all || m.admin ? 'every project' : pc}`); }
+    if (t.dataset.srm) { const [id, k, pc] = t.dataset.srm.split('|'), m = S.members[id]; if (!m) return; const nm_ = m.name || '';
+      const onlyHere = !m.admin && ((m.projects || []).includes('ALL') || (m.projects || []).length > 1);
+      $('#sgask').innerHTML = `<div class="note sgq"><p>Take <b>${esc(ROLES[k])}</b> on <b>${esc(pc)}</b> from <b>${esc(nm_)}</b>?</p><div class="bar">
+        ${onlyHere ? `<button type="button" class="btn sm" data-sgq="here" data-v="${esc(t.dataset.srm)}">Only on ${esc(pc)} — keep their other projects</button>` : ''}
+        <button type="button" class="${onlyHere ? 'ghost' : 'btn'} sm" data-sgq="role" data-v="${esc(t.dataset.srm)}">Remove the role ${esc(ROLES[k])} from ${esc(nm_.split(' ')[0])} on every project</button>
+        <button type="button" class="ghost sm" data-sgq="no">Cancel</button></div>${m.admin ? '<p class="sub">A department head covers every project, so the role is removed everywhere.</p>' : ''}</div>`; $('#sgask').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    if (t.dataset.sgq) { const q = t.dataset.sgq; if (q === 'no') { $('#sgask').innerHTML = ''; return; } const [id, k, pc] = t.dataset.v.split('|'), m = { ...S.members[id] };
+      if (q === 'role') { m.roles = (m.roles || []).filter(r => r !== k); return save(id, m, `${m.name} no longer signs as ${ROLES[k]}`); }
+      const cur = (m.projects || []).includes('ALL') ? codes() : (m.projects || []); m.projects = cur.filter(c => c !== pc);
+      if (!m.projects.length) { toast('That is their only project — remove the role instead', 1); return; }
+      return save(id, m, `${m.name} no longer works on ${pc}`); } };
+}
 function viewAdmin(v) {
   const ids = Object.keys(S.members).filter(id => S.members[id].kind !== 'sub').sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));   // sub-contractor accounts live under #subs
   const pend = ids.filter(id => S.members[id].status === 'pending'), rest = ids.filter(id => S.members[id].status !== 'pending');
@@ -2518,8 +2574,7 @@ function viewAdmin(v) {
    ${invitesHTML()}
    <div class="band"><h2>Sub-contractor accounts <span class="n">${subsAll().length}</span></h2><p class="sub">Engineers, HSE officers and construction managers prepare them for the sub-contractors working under them. ${subsAll().filter(m => subState(m)[1] === 'rej').length} stopped, ended or without an engineer.</p><a class="btn sm" href="#subs">Open sub-contractor accounts</a></div>
    ${peopleHTML(rest, ids)}
-   <div class="band"><h2>Who signs on each project</h2><p class="sub">A permit goes to everyone holding the next role on its project. To put a person here — a construction manager, for example — they create an account, then under People you tick their role and add the project. An empty box means nobody can sign that step there.</p>
-     <div class="scroll"><table class="reg stack"><thead><tr><th>Project</th>${signRoles().map(k => `<th>${esc(ROLES[k])}</th>`).join('')}</tr></thead><tbody>${S.cfg.projects.map(p => `<tr><td><b>${esc(p.code)}</b> <span class="sub">${esc(p.name)}</span></td>${signRoles().map(k => { const w = signers(k, p.code); return `<td>${w.length ? w.map(x => esc(x.name)).join(', ') : '<span class="chip neg">nobody</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
+   ${signTableHTML()}
    ${headReqsHTML()}
    <div class="band"><h2>Your WhatsApp for requests</h2><p class="sub">New sign-ups get a button to remind you on this number.</p><div class="filters"><input id="hm" type="tel" value="${esc(S.cfg.headMobile || '')}" placeholder="+9715…" style="max-width:260px"><button class="btn" id="hms">Save</button></div></div>
    ${projectsHTML()}
@@ -2540,7 +2595,7 @@ function viewAdmin(v) {
     b.disabled = true; try { await Store.put('config', 'app', { ...S.cfg, gone: { ...(S.cfg.gone || {}), [id]: m.name || 'User' } }); await Store.del('members', id); toast((m.name || 'The person') + ' deleted — they can send a new request'); } catch { b.disabled = false; } });
   };
   S.bindPerson(v); bindHeadReqs(v); bindInvites(v); bindPeople(v);
-  $('#hms').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, headMobile: $('#hm').value.trim() }); toast('Saved'); };
+  bindSignTable(v); $('#hms').onclick = async () => { await Store.put('config', 'app', { ...S.cfg, headMobile: $('#hm').value.trim() }); toast('Saved'); };
   bindProjects(v); bindChains(v);
 }
 
@@ -2635,7 +2690,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '3b4b7dd62766';
+const BUILD = '9c9506a5c06e';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -2662,8 +2717,8 @@ async function boot() {
     Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { ...(a || {}), projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; delete S.cfg.id;   /* keep every saved setting (wk65 columns, deleted people's names) */ S.cfgLoaded = !!a; paint(); }),
     Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; subPeople(); paint(); }),
     Store.sub('weekly', docs => { S.weekly = docs; paint(); }),
-    Store.sub('notices', docs => { S.notices = docs; if (['inbox', 'notices'].includes(route())) paint(); }),
-    Store.sub('notice_answers', docs => { S.answers = docs; if (['inbox', 'notices'].includes(route())) paint(); }),
+    Store.sub('notices', docs => { S.notices = docs; if (['inbox', 'notices'].includes(route()) || route().startsWith('notice-')) paint(); }),
+    Store.sub('notice_answers', docs => { S.answers = docs; if (['inbox', 'notices'].includes(route()) || route().startsWith('notice-')) paint(); }),
     Store.sub('signature_requests', docs => { S.sigReqs = docs; if (['inbox', 'mysig'].includes(route())) paint(); }),
     Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') paint(); })]);
   S.ready = true; render(); enter();
@@ -4226,6 +4281,7 @@ function overlaySheets(r, signed) {
       else if (part === 'T') text(p, x, y, wd, h, ovDT(e.at).split(', ')[1] || '', 8.5, '', 'Time of signature — ' + nm(e.u), 0, 1);
       else put(p, x, y, wd, h, okSig(e.sig) ? `<img src="${e.sig}" alt="" style="max-width:100%;max-height:100%;display:block">` : (wd < 62 ? `<span style="display:inline-block;font-size:${Math.max(4.5, Math.min(8, 8 * (wd * OV_PX - 4) / ovW('electronically', 8))).toFixed(1)}px;font-style:italic;line-height:1.05;background:#fff">Signed<br>electronically</span>` : `<span style="font-size:${Math.max(6, Math.min(9, 9 * (wd * OV_PX - 6) / ovW('Signed electronically', 9))).toFixed(1)}px;font-style:italic;line-height:11px;background:#fff">Signed electronically</span>`), 'overflow:visible;display:flex;align-items:flex-end'); } }   // standing on the paper's line
   f.sec.forEach(s => s.f.forEach(([k, lab, t]) => { if (t !== 'yn' || !used.has(k) || remOn.has(k)) return; const rm = (d[k] || []).map((a, i) => a?.rem ? (i + 1) + '. ' + a.rem : '').filter(Boolean); if (rm.length) over.push([(lab || k) + ' — remarks', rm.join('\n')]); }));   // remarks of a checklist whose paper has no remarks column
+  bodyOverlay(r, pages, used);   // form 062: the injury marks on the company's body chart (x900_body.js)
   const sheets = o.pg.map(([w, h], i) => `<div class="ovp" style="width:${(w * OV_PX).toFixed(1)}px;height:${(h * OV_PX).toFixed(1)}px"><img class="ovbg" src="tpl/forms/${r.form}_${i + 1}.png" alt=""><div class="ovno" style="left:${((o.pg[i][2] ?? w - 190) * OV_PX).toFixed(1)}px;top:${((o.pg[i][3] ?? 6) * OV_PX).toFixed(1)}px">${esc(r.no || 'Draft')} &nbsp;·&nbsp; page ${i + 1} of ${o.pg.length + 1}</div>${pages[i].join('')}</div>`);
   // ----- the record sheet: what the paper has no room for -----
   const [l] = stLabel(r), rows = [], sig = (stage, e, wait) => `<tr><td>${esc(stage)}</td><td>${signed && e ? esc(nm(e.u)) + '<br><span class="ofn">' + esc(ROLES[e.role] || S.members[e.u]?.job || '') + '</span>' : signed && wait ? '<span class="ofn">' + esc(wait) + '</span>' : ''}</td><td class="sg c">${signed && e ? (okSig(e.sig) ? `<img src="${e.sig}" alt="">` : '<span class="ofn">Signed electronically</span>') : ''}</td><td>${signed && e ? esc(ovDT(e.at)) : ''}</td></tr>`;
@@ -4531,18 +4587,22 @@ function viewSubHome(v) { const m = member(), rs = visible(), eng = nm(m.sponsor
    <div class="band"><a class="btn" href="#forms">+ Raise a form</a></div>`;
 }
 
-/* ---------- organisation chart (v33, owner 2026-12-16): department heads only ----------
-   Built from the accounts as they are: the reporting line is each person's line manager (members.manager; a prepared account's managerEmail).
-   Drag a person onto another to move them under that person (on a phone: "Move under…"); "Move up a level" = promotion in the line;
-   "Add under" prepares an account (invites, as in Settings) whose roles follow the job title and whose projects follow the manager — the line manager is the
-   person it was added under. Changes write the member row / invite; the database's own rules stay as they are (department heads may edit members). */
+/* ---------- organisation chart (v33 → v40 node graph; owner 2026-12-16: "the people who work with each other connected by lines, like Dynamo in Revit") ----------
+   Department heads only. Every person is a card on a pannable, zoomable canvas; the lines between them are curved wires between small ports on the cards:
+   solid = reports to (members.manager, inside one department), dashed = works with (members.data.works, any department, symmetric — kept on whoever has it),
+   red dashed = a line manager on file in another department (still signs the MGR step; fix it in the panel). Drag from a port to another card to connect
+   (same department: reports to / works with; another department: works with only — a CM is never under safety). Click a wire to remove it.
+   Card positions are this browser's own (localStorage 'gcc-org-pos'), not data; the default lays the departments out as columns (bands on a phone) with
+   each reporting tree top-down. Click a card (or Tab + Enter) for the panel: department, reports to, job, roles, projects, works with, add someone under
+   (prepares an account in invites), move up a level. Writes: Store.put('members', …) and invites.update, exactly as before. */
 const JOB_ROLES = [[/qa\s*\/?\s*qc|quality/i, 'QC'], [/hse|hsse|safety|health/i, 'HSE'], [/construction manager|\bcm\b|site manager/i, 'CM'], [/project manager|project director|\bpm\b/i, 'PM'],
   [/lifting|appointed person|rigger/i, 'LS'], [/logistic|store/i, 'LOG'], [/electric/i, 'ELE'], [/supervisor|foreman|charge ?hand/i, 'SUP'], [/security|guard|gate/i, 'SEC'], [/engineer|planning/i, 'ENG']];
 const rolesForJob = job => { const out = []; for (const [re, r] of JOB_ROLES) if (re.test(job || '') && !out.includes(r)) { out.push(r); if (r !== 'ENG') break; } return out.length ? out.slice(0, 1) : []; };
 // departments (owner, 2026-12-16: "the other departments must be connected as working WITH, flat, not under — a CM cannot be put under safety").
-// A reporting line (members.manager) is drawn only inside one department; a link to someone in another department is drawn as "works with", side by side.
+// A reporting line (members.manager) is drawn only inside one department; a link to someone in another department is "works with", side by side.
 const DEPTS = [['HSE', 'Health, safety & environment'], ['CON', 'Construction'], ['QC', 'Quality (QA/QC)'], ['PLN', 'Planning'], ['LOG', 'Logistics & stores'], ['SEC', 'Security'], ['OTH', 'Other']];
 const DEPT_NAME = Object.fromEntries(DEPTS);
+const DCOL = { HSE: '#1f9d5a', CON: '#e07a22', QC: '#7d5cc9', PLN: '#2c80c2', LOG: '#a86c2c', SEC: '#cc3a52', OTH: '#7a838c' };
 function deptOf(m) { if (m?.dept && DEPT_NAME[m.dept]) return m.dept; const j = m?.job || '', r = m?.roles || [];
   if (/hse|hsse|safety|health|environment/i.test(j)) return 'HSE'; if (/qa\s*\/?\s*qc|quality/i.test(j)) return 'QC'; if (/planning|planner/i.test(j)) return 'PLN';
   if (/logistic|store/i.test(j)) return 'LOG'; if (/security|guard/i.test(j)) return 'SEC';
@@ -4554,21 +4614,82 @@ function orgNodes() { const N = {}, byEmail = {}, live = id => { const m = S.mem
   (S.invites || []).filter(i => i.status !== 'active' && i.kind !== 'sub').forEach(i => { N['inv:' + i.id] = { id: 'inv:' + i.id, m: i, kind: 'invite' }; byEmail[i.id] = byEmail[i.id] || 'inv:' + i.id; });
   Object.values(N).forEach(n => { n.dept = deptOf(n.m); });
   Object.values(N).forEach(n => { const p = n.kind === 'member' ? n.m.manager : byEmail[(n.m.managerEmail || '').toLowerCase()]; const ok = p && N[p] && p !== n.id ? p : null;
-    n.parent = ok && N[ok].dept === n.dept ? ok : null; n.works = [...new Set([...(ok && N[ok].dept !== n.dept ? [ok] : []), ...(n.m.works || []).filter(x => N[x] && x !== n.id)])]; n.crossMgr = ok && N[ok].dept !== n.dept ? ok : null; });
+    n.parent = ok && N[ok].dept === n.dept ? ok : null; n.crossMgr = ok && N[ok].dept !== n.dept ? ok : null;
+    n.works = [...new Set([...(n.crossMgr ? [n.crossMgr] : []), ...(n.kind === 'member' ? (n.m.works || []) : []).filter(x => N[x] && x !== n.id)])]; });
+  // a works link is one link between two people, whichever of them holds it
+  Object.values(N).forEach(n => n.kind === 'member' && (n.m.works || []).forEach(x => { if (N[x] && x !== n.id && !N[x].works.includes(n.id)) N[x].works.push(n.id); }));
   // a loop in the data (A under B under A) is cut where it closes, so every person shows once
   Object.values(N).forEach(n => { const seen = new Set([n.id]); let p = n.parent; while (p) { if (seen.has(p)) { n.parent = null; break; } seen.add(p); p = N[p].parent; } });
   return N; }
 const orgKids = (N, id) => Object.values(N).filter(n => n.parent === id).sort((a, b) => (b.m.admin ? 1 : 0) - (a.m.admin ? 1 : 0) || (a.m.name || '').localeCompare(b.m.name || ''));
 const orgUnder = (N, a, b) => { let p = N[b]?.parent; while (p) { if (p === a) return true; p = N[p].parent; } return false; };   // is b somewhere under a?
-function orgCardHTML(n) { const m = n.m, inv = n.kind === 'invite', pj = (m.projects || []).includes('ALL') || m.admin ? 'All projects' : (m.projects || []).join(', ');
-  return `<div class="ocard${inv ? ' inv' : ''}${m.admin ? ' head' : ''}${S.orgSel === n.id ? ' sel' : ''}" data-o="${esc(n.id)}" ${S.admin && n.id !== S.me ? 'draggable="true"' : ''} tabindex="0" role="button" aria-label="${esc(m.name || '')}">
+// the wires: r = reports to (manager a → staff b), x = line manager in another department, w = works with (one per pair)
+function orgEdges(N) { const E = [], seen = new Set(), key = (a, b) => [a, b].sort().join('|');
+  Object.values(N).forEach(n => { if (n.parent) E.push({ k: 'rep', a: n.parent, b: n.id, id: 'r:' + n.id });
+    if (n.crossMgr) { E.push({ k: 'bad', a: n.crossMgr, b: n.id, id: 'x:' + n.id }); seen.add(key(n.id, n.crossMgr)); } });
+  Object.values(N).forEach(n => { if (n.kind !== 'member') return; (n.m.works || []).forEach(w => { if (!N[w] || w === n.id || seen.has(key(n.id, w))) return; seen.add(key(n.id, w)); E.push({ k: 'works', a: n.id, b: w, id: 'w:' + key(n.id, w) }); }); });
+  return E; }
+// default layout: departments side by side (stacked on a phone), each reporting tree top-down, people with no line beside the trees in a small grid
+const OW = 200, OH = 96, OGX = 28, OGY = 72, ODG = 96, OPAD = 20, OHD = 40, OLG = 24, OPOS = 'gcc-org-pos';
+const orgPosGet = () => { try { const o = JSON.parse(localStorage.getItem(OPOS) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+function orgLayout(N, bands) { const L = {}, W = {}, D = {};
+  const wid = id => W[id] ?? (W[id] = (ks => ks.length ? Math.max(OW, ks.reduce((s, k) => s + wid(k.id), 0) + OGX * (ks.length - 1)) : OW)(orgKids(N, id)));
+  const depth = id => D[id] ?? (D[id] = 1 + Math.max(0, ...orgKids(N, id).map(k => depth(k.id))));
+  const place = (id, x, y) => { const ks = orgKids(N, id), w = wid(id), kw = ks.reduce((s, k) => s + wid(k.id), 0) + OGX * Math.max(0, ks.length - 1); L[id] = [x + (w - OW) / 2, y];
+    let cx = x + (w - kw) / 2; ks.forEach(k => { place(k.id, cx, y + OH + OGY); cx += wid(k.id) + OGX; }); };
+  let ox = 0, oy = 0;
+  DEPTS.forEach(([d]) => { const rs = Object.values(N).filter(n => n.dept === d && !n.parent).sort((a, b) => (b.m.admin ? 1 : 0) - (a.m.admin ? 1 : 0) || (a.m.name || '').localeCompare(b.m.name || '')); if (!rs.length) return;
+    const trees = rs.filter(r => orgKids(N, r.id).length), loose = rs.filter(r => !orgKids(N, r.id).length);
+    let x = ox, lv = 0; trees.forEach(t => { place(t.id, x, oy); x += wid(t.id) + OGX; lv = Math.max(lv, depth(t.id)); });
+    const tw = trees.length ? x - ox - OGX : 0, th = lv ? lv * (OH + OGY) - OGY : 0;
+    let lw = 0, lh = 0;
+    if (loose.length) { const n = loose.length, rows = trees.length ? Math.max(1, Math.min(n, Math.floor((th + OLG) / (OH + OLG)))) : Math.ceil(n / (bands ? Math.min(n, 2) : Math.min(n, Math.max(1, Math.ceil(Math.sqrt(n)))))),
+        cols = Math.ceil(n / rows), lx = ox + (tw ? tw + OGX + 24 : 0);
+      loose.forEach((r, i) => { L[r.id] = [lx + Math.floor(i / rows) * (OW + OGX), oy + (i % rows) * (OH + OLG)]; });
+      lw = (tw ? OGX + 24 : 0) + cols * (OW + OGX) - OGX; lh = rows * (OH + OLG) - OLG; }
+    if (bands) oy += Math.max(th, lh) + 2 * OPAD + OHD + 44; else ox += tw + lw + ODG; });
+  return L; }
+// saved positions first; someone new goes where the default puts them next to their manager, moved aside until no card is under them
+function orgPlace(N, bands) { const sv = orgPosGet(), L = orgLayout(N, bands), P = {}, free = [];
+  if (!Object.keys(N).some(id => sv[id])) return L;
+  Object.keys(N).forEach(id => { const s = sv[id]; if (Array.isArray(s) && isFinite(s[0]) && isFinite(s[1])) P[id] = [+s[0], +s[1]]; else free.push(id); });
+  const hit = (x, y) => Object.values(P).some(([a, b]) => Math.abs(a - x) < OW + 8 && Math.abs(b - y) < OH + 8);
+  const dep = id => { let d = 0, p = N[id].parent; while (p && d < 99) { d++; p = N[p].parent; } return d; };
+  free.sort((a, b) => dep(a) - dep(b)).forEach(id => { const pa = N[id].parent; let [x, y] = pa && P[pa] ? [P[pa][0] + L[id][0] - L[pa][0], P[pa][1] + L[id][1] - L[pa][1]] : L[id], g = 0;
+    while (hit(x, y) && g++ < 80) x += OW + OGX; P[id] = [x, y]; });
+  return P; }
+// one wire = a cubic curve between two ports. Candidates are tried in order (reports to: manager's bottom → staff's top; works with: side to side) and the
+// first that passes behind no other card wins (else the one crossing fewest) — a wire must never look like it joins a card it only runs behind.
+const OPT = (p, s) => s === 't' ? [p[0] + OW / 2, p[1]] : s === 'b' ? [p[0] + OW / 2, p[1] + OH] : s === 'l' ? [p[0], p[1] + OH / 2] : [p[0] + OW, p[1] + OH / 2];
+const ODIR = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0] };
+function orgCurve(p, sa, q, sb) { const A = OPT(p, sa), B = OPT(q, sb), dx = Math.abs(B[0] - A[0]), dy = Math.abs(B[1] - A[1]); let d1, d2;
+  if (sa === sb) { const h = 44 + (sa === 't' || sa === 'b' ? dx : dy) * 0.12;
+    if (sa === 't') { const e = Math.min(A[1], B[1]) - h; d1 = A[1] - e; d2 = B[1] - e; } else if (sa === 'b') { const e = Math.max(A[1], B[1]) + h; d1 = e - A[1]; d2 = e - B[1]; }
+    else if (sa === 'l') { const e = Math.min(A[0], B[0]) - h; d1 = A[0] - e; d2 = B[0] - e; } else { const e = Math.max(A[0], B[0]) + h; d1 = e - A[0]; d2 = e - B[0]; } }
+  else { const v = ODIR[sa][1] !== 0; d1 = d2 = Math.max(30, (v ? dy : dx) / 2, Math.min(dx, dy) / 3); }
+  return [A, [A[0] + ODIR[sa][0] * d1, A[1] + ODIR[sa][1] * d1], [B[0] + ODIR[sb][0] * d2, B[1] + ODIR[sb][1] * d2], B]; }
+const obz = ([A, C1, C2, B], t) => { const u = 1 - t; return [0, 1].map(i => u * u * u * A[i] + 3 * u * u * t * C1[i] + 3 * u * t * t * C2[i] + t * t * t * B[i]); };
+function orgGeo(e, P) { const a = P[e.a], b = P[e.b]; if (!a || !b) return null;
+  const side = a[0] <= b[0] ? ['r', 'l'] : ['l', 'r'], below = b[1] > a[1] + OH + 10, above = a[1] > b[1] + OH + 10, apart = Math.abs(a[0] - b[0]) > OW + 10;
+  const C = e.k === 'rep' ? [...(below ? [['b', 't']] : []), side, ['t', 't'], ['b', 'b']]
+    : [...(apart || !(below || above) ? [side] : []), ...(below ? [['b', 't']] : above ? [['t', 'b']] : []), ['t', 't'], ['b', 'b'], ...(apart ? [] : [side])];
+  let best = null; const ps = Object.entries(P), S4 = ['t', 'b', 'l', 'r'];
+  const score = (sa, sb, pref) => { const c = orgCurve(a, sa, b, sb); let hits = 0, len = 0, q = c[0];
+    for (let i = 1; i < 28; i++) { const t = i / 28, pt = obz(c, t), [x, y] = pt; len += Math.hypot(x - q[0], y - q[1]); q = pt;
+      for (const [id, p] of ps) { if ((id === e.a || id === e.b) && (t < 0.2 || t > 0.8)) continue; if (x > p[0] - 6 && x < p[0] + OW + 6 && y > p[1] - 6 && y < p[1] + OH + 6) { hits++; break; } } }
+    return { c, sa, sb, hits, cost: hits * 1e6 + (pref ? 0 : 1e3) + len }; };
+  for (const [sa, sb] of C) { const r = score(sa, sb, 1); if (!best || r.cost < best.cost) best = r; if (!r.hits) break; }
+  if (best.hits) S4.forEach(sa => S4.forEach(sb => { const r = score(sa, sb, 0); if (r.cost < best.cost) best = r; }));   // nothing usual is clear: any pair of ports, shortest clear one
+  const [A, C1, C2, B] = best.c, f = v => Math.round(v * 10) / 10;
+  return { d: `M${f(A[0])} ${f(A[1])} C${f(C1[0])} ${f(C1[1])} ${f(C2[0])} ${f(C2[1])} ${f(B[0])} ${f(B[1])}`, pa: best.sa, pb: best.sb, m: obz(best.c, 0.5) }; }
+function orgCardHTML(n, p) { const m = n.m, inv = n.kind === 'invite', pj = (m.projects || []).includes('ALL') || m.admin ? 'All projects' : (m.projects || []).join(', ');
+  return `<div class="ocard${inv ? ' inv' : ''}${m.admin ? ' ohead' : ''}${S.orgSel === n.id ? ' sel' : ''}" data-o="${esc(n.id)}" style="left:${p[0]}px;top:${p[1]}px;--dc:${DCOL[n.dept]}" tabindex="0" role="button"
+    aria-label="${esc((m.name || '') + (m.job ? ', ' + m.job : '') + ', ' + DEPT_NAME[n.dept])}">${['t', 'b', 'l', 'r'].map(s => `<i class="opt ${s}" data-port="${s}" title="Drag to another person to connect"></i>`).join('')}
     <b>${esc(m.name || '—')}</b><span class="oj">${esc(m.job || (m.admin ? 'Department head' : ''))}</span>
     <span class="or">${m.admin ? '<i class="rp h">Head</i>' : ''}${(m.roles || []).map(r => `<i class="rp" title="${esc(ROLES[r] || r)}">${esc(r)}</i>`).join('')}</span>
-    <span class="op">${esc(pj || 'no project')}</span>${inv ? '<span class="tag pen">Not signed in yet</span>' : ''}
-    ${(n.works || []).length ? `<span class="ow">↔ works with ${n.works.map(w => esc((S.orgN?.[w]?.m.name || '').split(' ').slice(0, 2).join(' ')) + ` <small>(${esc(S.orgN?.[w]?.dept || '')})</small>`).join(', ')}</span>` : ''}
-    ${n.crossMgr ? `<span class="tag bad" title="The line manager on file signs this person's requests. Pick one in their own department.">Line manager in another department</span>` : ''}</div>`; }
-function orgTreeHTML(N, id) { const kids = orgKids(N, id); return `<li>${orgCardHTML(N[id])}${kids.length ? `<ul>${kids.map(k => orgTreeHTML(N, k.id)).join('')}</ul>` : ''}</li>`; }
-function orgPanelHTML(N) { const n = N[S.orgSel]; if (!n) return '<p class="sub">Click a person to see what you can do. Drag a person onto another to move them under that person.</p>';
+    <span class="op${inv ? ' pen' : ''}">${inv ? 'Not signed in yet' : esc(pj || 'no project')}</span>
+    ${n.crossMgr ? `<span class="oflag" title="Line manager in another department: ${esc(S.orgN?.[n.crossMgr]?.m.name || '')}. Pick one in their own department.">!</span>` : ''}</div>`; }
+function orgPanelHTML(N) { const n = N[S.orgSel]; if (!n) return '<p class="sub">Click a person to edit them, add someone under them or move them up a level. To connect two people, drag from a dot on the edge of a card to the other person.</p>';
   const m = n.m, inv = n.kind === 'invite', boss = n.parent && N[n.parent], top = n.parent ? N[n.parent].parent : null;
   const others = Object.values(N).filter(x => x.id !== n.id && x.dept === n.dept && !orgUnder(N, n.id, x.id)).sort((a, b) => (a.m.name || '').localeCompare(b.m.name || ''));
   const outside = Object.values(N).filter(x => x.id !== n.id && x.dept !== n.dept && x.kind === 'member').sort((a, b) => a.dept.localeCompare(b.dept) || (a.m.name || '').localeCompare(b.m.name || ''));
@@ -4581,7 +4702,7 @@ function orgPanelHTML(N) { const n = N[S.orgSel]; if (!n) return '<p class="sub"
    <div class="flds"><div class="fld"><label>Department</label><select data-of="dept">${DEPTS.map(([k, t]) => `<option value="${k}" ${k === n.dept ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
      <div class="fld"><label>Reports to (same department)</label><select data-of="parent"><option value="">— top of the department —</option>${others.map(x => `<option value="${esc(x.id)}" ${x.id === n.parent ? 'selected' : ''}>${esc(x.m.name || '')}${x.m.job ? ' · ' + esc(x.m.job) : ''}</option>`).join('')}</select></div>
      <div class="fld"><label>Job title</label><input data-of="job" value="${esc(m.job || '')}"></div></div>
-   ${inv ? '' : `<div class="pf"><span class="lbl">Works with — other departments <span class="sub">(shown side by side, not above or below)</span></span><div class="chks">${outside.map(x => `<label class="ck"><input type="checkbox" data-owk="${esc(x.id)}" ${(n.works || []).includes(x.id) ? 'checked' : ''}><span>${esc(x.m.name || '')} <small class="sub">${esc(x.dept)}</small></span></label>`).join('') || '<span class="sub">Nobody in other departments yet.</span>'}</div></div>`}
+   ${inv ? '' : `<div class="pf"><span class="lbl">Works with — other departments <span class="sub">(a dashed line, side by side)</span></span><div class="chks">${outside.map(x => `<label class="ck"><input type="checkbox" data-owk="${esc(x.id)}" ${(n.works || []).includes(x.id) ? 'checked' : ''}><span>${esc(x.m.name || '')} <small class="sub">${esc(x.dept)}</small></span></label>`).join('') || '<span class="sub">Nobody in other departments yet.</span>'}</div></div>`}
    <div class="pf"><span class="lbl">Roles — what they sign</span><div class="chks">${SIGN_ROLES().map(r => `<label class="ck"><input type="checkbox" data-orole="${r}" ${(m.roles || []).includes(r) ? 'checked' : ''}><span>${esc(ROLES[r])}</span></label>`).join('')}</div></div>
    <div class="pf"><span class="lbl">Projects</span><div class="chks"><label class="ck"><input type="checkbox" data-opall ${all ? 'checked' : ''}><span><b>All projects</b></span></label>${S.cfg.projects.map(p => `<label class="ck" title="${esc(p.name)}"><input type="checkbox" data-opj="${esc(p.code)}" ${mine.includes(p.code) ? 'checked' : ''}><span>${esc(p.code)}</span></label>`).join('')}</div></div>
    <div class="bar"><button class="btn sm" data-oa="save">Save</button><button class="ghost sm" data-oa="close">Close</button></div>
@@ -4593,61 +4714,157 @@ const orgAddHTML = (N, n) => { const pj = (n.m.projects || []).filter(p => p !==
    <div class="pf"><span class="lbl">Roles <span class="sub">— filled from the job title; change if needed</span></span><div class="chks">${SIGN_ROLES().map(r => `<label class="ck"><input type="checkbox" data-nrole="${r}"><span>${esc(ROLES[r])}</span></label>`).join('')}</div></div>
    <div class="pf"><span class="lbl">Projects <span class="sub">— ${pj.length ? 'the same as ' + esc((n.m.name || '').split(' ')[0]) : 'pick at least one'}</span></span><div class="chks">${S.cfg.projects.map(p => `<label class="ck"><input type="checkbox" data-npj="${esc(p.code)}" ${pj.includes(p.code) ? 'checked' : ''}><span>${esc(p.code)}</span></label>`).join('')}</div></div>
    <div class="bar"><button class="btn sm" data-oa="create">Prepare account</button></div><p class="err" id="oerr" role="alert"></p></div>`; };
+const OG = {};   // the chart on screen now (nodes, wires, positions, actions) — the Delete key reaches it from the document
+document.addEventListener('keydown', e => { if (route() !== 'org' || !OG.delWire) return; const t = e.target;
+  if (t && (t.matches?.('input,select,textarea') || t.isContentEditable)) return;
+  if (e.key === 'Escape') { OG.closeMenu?.(); OG.selWire?.(null); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && S.orgWire) { e.preventDefault(); OG.delWire(S.orgWire); } });
 function viewOrg(v) {
   if (!S.admin) { v.innerHTML = '<div class="band head"><div><h1>No access</h1></div></div>'; return; }
   if (S.invites == null) { loadInvites().then(() => { if (route() === 'org') paint(); }); }
-  const N = orgNodes(); S.orgN = N; const roots = Object.values(N).filter(n => !n.parent).sort((a, b) => (b.m.admin ? 1 : 0) - (a.m.admin ? 1 : 0) || (a.m.name || '').localeCompare(b.m.name || ''));
-  v.innerHTML = `<div class="band head"><div><h1>Organisation chart</h1><p class="lede">Each department on its own, who reports to whom inside it. Drag a person onto someone of the same department to move them under that person — onto someone of another department to link them as working together, or click a person to promote, edit or add someone under them — a new person gets an account with the roles of their job and the projects of their manager.</p></div>
-     <div class="stats"><div><b>${Object.values(N).filter(n => n.kind === 'member').length}</b><span>People</span></div><div><b>${Object.values(N).filter(n => n.kind === 'invite').length}</b><span>Not signed in yet</span></div></div></div>
-   <div class="band"><div class="orgwrap olanes">${DEPTS.filter(([k]) => roots.some(r => r.dept === k)).map(([k, t]) => `<section class="olane"><h3>${esc(t)} <span class="sub">${Object.values(N).filter(x => x.dept === k).length}</span></h3>
-     <div class="otop" data-o="" data-od="${k}">Drop here: top of ${esc(t)}</div><ul class="org">${roots.filter(r => r.dept === k).map(r => orgTreeHTML(N, r.id)).join('')}</ul></section>`).join('')}</div>
-     <p class="sub">A line joins a person to the one they report to, inside their department. “↔ works with” links people of different departments — side by side, never one under the other.</p></div>
-   <div class="band" id="opane">${orgPanelHTML(N)}</div>`;
-  const box = v, nodeOf = id => N[id];
-  const move = async (id, to, dept) => { const n = nodeOf(id), t = to ? nodeOf(to) : null; if (!n || id === to || (to && orgUnder(N, id, to))) { toast('A person cannot be moved under someone who reports to them', 1); return; }
-    if (t && t.dept !== n.dept) { if (n.kind === 'invite' || t.kind === 'invite') { toast('Link people of different departments once both have signed in', 1); return; }
-      const m = { ...S.members[id] }; delete m.id; m.works = [...new Set([...(m.works || []), to])]; await Store.put('members', id, m);
-      S.orgSel = id; toast(`${n.m.name} (${DEPT_NAME[n.dept]}) now works with ${t.m.name} (${DEPT_NAME[t.dept]}) — side by side, not under`); paint(); return; }
-    if (!t && dept && dept !== n.dept) { if (n.kind === 'invite') { const d = { ...n.m, dept, managerEmail: null }; delete d.id; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
-      else { const m = { ...S.members[id], dept, manager: null }; delete m.id; await Store.put('members', id, m); } S.orgSel = id; toast(`${n.m.name} moved to ${DEPT_NAME[dept]}`); paint(); return; }
-    if (n.kind === 'invite') { const d = { ...n.m }; delete d.id; d.managerEmail = t ? (t.kind === 'invite' ? t.m.id : (t.m.email || '').toLowerCase()) : null; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
-    else { const m = { ...S.members[id] }; delete m.id; if (t && t.kind === 'invite') { toast((t.m.name || 'That person') + ' has not signed in yet — move under them once they have', 1); return; }
-      m.manager = to || null;
-      const tp = t ? (t.m.projects || []).filter(p => p !== 'ALL') : [];
-      if (t && tp.length && !m.admin && tp.join() !== (m.projects || []).join() && confirm(`Give ${m.name} the projects of ${t.m.name} (${tp.join(', ')}) as well?`)) m.projects = tp;
-      await Store.put('members', id, m); }
-    S.orgSel = id; toast((n.m.name || 'Moved') + (t ? ' now reports to ' + t.m.name : ' is at the top of the chart')); paint(); };
-  // drag and drop (mouse); on a phone the "Move under" list does the same
-  let dragId = null;
-  $$('.ocard[draggable], .otop', box).forEach(el => {
-    el.addEventListener('dragstart', e => { dragId = el.dataset.o; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); el.classList.add('drag'); });
-    el.addEventListener('dragend', () => { el.classList.remove('drag'); $$('.drop', box).forEach(x => x.classList.remove('drop')); });
-  });
-  $$('.ocard, .otop', box).forEach(el => {
-    el.addEventListener('dragover', e => { const id = dragId || ''; if (!id || id === el.dataset.o || (el.dataset.o && orgUnder(N, id, el.dataset.o))) return; e.preventDefault(); el.classList.add('drop'); el.classList.toggle('dropw', !!el.dataset.o && N[el.dataset.o]?.dept !== N[id]?.dept); });
-    el.addEventListener('dragleave', () => el.classList.remove('drop', 'dropw'));
-    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drop'); const id = e.dataTransfer.getData('text/plain') || dragId; dragId = null; if (id) move(id, el.dataset.o || null, el.dataset.od); });
-  });
-  $$('.ocard', box).forEach(el => { const pick = () => { S.orgSel = el.dataset.o; $('#opane').innerHTML = orgPanelHTML(N); $$('.ocard.sel', box).forEach(x => x.classList.remove('sel')); el.classList.add('sel'); $('#opane').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
-    el.onclick = pick; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
+  const N = orgNodes(); S.orgN = N; const E = orgEdges(N), bands = (document.documentElement.clientWidth || innerWidth) < 900, P = orgPlace(N, bands);
+  if (S.orgWire && !E.some(e => e.id === S.orgWire)) S.orgWire = null;
+  const all = Object.values(N), flags = all.filter(n => n.crossMgr).length, nm = id => N[id]?.m.name || '', first = id => (nm(id) || '').split(' ')[0];
+  const legend = (k, t) => `<span><svg width="38" height="12" aria-hidden="true"><path class="lg ${k}" d="M2 6 C14 0 24 12 36 6"/></svg>${t}</span>`;
+  v.innerHTML = `<div class="band head"><div><h1>Organisation chart</h1><p class="lede">Everyone is a card; the lines show who reports to whom and who works with whom. Drag from a dot on the edge of a card to another person to connect them, click a line to remove it, click a person to edit them.</p></div>
+     <div class="stats"><div><b>${all.filter(n => n.kind === 'member').length}</b><span>People</span></div><div><b>${all.filter(n => n.kind === 'invite').length}</b><span>Not signed in yet</span></div>${flags ? `<div><b>${flags}</b><span>Manager in another department</span></div>` : ''}</div></div>
+   <div class="band"><div class="ogrid${N[S.orgSel] ? ' has' : ''}"><div class="ogcol">
+     <div class="ogx" id="ogx" aria-label="Organisation chart: Tab to move between people, Enter to open one">
+       <div class="ogw" id="ogw">${DEPTS.filter(([k]) => all.some(n => n.dept === k)).map(([k, t]) => `<div class="odept" data-d="${k}" style="--dc:${DCOL[k]}"><span>${esc(t)} <small>${all.filter(n => n.dept === k).length}</small></span></div>`).join('')}
+         <svg class="ogs" aria-hidden="true">${E.map(e => `<g class="ow ${e.k}" data-e="${esc(e.id)}"><path class="ohit"/><path class="ovis"/></g>`).join('')}<path class="otmp" id="otmp"/></svg>
+         ${all.map(n => orgCardHTML(n, P[n.id])).join('')}<button class="owx" id="owx" type="button" hidden aria-label="Remove this line" title="Remove this line">×</button></div>
+       <div class="ogtools"><button class="ghost sm" type="button" data-oz="in" aria-label="Zoom in" title="Zoom in">+</button><button class="ghost sm" type="button" data-oz="out" aria-label="Zoom out" title="Zoom out">−</button><button class="ghost sm" type="button" data-oz="fit" title="Show everyone">Fit</button><button class="ghost sm" type="button" data-oz="arrange" title="Lay the chart out again by department">Arrange</button></div>
+       <div class="omenu" id="omenu" hidden role="menu"></div></div>
+     <div class="olegend">${legend('rep', 'Reports to — same department')}${legend('works', 'Works with — any department')}${legend('bad', 'Line manager in another department — fix it in the panel')}</div></div>
+     <div id="opane" class="opane">${orgPanelHTML(N)}</div></div></div>`;
+  const vp = $('#ogx', v), world = $('#ogw', v), tmp = $('#otmp', v), xb = $('#owx', v), menu = $('#omenu', v), card = id => world.querySelector(`.ocard[data-o="${CSS.escape(id)}"]`);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, clampK = k => Math.min(2, Math.max(0.2, k));
+  const V = S.orgV || (S.orgV = { x: 0, y: 0, k: 1, fresh: true });
+  const apply = anim => { if (anim && !reduce) { world.classList.add('anim'); clearTimeout(OG.at); OG.at = setTimeout(() => world.classList.remove('anim'), 320); } world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.k})`; };
+  const toWorld = (cx, cy) => { const r = vp.getBoundingClientRect(); return [(cx - r.left - V.x) / V.k, (cy - r.top - V.y) / V.k]; };
+  const zoomAt = (cx, cy, k, anim) => { const r = vp.getBoundingClientRect(), [wx, wy] = toWorld(cx, cy); V.k = clampK(k); V.x = cx - r.left - wx * V.k; V.y = cy - r.top - wy * V.k; apply(anim); };
+  const bbox = () => { const ps = Object.values(P); return ps.length ? [Math.min(...ps.map(p => p[0])) - OPAD, Math.min(...ps.map(p => p[1])) - OPAD - OHD, Math.max(...ps.map(p => p[0])) + OW + OPAD, Math.max(...ps.map(p => p[1])) + OH + OPAD] : [0, 0, OW, OH]; };
+  const fit = (anim, topOnly) => { const r = vp.getBoundingClientRect(); if (!r.width) return; let [x0, y0, x1, y1] = bbox();
+    try { const g = $('.ogs', world).getBBox(); if (g.width) { x0 = Math.min(x0, g.x - 6); y0 = Math.min(y0, g.y - 6); x1 = Math.max(x1, g.x + g.width + 6); y1 = Math.max(y1, g.y + g.height + 6); } } catch (er) { }   // arcs over the top count too
+    const m = 14, mt = 56, kw = (r.width - 2 * m) / (x1 - x0), kh = (r.height - m - mt) / (y1 - y0);   // mt: room for the zoom keys
+    V.k = clampK(topOnly ? Math.max(Math.min(kw, 1), Math.min(kw, kh, 1), 0.45) : Math.min(kw, kh, 1.1));
+    const w = (x1 - x0) * V.k, h = (y1 - y0) * V.k; V.x = (w < r.width - 2 * m ? (r.width - w) / 2 : m) - x0 * V.k; V.y = (h < r.height - m - mt ? mt + (r.height - m - mt - h) / 2 : mt) - y0 * V.k; apply(anim); };
+  // department backdrops follow their people; wires follow their ends; a port with a wire on it is filled
+  const drawDepts = () => $$('.odept', world).forEach(el => { const ps = all.filter(n => n.dept === el.dataset.d).map(n => P[n.id]); if (!ps.length) return;
+    const x0 = Math.min(...ps.map(p => p[0])) - OPAD, y0 = Math.min(...ps.map(p => p[1])) - OPAD - OHD, x1 = Math.max(...ps.map(p => p[0])) + OW + OPAD, y1 = Math.max(...ps.map(p => p[1])) + OH + OPAD;
+    Object.assign(el.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' }); });
+  const drawWires = () => { const on = new Set();
+    E.forEach(e => { const g = orgGeo(e, P), el = world.querySelector(`.ow[data-e="${CSS.escape(e.id)}"]`); if (!el) return; e.g = g; el.querySelectorAll('path').forEach(p => p.setAttribute('d', g ? g.d : ''));
+      el.classList.toggle('sel', S.orgWire === e.id); if (g) { on.add(e.a + '\n' + g.pa); on.add(e.b + '\n' + g.pb); } });
+    $$('.ocard', world).forEach(c => $$('.opt', c).forEach(p => p.classList.toggle('on', on.has(c.dataset.o + '\n' + p.dataset.port))));
+    const s = E.find(e => e.id === S.orgWire); xb.hidden = !s?.g; if (s?.g) Object.assign(xb.style, { left: s.g.m[0] + 'px', top: s.g.m[1] + 'px' }); };
+  const save = () => { try { const o = orgPosGet(); Object.entries(P).forEach(([id, p]) => { o[id] = [Math.round(p[0]), Math.round(p[1])]; }); localStorage.setItem(OPOS, JSON.stringify(o)); } catch (e) { } };
+  const selWire = id => { S.orgWire = id; drawWires(); };
+  const reveal = (id, anim) => { const el = card(id), r = vp.getBoundingClientRect(), c = el?.getBoundingClientRect(); if (!c || !r.width) return;
+    if (c.left < r.left || c.right > r.right || c.top < r.top || c.bottom > r.bottom) { const p = P[id]; V.x = r.width / 2 - (p[0] + OW / 2) * V.k; V.y = r.height / 2 - (p[1] + OH / 2) * V.k; apply(anim); } };
+  const pick = id => { S.orgSel = id; $('#opane').innerHTML = orgPanelHTML(N); $$('.ocard.sel', world).forEach(x => x.classList.remove('sel')); card(id)?.classList.add('sel');
+    $('.ogrid', v).classList.add('has'); reveal(id, true);   // on a laptop the panel opens beside the canvas, which narrows: keep the person in view
+    if (bands) $('#opane').scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); };
+  // ---- changes to the data (the same writes as before) ----
+  const mput = async (id, f) => { const m = { ...S.members[id] }; delete m.id; f(m); await Store.put('members', id, m); };
+  const invPut = async (n, f) => { const d = { ...n.m }; delete d.id; f(d); await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); };
+  const move = async (id, to) => { const n = N[id], t = to ? N[to] : null; if (!n || id === to || (to && orgUnder(N, id, to))) { toast('A person cannot be moved under someone who reports to them', 1); return; }
+    if (t && t.dept !== n.dept) { toast('A line manager must be in the same department — link them as “works with”', 1); return; }
+    if (n.kind === 'invite') await invPut(n, d => { d.managerEmail = t ? (t.kind === 'invite' ? t.m.id : (t.m.email || '').toLowerCase()) : null; });
+    else { if (t && t.kind === 'invite') { toast((t.m.name || 'That person') + ' has not signed in yet — connect them once they have', 1); return; }
+      const tp = t ? (t.m.projects || []).filter(p => p !== 'ALL') : [], m0 = S.members[id];
+      const give = t && tp.length && !m0.admin && tp.join() !== (m0.projects || []).join() && confirm(`Give ${m0.name} the projects of ${t.m.name} (${tp.join(', ')}) as well?`);
+      await mput(id, m => { m.manager = to || null; if (give) m.projects = tp; }); }
+    if (t) { const o = orgPosGet(); Object.values(N).forEach(x => { if (x.id === id || orgUnder(N, id, x.id)) delete o[x.id]; }); try { localStorage.setItem(OPOS, JSON.stringify(o)); } catch (er) { } }   // they and their staff move next to the new manager
+    S.orgSel = id; toast((n.m.name || 'Moved') + (t ? ' now reports to ' + t.m.name : ' is at the top of the department')); paint(); };
+  const link = async (a, b) => { const A = N[a], B = N[b]; if (A.kind !== 'member' || B.kind !== 'member') { toast('Link people once both have signed in', 1); return; }
+    if (A.works.includes(b)) { toast(`${A.m.name} and ${B.m.name} already work together`); return; }
+    await mput(a, m => { m.works = [...new Set([...(m.works || []), b])]; }); S.orgWire = null;
+    toast(`${A.m.name} (${DEPT_NAME[A.dept]}) now works with ${B.m.name} (${DEPT_NAME[B.dept]})`); paint(); };
+  const delWire = async id => { const e = E.find(x => x.id === id); if (!e) return; const a = N[e.a], b = N[e.b];
+    if (e.k === 'works') { for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) if ((S.members[x]?.works || []).includes(y)) await mput(x, m => { m.works = (m.works || []).filter(w => w !== y); });
+      S.orgWire = null; toast(`${a.m.name} and ${b.m.name} are no longer linked`); paint(); return; }
+    if (!confirm(`${b.m.name} will no longer report to ${a.m.name}. Until a new line manager is set, ${first(e.b)}'s requests go without a line-manager step. Remove this line?`)) return;
+    if (b.kind === 'invite') await invPut(b, d => { d.managerEmail = null; }); else await mput(e.b, m => { m.manager = null; });
+    S.orgWire = null; S.orgSel = e.b; toast(`${b.m.name} is at the top of ${DEPT_NAME[b.dept]} now`); paint(); };
+  // ---- the menu after a wire is dropped on someone ----
+  const closeMenu = () => { menu.hidden = true; menu.innerHTML = ''; $$('.ocard.otgt', world).forEach(x => x.classList.remove('otgt')); };
+  const openMenu = (a, b, port, cx, cy) => { const A = N[a], B = N[b], same = A.dept === B.dept, items = [];
+    const rep = (c, m) => { const why = N[c].parent === m ? 'already' : orgUnder(N, c, m) ? `${first(m)} reports to ${first(c)}` : N[c].kind === 'member' && N[m].kind === 'invite' ? `${first(m)} has not signed in yet` : '';
+      return `<button type="button" role="menuitem" data-om="rep" data-c="${esc(c)}" data-m="${esc(m)}" ${why ? 'disabled' : ''}><b>${esc(first(c))}</b> reports to <b>${esc(first(m))}</b>${why ? `<small>${esc(why)}</small>` : ''}</button>`; };
+    if (same) { const r1 = rep(b, a), r2 = rep(a, b); items.push(...(port === 'b' ? [r1, r2] : [r2, r1]));   /* from the bottom port the other person comes under; from the top or a side this person reports to them */ }
+    const wWhy = A.kind !== 'member' || B.kind !== 'member' ? 'once both have signed in' : A.works.includes(b) ? 'already' : '';
+    items.push(`<button type="button" role="menuitem" data-om="works" ${wWhy ? 'disabled' : ''}>Works with${wWhy ? `<small>${esc(wWhy)}</small>` : ''}</button>`);
+    menu.innerHTML = `<p><b>${esc(first(a))}</b> → <b>${esc(first(b))}</b>${same ? '' : `<small>${esc(DEPT_NAME[A.dept])} · ${esc(DEPT_NAME[B.dept])}: different departments work side by side — a line manager is always in the same department.</small>`}</p>${items.join('')}<button type="button" role="menuitem" data-om="cancel" class="oc">Cancel</button>`;
+    menu.hidden = false; const r = vp.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+    menu.style.left = Math.max(6, Math.min(cx - r.left + 8, r.width - mw - 6)) + 'px'; menu.style.top = Math.max(6, Math.min(cy - r.top + 8, r.height - mh - 6)) + 'px';
+    menu.onclick = ev => { const bt = ev.target.closest('[data-om]'); if (!bt || bt.disabled) return; closeMenu(); if (bt.dataset.om === 'rep') move(bt.dataset.c, bt.dataset.m); else if (bt.dataset.om === 'works') link(a, b); };
+    (menu.querySelector('button:not([disabled])') || menu.querySelector('button'))?.focus({ preventScroll: true }); };
+  Object.assign(OG, { delWire, selWire, closeMenu });
+  // ---- pointer: one finger / mouse drags a card, a port (new wire) or the canvas; two fingers pinch ----
+  const ptr = new Map(); let md = null;
+  vp.addEventListener('pointerdown', e => { if (e.button > 0 || e.target.closest('.ogtools, .omenu, .owx')) return; if (!menu.hidden) closeMenu();
+    ptr.set(e.pointerId, [e.clientX, e.clientY]); try { vp.setPointerCapture(e.pointerId); } catch (er) { }
+    if (ptr.size === 2) { if (md?.t === 'node' && md.moved) save(); if (md?.t === 'wire') tmp.setAttribute('d', ''); const [p1, p2] = [...ptr.values()], c = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+      md = { t: 'pinch', d0: Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) || 1, k0: V.k, w: toWorld(...c) }; return; }
+    if (ptr.size > 2) return;
+    const port = e.target.closest('.opt'), cd = e.target.closest('.ocard'), wire = e.target.closest('.ow'), dirty = S.dirty;
+    if (port && cd) { md = { t: 'wire', from: cd.dataset.o, port: port.dataset.port, dirty }; S.dirty = 'org'; e.preventDefault(); }
+    else if (cd) { md = { t: 'node', id: cd.dataset.o, el: cd, s: [e.clientX, e.clientY], p0: [...P[cd.dataset.o]], dirty }; S.dirty = 'org'; }
+    else if (wire) { md = null; selWire(wire.dataset.e); }
+    else md = { t: 'pan', s: [e.clientX, e.clientY], v0: [V.x, V.y] }; });
+  vp.addEventListener('pointermove', e => { if (!ptr.has(e.pointerId) || !md) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (md.t === 'pinch') { if (ptr.size < 2) return; const [p1, p2] = [...ptr.values()], r = vp.getBoundingClientRect(), c = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+      V.k = clampK(md.k0 * Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) / md.d0); V.x = c[0] - r.left - md.w[0] * V.k; V.y = c[1] - r.top - md.w[1] * V.k; apply(); return; }
+    if (md.t === 'pan') { const dx = e.clientX - md.s[0], dy = e.clientY - md.s[1]; if (!md.moved && Math.hypot(dx, dy) < 4) return; md.moved = true; vp.classList.add('panning'); V.x = md.v0[0] + dx; V.y = md.v0[1] + dy; apply(); return; }
+    if (md.t === 'node') { const dx = (e.clientX - md.s[0]) / V.k, dy = (e.clientY - md.s[1]) / V.k; if (!md.moved && Math.hypot(dx * V.k, dy * V.k) < 5) return; md.moved = true; md.el.classList.add('drag');
+      P[md.id] = [md.p0[0] + dx, md.p0[1] + dy]; md.el.style.left = P[md.id][0] + 'px'; md.el.style.top = P[md.id][1] + 'px'; drawWires(); drawDepts(); return; }
+    if (md.t === 'wire') { const p = P[md.from], s = { t: [p[0] + OW / 2, p[1]], b: [p[0] + OW / 2, p[1] + OH], l: [p[0], p[1] + OH / 2], r: [p[0] + OW, p[1] + OH / 2] }[md.port], [wx, wy] = toWorld(e.clientX, e.clientY);
+      const vert = md.port === 't' || md.port === 'b', sg = md.port === 't' || md.port === 'l' ? -1 : 1, d = Math.max(30, Math.hypot(wx - s[0], wy - s[1]) / 2.5);
+      tmp.setAttribute('d', `M${s[0]} ${s[1]} C${s[0] + (vert ? 0 : sg * d)} ${s[1] + (vert ? sg * d : 0)} ${wx} ${wy} ${wx} ${wy}`);
+      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.ocard'); $$('.ocard.otgt', world).forEach(x => x !== over && x.classList.remove('otgt'));
+      if (over && over.dataset.o !== md.from) over.classList.add('otgt'); } });
+  const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); const m = md; if (m?.t === 'pinch') { if (!ptr.size) md = null; return; } md = null; if (!m) return;
+    vp.classList.remove('panning'); if (m.t === 'node' || m.t === 'wire') S.dirty = m.dirty === 'org' ? null : m.dirty;
+    if (m.t === 'node') { m.el.classList.remove('drag'); if (m.moved) save(); else if (e.type === 'pointerup') pick(m.id); }
+    else if (m.t === 'pan' && !m.moved && e.type === 'pointerup') { if (S.orgWire) selWire(null); }
+    else if (m.t === 'wire') { tmp.setAttribute('d', ''); const over = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.ocard');
+      if (over && over.dataset.o !== m.from && N[over.dataset.o]) { over.classList.add('otgt'); openMenu(m.from, over.dataset.o, m.port, e.clientX, e.clientY); } else closeMenu(); } };
+  vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+  vp.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, V.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
+  xb.onclick = () => S.orgWire && delWire(S.orgWire);
+  $('.ogtools', vp).onclick = e => { const b = e.target.closest('[data-oz]'); if (!b) return; const r = vp.getBoundingClientRect(), z = b.dataset.oz;
+    if (z === 'in' || z === 'out') zoomAt(r.left + r.width / 2, r.top + r.height / 2, V.k * (z === 'in' ? 1.25 : 0.8), true);
+    else if (z === 'fit') fit(true);
+    else if (z === 'arrange') { try { localStorage.removeItem(OPOS); } catch (er) { } Object.assign(P, orgLayout(N, bands)); $$('.ocard', world).forEach(c => { const p = P[c.dataset.o]; c.style.left = p[0] + 'px'; c.style.top = p[1] + 'px'; }); drawDepts(); drawWires(); fit(true); } };
+  // keyboard: Tab walks the cards (the canvas follows), Enter opens one, arrows nudge it
+  $$('.ocard', world).forEach(el => { el.onfocus = () => { if (el.matches(':focus-visible')) reveal(el.dataset.o, true); };
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(el.dataset.o); return; }
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const p = P[el.dataset.o], s = e.shiftKey ? 64 : 16;
+      p[0] += d[0] * s; p[1] += d[1] * s; el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px'; drawWires(); drawDepts(); save(); }; });
+  drawDepts(); drawWires();
+  if (V.fresh) { V.fresh = false; fit(false, bands); } else apply();
+  if (N[S.orgSel]) reveal(S.orgSel, false);   // after a change the person being edited stays in view
+  // ---- the panel (unchanged behaviour) ----
   $('#opane').onchange = e => { if (e.target.matches('[data-opall]')) $$('[data-opj]', $('#opane')).forEach(x => { x.disabled = e.target.checked; });
     if (e.target.matches('[data-na="job"]')) { const rs = rolesForJob(e.target.value); $$('[data-nrole]', $('#opane')).forEach(x => { x.checked = rs.includes(x.dataset.nrole); }); } };
   $('#opane').oninput = e => { if (e.target.matches('[data-na="job"]')) { const rs = rolesForJob(e.target.value); $$('[data-nrole]', $('#opane')).forEach(x => { x.checked = rs.includes(x.dataset.nrole); }); } };
-  $('#opane').onclick = async e => { const b = e.target.closest('[data-oa]'); if (!b) return; const n = nodeOf(S.orgSel); if (!n) return; const a = b.dataset.oa, P = $('#opane');
+  $('#opane').onclick = async e => { const b = e.target.closest('[data-oa]'); if (!b) return; const n = N[S.orgSel]; if (!n) return; const a = b.dataset.oa, Pn = $('#opane');
     if (a === 'close') { S.orgSel = null; S.dirty = null; render(); return; }
     if (a === 'up') return move(n.id, N[n.parent]?.parent || null);
     if (a === 'add') { $('#oadd').innerHTML = orgAddHTML(N, n); $('[data-na="name"]').focus(); return; }
-    if (a === 'save') { const dept = $('[data-of="dept"]', P).value, works = $$('[data-owk]:checked', P).map(x => x.dataset.owk), deptChanged = dept !== n.dept;
-      let to = $('[data-of="parent"]', P).value || null; if (deptChanged) to = null; const roles = $$('[data-orole]:checked', P).map(x => x.dataset.orole), projects = $('[data-opall]', P).checked ? ['ALL'] : $$('[data-opj]:checked', P).map(x => x.dataset.opj), job = $('[data-of="job"]', P).value.trim();
+    if (a === 'save') { const dept = $('[data-of="dept"]', Pn).value, works = $$('[data-owk]:checked', Pn).map(x => x.dataset.owk), unticked = $$('[data-owk]:not(:checked)', Pn).map(x => x.dataset.owk), deptChanged = dept !== n.dept;
+      let to = $('[data-of="parent"]', Pn).value || null; if (deptChanged) to = null; const roles = $$('[data-orole]:checked', Pn).map(x => x.dataset.orole), projects = $('[data-opall]', Pn).checked ? ['ALL'] : $$('[data-opj]:checked', Pn).map(x => x.dataset.opj), job = $('[data-of="job"]', Pn).value.trim();
       if (!n.m.admin && !projects.length) { toast('Give at least one project (or All projects)', 1); return; }
       if (to !== n.parent && to && orgUnder(N, n.id, to)) { toast('A person cannot be moved under someone who reports to them', 1); return; }
-      if (n.kind === 'invite') { const d = { ...n.m, job, roles, projects, dept }; delete d.id; if (to !== n.parent) d.managerEmail = to ? (N[to].kind === 'invite' ? N[to].m.id : (N[to].m.email || '').toLowerCase()) : null; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
-      else { const m = { ...S.members[n.id], job, roles, projects, dept, works }; delete m.id; if (to !== n.parent || (n.crossMgr && to)) { if (to && N[to].kind === 'invite') { toast('That person has not signed in yet', 1); return; } m.manager = to; }
-        else if (deptChanged) m.manager = null; await Store.put('members', n.id, m); }
+      if (n.kind === 'invite') await invPut(n, d => { Object.assign(d, { job, roles, projects, dept }); if (to !== n.parent) d.managerEmail = to ? (N[to].kind === 'invite' ? N[to].m.id : (N[to].m.email || '').toLowerCase()) : null; });
+      else { if ((to !== n.parent || (n.crossMgr && to)) && to && N[to].kind === 'invite') { toast('That person has not signed in yet', 1); return; }
+        await mput(n.id, m => { Object.assign(m, { job, roles, projects, dept, works }); if (to !== n.parent || (n.crossMgr && to)) m.manager = to; else if (deptChanged) m.manager = null; });
+        for (const x of unticked) if ((S.members[x]?.works || []).includes(n.id)) await mput(x, m => { m.works = (m.works || []).filter(w => w !== n.id); }); }   // a link held on the other side
       S.dirty = null; toast('Saved — ' + (n.m.name || '')); paint(); return; }
-    if (a === 'create') { const g = k => ($(`[data-na="${k}"]`, P)?.value || '').trim(), email = g('email').toLowerCase(), err = t => { $('#oerr').textContent = t; };
-      const d = { name: g('name'), mobile: g('mobile'), job: g('job'), roles: $$('[data-nrole]:checked', P).map(x => x.dataset.nrole), projects: $$('[data-npj]:checked', P).map(x => x.dataset.npj), perms: [],
-        managerEmail: n.kind === 'invite' ? n.m.id : (n.m.email || '').toLowerCase() || null, dept: deptOf({ job: g('job'), roles: $$('[data-nrole]:checked', P).map(x => x.dataset.nrole) }) === n.dept ? n.dept : deptOf({ job: g('job') }), by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
+    if (a === 'create') { const g = k => ($(`[data-na="${k}"]`, Pn)?.value || '').trim(), email = g('email').toLowerCase(), err = t => { $('#oerr').textContent = t; };
+      const d = { name: g('name'), mobile: g('mobile'), job: g('job'), roles: $$('[data-nrole]:checked', Pn).map(x => x.dataset.nrole), projects: $$('[data-npj]:checked', Pn).map(x => x.dataset.npj), perms: [],
+        managerEmail: n.kind === 'invite' ? n.m.id : (n.m.email || '').toLowerCase() || null, dept: deptOf({ job: g('job'), roles: $$('[data-nrole]:checked', Pn).map(x => x.dataset.nrole) }) === n.dept ? n.dept : deptOf({ job: g('job') }), by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
       if (!d.name || !/^\S+@\S+\.\S+$/.test(email) || d.mobile.replace(/\D/g, '').length < 7 || !d.job) return err('Name, email, mobile and job title are needed.');
       if (!d.projects.length) return err('Pick at least one project.');
       if (Object.values(S.members).some(m => (m.email || '').toLowerCase() === email)) return err('This email already has an account — move that person on the chart instead.');
@@ -4670,7 +4887,7 @@ const audience = n => Object.keys(S.members).filter(id => noticeFor(n, id) && id
 const noticesMine = () => S.notices.filter(n => noticeFor(n) && n.by !== S.me).sort((a, b) => (b.at || 0) - (a.at || 0));
 function noticeCardHTML(n, compact) { const a = myAnswer(n), open = noticeOpen(n), poll = n.kind === 'poll';
   return `<div class="ncard${poll ? ' poll' : ''}${a ? ' done' : ''}" data-n="${esc(n.id)}"><div class="nh"><span class="tag ${poll ? 'pen' : 'adm'}">${poll ? 'Poll' : 'Instruction'}</span><b>${esc(n.title || '')}</b></div>
-    ${n.body ? `<p class="nb">${esc(n.body).replace(/\n/g, '<br>')}</p>` : ''}
+    ${n.body ? `<p class="nb">${esc(n.body).replace(/\n/g, '<br>')}</p>` : ''}${noticeFilesHTML(n)}
     <p class="sub">From ${esc(nm(n.by))} · ${esc((n.projects || ['ALL']).includes('ALL') ? 'all projects' : (n.projects || []).join(', '))} · ${open ? 'until ' + esc(fmtD(isoDay(n.until))) : 'closed'}</p>
     ${poll ? `<div class="nopts">${(n.options || []).map((o, i) => `<label class="ck"><input type="${n.multi ? 'checkbox' : 'radio'}" name="np_${esc(n.id)}" value="${i}" ${a && (a.choice || []).includes(i) ? 'checked' : ''} ${open ? '' : 'disabled'}><span>${esc(o)}</span></label>`).join('')}</div>
       ${open ? `<div class="bar"><button class="btn sm" data-nans>${a ? 'Change my answer' : 'Send my answer'}</button></div>` : ''}${a ? '<p class="sub ok">✓ Answered</p><div class="nres" data-nres></div>' : ''}`
@@ -4681,7 +4898,18 @@ function noticesBandHTML() { const list = noticesMine().filter(noticeOpen); if (
   return `<div class="band nband" id="nband"><h2>From the department head ${todo.length ? `<span class="n">${todo.length}</span>` : ''}</h2><div class="ncards">${[...todo, ...list.filter(n => myAnswer(n))].map(n => noticeCardHTML(n, true)).join('')}</div></div>`; }
 async function answerNotice(n, choice) { const id = n.id + ':' + S.me, row = { notice: n.id, user: S.me, choice: n.kind === 'poll' ? choice : null, at: Date.now() };
   try { await Store.put('notice_answers', id, row); toast(n.kind === 'poll' ? 'Answer sent' : 'Marked as read'); } catch {} }
-function bindNotices(v) {
+// documents attached to an announcement (supabase/20_notice_files.sql: bucket "notices", path <notice id>/<file>)
+const NOTICE_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/jpeg,image/png,image/webp';
+const noticeFilesHTML = n => (n.files || []).length ? `<div class="nfiles">${n.files.map(f => `<a class="nfile" target="_blank" rel="noopener" data-npath="${esc(f.path)}"><b>${esc((String(f.name || '').split('.').pop() || 'file').toUpperCase().slice(0, 4))}</b><span>${esc(f.name || 'Document')}</span><small>${f.size ? (f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') : ''}</small></a>`).join('')}</div>` : '';
+async function signNoticeFiles(root) { const els = $$('[data-npath]', root); if (!els.length || !S.sb) return;
+  const { data } = await S.sb.storage.from('notices').createSignedUrls([...new Set(els.map(e => e.dataset.npath))], 3600).catch(() => ({}));
+  (data || []).forEach(x => { if (x.signedUrl && /^https:\/\//.test(x.signedUrl)) els.filter(e => e.dataset.npath === x.path).forEach(e => { e.href = x.signedUrl; }); }); }
+async function uploadNoticeFiles(id, files) { const out = [];
+  for (const f of files) { const safe = f.name.replace(/[^\w.\-]+/g, '_').slice(-80), path = `${id}/${Date.now()}-${safe}`;
+    const { error } = await S.sb.storage.from('notices').upload(path, f, { contentType: f.type || 'application/octet-stream' });
+    if (error) { toast(`Could not attach ${f.name}: ${error.message}`, 1); continue; } out.push({ path, name: f.name, size: f.size, type: f.type }); }
+  return out; }
+function bindNotices(v) { signNoticeFiles(v);
   $$('[data-n]', v).forEach(card => { const n = S.notices.find(x => x.id === card.dataset.n); if (!n) return;
     const ack = $('[data-nack]', card); if (ack) ack.onclick = () => { ack.disabled = true; answerNotice(n, null); };
     const ans = $('[data-nans]', card); if (ans) ans.onclick = () => { const ch = $$('input:checked', card).map(x => +x.value); if (!ch.length) { toast('Choose an answer', 1); return; } ans.disabled = true; answerNotice(n, ch); };
@@ -4689,10 +4917,28 @@ function bindNotices(v) {
 }
 const pollBarsHTML = (n, r) => { const tot = r.total || 0; return `<div class="pbars">${(n.options || []).map((o, i) => { const c = (r.counts || {})[i] || 0, pc = tot ? Math.round(c * 100 / tot) : 0;
   return `<div class="pbar"><span>${esc(o)}</span><i style="--w:${pc}%"></i><b>${c} · ${pc}%</b></div>`; }).join('')}<p class="sub">${tot} answer${tot === 1 ? '' : 's'}</p></div>`; };
+function sentCardHTML(n) { const who = audience(n), ans = S.answers.filter(a => a.notice === n.id && who.includes(a.user)), done = new Set(ans.map(a => a.user)), left = who.filter(id => !done.has(id));
+       const byP = {}; who.forEach(id => { ((S.members[id].projects || []).includes('ALL') || S.members[id].admin ? ['All projects'] : S.members[id].projects || ['—']).forEach(p => { if ((n.projects || ['ALL']).includes('ALL') || (n.projects || []).includes(p) || p === 'All projects') { byP[p] = byP[p] || [0, 0]; byP[p][0]++; if (done.has(id)) byP[p][1]++; } }); });
+       const counts = {}; ans.forEach(a => (a.choice || []).forEach(c => { counts[c] = (counts[c] || 0) + 1; }));
+       return `<div class="ncard sent" data-ns="${esc(n.id)}"><div class="nh"><span class="tag ${n.kind === 'poll' ? 'pen' : 'adm'}">${n.kind === 'poll' ? 'Poll' : 'Instruction'}</span><b>${esc(n.title)}</b><span class="sub">${noticeOpen(n) ? 'until ' + esc(fmtD(isoDay(n.until))) : 'closed'}</span></div>${noticeFilesHTML(n)}
+         <div class="nstat"><div><b>${done.size}</b> of ${who.length} ${n.kind === 'poll' ? 'answered' : 'read'}</div><div class="nprog"><i style="--w:${who.length ? Math.round(done.size * 100 / who.length) : 0}%"></i></div></div>
+         ${n.kind === 'poll' ? pollBarsHTML(n, { total: ans.length, counts }) : ''}
+         <details><summary>By project and who has not ${n.kind === 'poll' ? 'answered' : 'read it'} yet (${left.length})</summary><table class="reg"><tbody>${Object.entries(byP).map(([p, [t, d]]) => `<tr><td>${esc(p)}</td><td>${d} / ${t}</td></tr>`).join('')}</tbody></table>
+           <p class="sub">${left.map(id => esc(nm(id))).join(', ') || 'Everyone has.'}</p></details>
+         ${n.by === S.me ? `<div class="bar">${left.length && noticeOpen(n) ? `<button class="ghost sm" data-nrem>Remind the ${left.length} who have not</button>` : ''}${noticeOpen(n) ? '<button class="ghost sm danger" data-nend>End now</button>' : ''}</div>` : `<p class="sub">Sent by ${esc(nm(n.by))} — only they can remind or end it.</p>`}</div>`; }
+function viewNotice(v, id) { const n = S.notices.find(x => x.id === id);
+  if (!n) { v.innerHTML = `<div class="band head"><div><h1>Announcement</h1><p class="lede">${S.notices.length ? 'This announcement is not for your projects, or it was removed.' : 'Loading…'}</p></div></div><div class="band"><a class="ghost" href="#notices">All announcements</a></div>`; return; }
+  const forMe = noticeFor(n) && n.by !== S.me;
+  v.innerHTML = `<div class="band head"><div><p class="sub"><a href="#notices">← Announcements</a></p><h1>${esc(n.title || '')}</h1><p class="lede">${n.kind === 'poll' ? 'Poll' : 'Instruction'} from ${esc(nm(n.by))}</p></div></div>
+   ${forMe ? `<div class="band">${noticeCardHTML(n)}</div>` : ''}
+   ${S.admin ? `<div class="band"><h2>Who read it${n.by === S.me ? '' : ' <span class="sub">(view only — sent by ' + esc(nm(n.by)) + ')</span>'}</h2>${sentCardHTML(n)}</div>` : ''}`;
+  bindNotices(v); if (S.admin) bindSent(v); }
 function viewNotices(v) {
   const mine = noticesMine(), sent = S.admin ? S.notices.slice().sort((a, b) => (b.at || 0) - (a.at || 0)) : [];
   v.innerHTML = `<div class="band head"><div><h1>Announcements</h1><p class="lede">${S.admin ? 'Send an instruction or a poll to every project or chosen ones. Everyone it is for is notified at once and sees it pinned until the date you choose; you see who read or answered it.' : 'Instructions and polls from the department head for your projects.'}</p></div></div>
-   ${S.admin ? `<details class="band" id="nnew" ${S.nDone ? '' : 'open'}><summary><h2 style="display:inline">Send to the team</h2></summary>
+   <div class="band"><h2>${S.admin ? 'For you' : 'Open'}</h2>${mine.filter(noticeOpen).map(n => noticeCardHTML(n)).join('') || '<p class="empty">Nothing open.</p>'}</div>
+   ${mine.filter(n => !noticeOpen(n)).length ? `<details class="band"><summary><h2 style="display:inline">Closed</h2></summary>${mine.filter(n => !noticeOpen(n)).map(n => noticeCardHTML(n)).join('')}</details>` : ''}
+   ${S.admin ? `<h2 class="sect">Department head</h2><details class="band" id="nnew" ${S.nOpen ? 'open' : ''}><summary><h2 style="display:inline">+ Send a new instruction or poll to the team</h2></summary>
      <div class="seg" role="group" style="margin:10px 0"><button type="button" data-nk="notice" class="${(S.nKind || 'notice') === 'notice' ? 'on' : ''}">Instruction</button><button type="button" data-nk="poll" class="${S.nKind === 'poll' ? 'on' : ''}">Poll</button></div>
      <div class="flds"><div class="fld wide"><label for="nt">${S.nKind === 'poll' ? 'Question' : 'Title'}<b class="req">*</b></label><input id="nt" maxlength="140"></div>
       <div class="fld wide"><label for="nbd">${S.nKind === 'poll' ? 'Details (optional)' : 'Instruction'}${S.nKind === 'poll' ? '' : '<b class="req">*</b>'}</label><textarea id="nbd" rows="4" maxlength="2000"></textarea></div>
@@ -4700,34 +4946,34 @@ function viewNotices(v) {
         <div class="fld"><label class="ck"><input type="checkbox" id="nmulti"><span>More than one answer allowed</span></label></div><div class="fld"><label class="ck"><input type="checkbox" id="nopen" checked><span>Show the results to those who answered</span></label></div>` : ''}
       <div class="fld"><label for="nun">Pinned until<b class="req">*</b></label><input id="nun" type="date" value="${isoDay(Date.now() + 7 * 864e5)}" min="${isoDay(Date.now())}"></div></div>
      <div class="pf"><span class="lbl">Projects</span><div class="chks"><label class="ck"><input type="checkbox" id="nall" checked><span><b>All projects</b></span></label>${S.cfg.projects.map(p => `<label class="ck"><input type="checkbox" data-np="${esc(p.code)}" disabled><span>${esc(p.code)} <span class="sub">${esc(p.name)}</span></span></label>`).join('')}</div></div>
+     <div class="pf"><span class="lbl">Attach documents <span class="sub">— PDF, Word, Excel, PowerPoint or pictures, up to 10 MB each (optional)</span></span>
+       <label class="ghost sm picker" for="nfiles">📎 Choose files</label><input type="file" id="nfiles" accept="${NOTICE_ACCEPT}" multiple hidden><div id="nflist" class="sub"></div></div>
      <div class="bar"><button class="btn" id="nsend">Send and notify</button></div><p class="err" id="nerr" role="alert"></p></details>
-   <div class="band"><h2>Sent <span class="n">${sent.length}</span></h2>${sent.length ? sent.map(n => { const who = audience(n), ans = S.answers.filter(a => a.notice === n.id && who.includes(a.user)), done = new Set(ans.map(a => a.user)), left = who.filter(id => !done.has(id));
-       const byP = {}; who.forEach(id => { ((S.members[id].projects || []).includes('ALL') || S.members[id].admin ? ['All projects'] : S.members[id].projects || ['—']).forEach(p => { if ((n.projects || ['ALL']).includes('ALL') || (n.projects || []).includes(p) || p === 'All projects') { byP[p] = byP[p] || [0, 0]; byP[p][0]++; if (done.has(id)) byP[p][1]++; } }); });
-       const counts = {}; ans.forEach(a => (a.choice || []).forEach(c => { counts[c] = (counts[c] || 0) + 1; }));
-       return `<div class="ncard sent" data-ns="${esc(n.id)}"><div class="nh"><span class="tag ${n.kind === 'poll' ? 'pen' : 'adm'}">${n.kind === 'poll' ? 'Poll' : 'Instruction'}</span><b>${esc(n.title)}</b><span class="sub">${noticeOpen(n) ? 'until ' + esc(fmtD(isoDay(n.until))) : 'closed'}</span></div>
-         <div class="nstat"><div><b>${done.size}</b> of ${who.length} ${n.kind === 'poll' ? 'answered' : 'read'}</div><div class="nprog"><i style="--w:${who.length ? Math.round(done.size * 100 / who.length) : 0}%"></i></div></div>
-         ${n.kind === 'poll' ? pollBarsHTML(n, { total: ans.length, counts }) : ''}
-         <details><summary>By project and who has not ${n.kind === 'poll' ? 'answered' : 'read it'} yet (${left.length})</summary><table class="reg"><tbody>${Object.entries(byP).map(([p, [t, d]]) => `<tr><td>${esc(p)}</td><td>${d} / ${t}</td></tr>`).join('')}</tbody></table>
-           <p class="sub">${left.map(id => esc(nm(id))).join(', ') || 'Everyone has.'}</p></details>
-         <div class="bar">${left.length && noticeOpen(n) ? `<button class="ghost sm" data-nrem>Remind the ${left.length} who have not</button>` : ''}${noticeOpen(n) ? '<button class="ghost sm danger" data-nend>End now</button>' : ''}</div></div>`; }).join('') : '<p class="empty">Nothing sent yet.</p>'}</div>` : ''}
-   <div class="band"><h2>${S.admin ? 'For you' : 'Open'}</h2>${mine.filter(noticeOpen).map(n => noticeCardHTML(n)).join('') || '<p class="empty">Nothing open.</p>'}</div>
-   ${mine.filter(n => !noticeOpen(n)).length ? `<details class="band"><summary><h2 style="display:inline">Closed</h2></summary>${mine.filter(n => !noticeOpen(n)).map(n => noticeCardHTML(n)).join('')}</details>` : ''}`;
+   <div class="band"><h2>Sent by you <span class="n">${sent.filter(n => n.by === S.me).length}</span></h2>${sent.filter(n => n.by === S.me).map(sentCardHTML).join('') || '<p class="empty">Nothing sent yet.</p>'}</div>
+   ${sent.some(n => n.by !== S.me) ? `<details class="band"><summary><h2 style="display:inline">Sent by other department heads <span class="n">${sent.filter(n => n.by !== S.me).length}</span></h2></summary>${sent.filter(n => n.by !== S.me).map(sentCardHTML).join('')}</details>` : ''}` : ''}
+`;
   bindNotices(v);
   if (!S.admin) return;
-  $$('[data-nk]', v).forEach(b => b.onclick = () => { S.nKind = b.dataset.nk; S.dirty = null; render(); });
+  $$('[data-nk]', v).forEach(b => b.onclick = () => { S.nKind = b.dataset.nk; S.nOpen = 1; S.dirty = null; render(); });
+  $('#nnew').ontoggle = e => { S.nOpen = e.target.open ? 1 : 0; };
   $('#nall').onchange = e => $$('[data-np]', v).forEach(x => { x.disabled = e.target.checked; });
+  $('#nfiles').onchange = e => { $('#nflist').textContent = [...e.target.files].map(f => f.name).join(' · '); };
   $('#nsend').onclick = async () => { const err = t => { $('#nerr').textContent = t; }, kind = S.nKind || 'notice', title = $('#nt').value.trim(), body = $('#nbd').value.trim(), u = $('#nun').value;
     const options = kind === 'poll' ? $('#nop').value.split('\n').map(x => x.trim()).filter(Boolean) : [], projects = $('#nall').checked ? ['ALL'] : $$('[data-np]:checked', v).map(x => x.dataset.np);
     if (!title) return err(kind === 'poll' ? 'Write the question.' : 'Write a title.'); if (kind === 'notice' && !body) return err('Write the instruction.');
     if (kind === 'poll' && (options.length < 2 || options.length > 10)) return err('Give 2 to 10 answers, one per line.'); if (!projects.length) return err('Pick the projects.');
     if (!u) return err('Pick the date it stays pinned until.');
     const n = { kind, title, body, projects, until: new Date(u + 'T23:59:59').getTime(), options, multi: !!$('#nmulti')?.checked, open: !!$('#nopen')?.checked, by: S.me, at: Date.now() }, id = uid();
-    $('#nsend').disabled = true; try { await Store.put('notices', id, n); } catch { $('#nsend').disabled = false; return; }
-    const who = audience({ ...n, id }); notify(who, { title: (kind === 'poll' ? 'Poll: ' : 'Instruction: ') + title, body: body.slice(0, 200), href: '#notices' });
-    S.dirty = null; S.nDone = 1; toast(`Sent to ${who.length} ${who.length === 1 ? 'person' : 'people'}`); };
-  $$('[data-ns]', v).forEach(card => { const n = S.notices.find(x => x.id === card.dataset.ns); if (!n) return;
+    const fl = [...($('#nfiles')?.files || [])], big = fl.find(f => f.size > 10485760); if (big) return err(`${big.name} is larger than 10 MB.`);
+    $('#nsend').disabled = true; if (fl.length) { toast('Attaching ' + fl.length + ' document(s)…'); n.files = await uploadNoticeFiles(id, fl); if (n.files.length < fl.length) { $('#nsend').disabled = false; return err('A document could not be attached — try again or leave it out.'); } }
+    try { await Store.put('notices', id, n); } catch { $('#nsend').disabled = false; return; }
+    const who = audience({ ...n, id }); notify(who, { title: (kind === 'poll' ? 'Poll: ' : 'Instruction: ') + title, body: body.slice(0, 200), href: '#notice-' + id });
+    S.dirty = null; S.nOpen = 0; toast(`Sent to ${who.length} ${who.length === 1 ? 'person' : 'people'}`); };
+  bindSent(v); }
+function bindSent(v) {
+  $$('[data-ns]', v).forEach(card => { const n = S.notices.find(x => x.id === card.dataset.ns); if (!n || n.by !== S.me) return;
     const rem = $('[data-nrem]', card); if (rem) rem.onclick = () => { const done = new Set(S.answers.filter(a => a.notice === n.id).map(a => a.user)), left = audience(n).filter(id => !done.has(id));
-      notify(left, { title: 'Reminder — ' + (n.kind === 'poll' ? 'poll: ' : 'instruction: ') + n.title, body: (n.body || '').slice(0, 200), href: '#notices' }); rem.disabled = true; toast('Reminder sent to ' + left.length); };
+      notify(left, { title: 'Reminder — ' + (n.kind === 'poll' ? 'poll: ' : 'instruction: ') + n.title, body: (n.body || '').slice(0, 200), href: '#notice-' + n.id }); rem.disabled = true; toast('Reminder sent to ' + left.length); };
     const end = $('[data-nend]', card); if (end) end.onclick = async () => { if (!confirm('End it now? It stops being pinned and takes no more answers.')) return; const d = { ...n, until: Date.now() - 1000 }; delete d.id; await Store.put('notices', n.id, d); toast('Ended'); }; });
 }
 
@@ -5333,6 +5579,62 @@ XL_MORE.push({ id: '092', ui(box) {
   $('#x92y', box).onchange = e => { st.y = e.target.value; count(); }; $('#x92p', box).onchange = e => { st.p = e.target.value; count(); };
   $('#x92go', box).onclick = () => export092(st.y, st.p); count();
 } });
+
+/* ---------- injury body chart (v39, owner 2026-12-16) ----------
+   Form 062 (Incident Notification Report) has a body chart on the company's paper: "Please indicate body part injured on chart below". The person
+   marks the place on the same picture (taken from the company's own page, tpl/forms/F062_1.png); the marks print on that page, the body part is
+   named from where the mark is, and the HSE dashboard shows the same chart with every injury marked — where most injuries happen.
+   A mark is { u, v } in 0..1 of the chart box. The box is fixed on the page: BODY.px (pixels of the 170-dpi page picture) and BODY.pt (PDF points). */
+const BODY = { img: 'tpl/forms/F062_1.png', W: 1445, H: 1870, px: [668, 1286, 690, 472], page: 0 };
+BODY.pt = BODY.px.map(n => n * 612 / BODY.W);
+// which part of the body a mark is on (from the figures' outline on the company's chart: front left, back right, face below)
+function bodyPart(m) { const x = m.u * 690, y = m.v * 472;
+  if (y > 310 && x > 230 && x < 420) { if (x < 262 || x > 392) return 'Ear'; if (y < 368) return 'Forehead'; if (y < 400) return 'Eye'; if (y < 425) return 'Nose'; return 'Mouth / jaw'; }
+  const back = x > 345, cx = back ? 487 : 160, dx = x - cx, right = back ? dx > 0 : dx < 0, side = right ? 'Right ' : 'Left ';
+  if (y < 62) return back ? 'Back of the head' : 'Head / face';
+  if (y < 76) return 'Neck';
+  if (Math.abs(dx) > 52 && y < 215) return side + (y < 96 ? 'shoulder' : y < 128 ? 'upper arm' : y < 140 ? 'elbow' : y < 172 ? 'forearm / wrist' : 'hand / fingers');
+  if (y < 125) return back ? 'Upper back' : 'Chest';
+  if (y < 165) return back ? 'Lower back' : 'Abdomen';
+  if (y < 205) return back ? 'Buttocks / hip' : 'Groin / hip';
+  return side + (y < 255 ? 'thigh' : y < 278 ? 'knee' : y < 333 ? 'lower leg' : 'ankle / foot');
+}
+const bodyParts = marks => [...new Set((marks || []).map(bodyPart))];
+const bodyImgCSS = `position:absolute;width:${(BODY.W / BODY.px[2] * 100).toFixed(3)}%;left:${(-BODY.px[0] / BODY.px[2] * 100).toFixed(3)}%;top:${(-BODY.px[1] / BODY.px[3] * 100).toFixed(3)}%;max-width:none;pointer-events:none;user-select:none`;
+const bodyBoxHTML = (inner, attrs = '') => `<div class="bodymap" ${attrs}><img src="${BODY.img}" alt="Body chart: front, back and face" style="${bodyImgCSS}" draggable="false">${inner}</div>`;
+const bodyMarkHTML = (m, i) => `<button type="button" class="bmk" data-bi="${i}" style="left:${(m.u * 100).toFixed(2)}%;top:${(m.v * 100).toFixed(2)}%" aria-label="${esc(bodyPart(m))} — tap to remove">×</button>`;
+function bodyFieldHTML(k, label, v, ro) { const marks = Array.isArray(v) ? v : [];
+  if (ro) return `<div class="fld wide"><label>${esc(label)}</label>${marks.length ? bodyBoxHTML(marks.map((m, i) => `<span class="bmk ro" style="left:${(m.u * 100).toFixed(2)}%;top:${(m.v * 100).toFixed(2)}%">×</span>`).join('')) + `<p class="sub">${esc(bodyParts(marks).join(', '))}</p>` : '<span class="sub">—</span>'}</div>`;
+  return `<div class="fld wide"><label>${esc(label)}</label><p class="sub">Tap the place of the injury on the chart — as many places as needed. Tap a mark again to take it off.</p>
+    ${bodyBoxHTML(marks.map(bodyMarkHTML).join(''), `data-k="${k}" data-body='${esc(JSON.stringify(marks))}' tabindex="0" role="application" aria-label="Body chart"`)}<p class="sub bparts">${esc(bodyParts(marks).join(', ')) || 'No place marked yet.'}</p></div>`; }
+const bodyCollect = el => { try { return JSON.parse(el.dataset.body || '[]'); } catch { return []; } };
+// one listener for every chart on the page (forms are redrawn often)
+document.addEventListener('click', e => { const box = e.target.closest('.bodymap[data-k]'); if (!box) return; let marks = bodyCollect(box);
+  const mk = e.target.closest('.bmk'); if (mk) marks.splice(+mk.dataset.bi, 1);
+  else { const r = box.getBoundingClientRect(); marks.push({ u: +((e.clientX - r.left) / r.width).toFixed(4), v: +((e.clientY - r.top) / r.height).toFixed(4) }); }
+  box.dataset.body = JSON.stringify(marks); box.querySelectorAll('.bmk').forEach(x => x.remove()); box.insertAdjacentHTML('beforeend', marks.map(bodyMarkHTML).join(''));
+  const parts = bodyParts(marks), lab = box.parentElement.querySelector('.bparts'); if (lab) lab.textContent = parts.join(', ') || 'No place marked yet.';
+  // "Body part affected" follows the chart unless someone typed something else in it
+  const form = box.closest('form') || document, bp = form.querySelector('[data-k="bodyPart"]:not([data-r])'); if (bp && (!bp.value.trim() || bp.dataset.auto === bp.value)) { bp.value = parts.join(', '); bp.dataset.auto = bp.value; }
+  box.dispatchEvent(new Event('input', { bubbles: true })); if (typeof S !== 'undefined') S.dirty = 1; });
+// on the printed page: a cross in the record's ink on each place, on the company's own chart
+function bodyOverlay(r, pages, used) { const f = FORM[r.form]; if (!f) return; f.sec.forEach(s => s.f.forEach(([k, , t]) => { if (t !== 'body') return; used.add(k);
+  const [x0, y0, w, h] = BODY.pt; (r.data?.[k] || []).forEach(m => { const s = 11 * OV_PX, x = (x0 + m.u * w) * OV_PX, y = (y0 + m.v * h) * OV_PX;
+    pages[BODY.page]?.push(`<div style="left:${(x - s / 2).toFixed(1)}px;top:${(y - s / 2).toFixed(1)}px;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;line-height:${s.toFixed(1)}px;font-size:${s.toFixed(1)}px;font-weight:bold;text-align:center;color:#c00;overflow:visible">&#10005;</div>`); }); })); }
+// HSE dashboard: every injury of the period marked on one chart, and the parts hurt most
+function bodyDashHTML() { const per = S.bodyPer || 365, from = Date.now() - per * 864e5, pj = S.bodyProj || '';
+  const recs = (S.records || []).filter(r => r.form === 'F062' && r.status !== 'draft' && r.status !== 'cancelled' && Array.isArray(r.data?.bodyMap) && r.data.bodyMap.length && (!pj || r.proj === pj)
+    && (Date.parse(r.data.accDate || '') || r.upd || 0) >= from);
+  const marks = recs.flatMap(r => r.data.bodyMap.map(m => ({ ...m, r }))), cnt = {}; recs.forEach(r => bodyParts(r.data.bodyMap).forEach(p => { cnt[p] = (cnt[p] || 0) + 1; }));
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]), max = top[0]?.[1] || 1;
+  return `<div class="band" id="bodydash"><h2>Where injuries happen <span class="sub">— form 062 body chart</span></h2>
+    <div class="filters"><label>Period <select id="bper">${[[30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [36500, 'All time']].map(([d, t]) => `<option value="${d}" ${d === per ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Project <select id="bproj"><option value="">All projects</option>${S.cfg.projects.map(p => `<option value="${esc(p.code)}" ${p.code === pj ? 'selected' : ''}>${esc(p.code)}</option>`).join('')}</select></label></div>
+    ${recs.length ? `<div class="bdash">${bodyBoxHTML(marks.map(m => `<a class="bdot" href="#rec-${esc(m.r.id)}" style="left:${(m.u * 100).toFixed(2)}%;top:${(m.v * 100).toFixed(2)}%" title="${esc((m.r.no || '') + ' · ' + bodyPart(m) + (m.r.data.accDate ? ' · ' + fmtD(m.r.data.accDate) : ''))}"></a>`).join(''))}
+      <div><p class="sub">${recs.length} injur${recs.length === 1 ? 'y' : 'ies'} with the body chart marked</p><table class="reg"><tbody>${top.map(([p, n]) => `<tr><td>${esc(p)}</td><td style="width:45%"><span class="bbar" style="--w:${Math.round(n * 100 / max)}%"></span></td><td class="num"><b>${n}</b></td></tr>`).join('')}</tbody></table></div></div>`
+    : '<p class="empty">No incident report (form 062) with the body chart marked in this period.</p>'}</div>`; }
+function bodyDashMount(v) { const old = $('#bodydash', v); if (old) old.remove(); v.insertAdjacentHTML('beforeend', bodyDashHTML());
+  $('#bper', v).onchange = e => { S.bodyPer = +e.target.value; bodyDashMount(v); }; $('#bproj', v).onchange = e => { S.bodyProj = e.target.value; bodyDashMount(v); }; }
 
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
