@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GCC HSE Hub</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c2126"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GCC HSE"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: site-office clarity — a permit board you trust at 6am, no decoration.
@@ -429,6 +430,11 @@ details.chg>summary{cursor:pointer;padding:12px 14px;font-size:16px;list-style-p
 @media (max-width:760px){.chh{grid-template-columns:1fr}.cht{justify-content:flex-start}}
 .pjadd{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pjadd input{flex:1 1 180px;width:auto}
 .projt input{width:100%}
+:root[lang=hi] body{font-family:Barlow,"Noto Sans Devanagari",sans-serif}:root[lang=hi] :is(h1,h2,h3,.fno,.pill,.kpi b,.stats b,legend,.brand,#ttl){font-family:"Barlow Condensed","Noto Sans Devanagari",sans-serif}
+.thm{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#eceae4;cursor:pointer;padding:0;flex:none}.thm:hover,.thm:focus-visible{background:rgba(255,255,255,.08)}.thm svg{width:19px;height:19px}
+.authtop .thm{color:var(--ink);border-color:var(--line)}
+.sfx{display:grid;gap:8px}.sfc{border:1px solid var(--line);border-radius:8px;padding:6px 10px 8px;margin:0}.sfc legend{font-weight:700;font-size:13px;padding:0 4px}.sfc legend .ghost{margin-left:6px;padding:0 8px;min-height:24px;font-size:12px}
+#subnew>summary{cursor:pointer;list-style-position:inside}#subnew .pf{margin-top:12px}
 .prow{padding:10px 14px;border-top:1px solid var(--line)}details.pgrp>.prow:nth-of-type(1){border-top:0}.prow.open{background:color-mix(in srgb,var(--y) 7%,transparent)}
 .preqs .prow{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--paper)}
 details.pgrp{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:var(--paper)}details.pgrp>summary{cursor:pointer;padding:12px 14px;font-size:16px}details.pgrp[open]>summary{border-bottom:1px solid var(--line)}
@@ -466,6 +472,7 @@ if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('type=reco
 <a href="#dashboard" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>HSE dashboard</span></a>
 <a href="#weekly" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Weekly reports</span></a>
 <a href="#activity" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity log</span></a>
+<a href="#subs" class="sec" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg><span>Sub-contractors</span></a>
 <a href="#admin" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Settings</span><b class="nb" hidden></b></a>
 <a href="#report" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 8v3.5M12 14v.2"/></svg><span>Report a problem</span></a>
 <a id="more" href="#more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span><b class="nb" hidden></b></a>
@@ -1802,12 +1809,13 @@ document.addEventListener('visibilitychange', refreshAll); addEventListener('foc
 
 /* ================= identity, roles, names ================= */
 const member = () => S.members[S.me] || { roles: [], projects: [] };
-const actingRoles = () => S.admin ? [S.acting] : (member().roles || []);
+const isDev = () => S.admin && !!member().dev;   // the developer's own account (members.data.dev): the only one with the "Acting as" switch (owner, 2026-12-16)
+const actingRoles = () => isDev() ? [S.acting] : (member().roles || []);   // everyone else, department heads included, acts with the roles they hold
 const hasRole = r => actingRoles().includes(r);
 const onProj = p => S.admin || (member().projects || []).some(x => x === 'ALL' || x === p);   // a role counts only on a project you belong to
-const approved = () => S.admin || member().status === 'approved';
+const approved = () => S.admin || (member().status === 'approved' && (member().kind !== 'sub' || (member().until || 0) > Date.now()));   // a sub-contractor account stops at its end date (16)
 const can = p => S.admin || (approved() && ((member().perms || []).includes(p) || (p === 'weekly' && (member().roles || []).includes('HSE'))));   // every HSE officer keeps the weekly report of their own project (10_weekly_hse.sql)
-const readOnly = () => !S.admin && approved() && !(member().roles || []).length;
+const readOnly = () => !S.admin && approved() && !(member().roles || []).length && member().kind !== 'sub';
 const allProj = () => S.admin || !(member().projects || []).length || member().projects.includes('ALL');   /* sees every project: department head, ALL, or a member never limited */
 const myProjects = () => { const all = S.cfg.projects.map(x => x.code), p = member().projects || []; return S.admin || p.includes('ALL') ? all : p; };
 const projName = c => (S.cfg.projects.find(p => p.code === c) || {}).name || c || '—';
@@ -1818,7 +1826,7 @@ const nm = id => S.members[id]?.name || (id === S.me ? S.myName : (id ? S.cfg.go
 
 /* ================= workflow engine ================= */
 ROLES.MGR = 'Line manager';
-const MGRSTEP = r => ({ r: 'MGR', t: 'Line manager approval — ' + (S.members[r.mgr]?.name || 'assigned manager'), u: r.mgr });
+const MGRSTEP = r => ({ r: 'MGR', t: (S.members[r.by]?.kind === 'sub' ? 'Engineer in charge — ' : 'Line manager approval — ') + (S.members[r.mgr]?.name || 'assigned manager'), u: r.mgr });   // a sub-contractor's engineer signs first (16)
 /* The routing rules — the database enforces the same ones (supabase/09_routing.sql); tests/test_routes.mjs walks every form through every
    scenario and checks that the app and the database agree on who may do what at each point.
    1. A submitted record keeps the route it was submitted with (r.asg = { s: [{r, u}], c: [{r, u}] } — approval and close-out steps, u = the chosen
@@ -1853,7 +1861,7 @@ const ST = { draft: ['Draft', 'st-draft'], review: ['In review', 'st-rev'], retu
   suspended: ['Suspended — stop work', 'st-ret'], closing: ['Close-out in review', 'st-rev'], closed: ['Closed', 'st-done'], approved: ['Approved', 'st-act'],
   recorded: ['Recorded', 'st-done'], findings: ['Open findings', 'st-ret'], cancelled: ['Cancelled', 'st-done'] };
 function stLabel(r) { const f = FORM[r.form], fl = flowOf(f, r);
-  if (r.status === 'review') return ['Awaiting ' + (fl.steps[r.step]?.r === 'MGR' ? nm(r.mgr) + ' (line manager)' : fl.steps[r.step]?.u ? nm(fl.steps[r.step].u) + ' (' + (ROLES[fl.steps[r.step].r] || '') + ')' : (ROLES[fl.steps[r.step]?.r] || '…')), 'st-rev'];
+  if (r.status === 'review') return ['Awaiting ' + (fl.steps[r.step]?.r === 'MGR' ? nm(r.mgr) + (S.members[r.by]?.kind === 'sub' ? ' (engineer in charge)' : ' (line manager)') : fl.steps[r.step]?.u ? nm(fl.steps[r.step].u) + ' (' + (ROLES[fl.steps[r.step].r] || '') + ')' : (ROLES[fl.steps[r.step]?.r] || '…')), 'st-rev'];
   if (r.status === 'closing') return ['Close-out: awaiting ' + (fl.close[r.cstep]?.u ? nm(fl.close[r.cstep].u) + ' (' + (ROLES[fl.close[r.cstep].r] || '') + ')' : (ROLES[fl.close[r.cstep]?.r] || '…')), 'st-rev'];
   if (r.status === 'returned') { const e = [...(r.log || [])].reverse().find(q => /^Returned for correction|^Taken back/.test(q.a || ''));   /* who sent it back */
     if (e && /^Taken back/.test(e.a)) return ['Taken back by ' + nm(e.u), 'st-ret'];
@@ -1890,8 +1898,8 @@ function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f, r
   if (['active', 'approved'].includes(r.status) && (mine || hasRole('HSE'))) a.live = 1;
   return a; }
 async function act(r, type, note, extra = {}) {
-  const f = FORM[r.form], x = JSON.parse(JSON.stringify(r)); let fl = flowOf(f, r); const role = type === 'submit' ? (S.admin ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
-  const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : S.admin ? S.acting : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
+  const f = FORM[r.form], x = JSON.parse(JSON.stringify(r)); let fl = flowOf(f, r); const role = type === 'submit' ? (isDev() ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
+  const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : isDev() ? S.acting : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
   if (type === 'submit') {
     const mg = S.members[x.by]?.manager, bf = baseFlow(f), keep = (arr, q) => arr.map((st, i) => ({ r: st.r, u: q?.[i]?.r === st.r && q[i].u ? q[i].u : '*' }));
     x.mgr = mg && mg !== x.by && liveMember(mg) ? mg : null; x.asg = { s: keep(bf.steps, x.asg?.s), c: keep(bf.close || [], x.asg?.c) };   // the route travels with the record from here on
@@ -2041,7 +2049,7 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
-  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin'].includes(h));
+  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs'].includes(h));
   renderTop();
   const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
   if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
@@ -2052,15 +2060,15 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
   if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
   if (h.startsWith('print-')) return viewPrint(v, h.slice(6));
-  ({ more: viewMore, report: viewReport, actions: viewActions, inbox: viewInbox, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
+  ({ more: viewMore, report: viewReport, actions: viewActions, inbox: isSub() ? viewSubHome : viewInbox, subs: viewSubs, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
 }
 function renderTop() {
-  const roles = S.admin ? Object.keys(ROLES).filter(r => r !== 'MGR') : (member().roles || []);
-  if (!$('#bell')) { $('#who').insertAdjacentHTML('beforebegin', `<button id="bell" class="bell" type="button"></button><div id="ntp" class="ntp" hidden></div><select id="lang" class="lang" aria-label="Language">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${l}</option>`).join('')}</select>`); $('#lang').onchange = e => setLang(e.target.value); renderBell(); }
-  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${readOnly() ? '<span class="norole">Read-only access</span>' : !roles.length ? '<span class="norole">No role on this account</span>' : S.admin ? `<label class="act">Acting as <select id="acting" data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<span class="act pos">${esc(myPos())}</span>`}`;
+  const roles = isDev() ? Object.keys(ROLES).filter(r => r !== 'MGR') : (member().roles || []);
+  if (!$('#bell')) { $('#who').insertAdjacentHTML('beforebegin', `<button id="bell" class="bell" type="button"></button><div id="ntp" class="ntp" hidden></div>${themeBtnHTML()}<select id="lang" class="lang" aria-label="Language">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${l}</option>`).join('')}</select>`); $('#lang').onchange = e => setLang(e.target.value); renderBell(); }
+  $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${isSub() ? `<span class="act pos">${esc(member().company || 'Sub-contractor')}</span>` : readOnly() ? '<span class="norole">Read-only access</span>' : !roles.length ? (S.admin ? '<span class="act pos">Department head</span>' : '<span class="norole">No role on this account</span>') : isDev() ? `<label class="act">Acting as <select id="acting" data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<span class="act pos">${esc(myPos())}</span>`}`;
   const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
   $('#mode').hidden = true;
-  const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin };
+  const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin, '#actions': !isSub(), '#subs': canSponsor() };
   $$('#nav a').forEach(a => { const k = a.getAttribute('href'); if (k in vis) a.hidden = !vis[k]; });
   const reqs = S.admin ? Object.values(S.members).filter(m => m.status === 'pending').length : 0;
   $$('#nav a[href="#admin"] .nb, #more .nb').forEach(b => { b.textContent = reqs; b.hidden = !reqs; });
@@ -2068,7 +2076,7 @@ function renderTop() {
 }
 const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (S.admin || r.mgr === S.me || !member().projects?.length || myProjects().includes(r.proj)));
 function card(r) { const f = FORM[r.form], [l, c] = stLabel(r), d = r.data || {};
-  return `<a class="card ic" data-st="${c.slice(3)}" href="#rec-${esc(r.id)}">${ficon(r.form)}<div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projFull(r.proj))} · ${esc(nm(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
+  return `<a class="card ic" data-st="${c.slice(3)}" href="#rec-${esc(r.id)}">${ficon(r.form)}<div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projFull(r.proj))} · ${esc(nmc(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
 function viewInbox(v) {
   const rs = visible(), fl = r => flowOf(FORM[r.form], r);
   const wait = rs.filter(r => (r.status === 'review' && canSign(fl(r).steps[r.step], r)) || (r.status === 'closing' && canSign(fl(r).close[r.cstep], r)) || (r.status === 'findings' && hasRole('HSE')));
@@ -2077,15 +2085,15 @@ function viewInbox(v) {
   const exp = rs.filter(r => expired(r) && (hasRole('HSE') || hasRole('CM') || r.by === S.me));
   const live = rs.filter(r => r.status === 'active' && FORM[r.form].ptw);
   const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : (h.startsWith('Awaiting') ? artHTML(empty) : `<p class="empty">${empty}</p>`)}</section>`;
-  v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(S.admin ? (ROLES[S.acting] || '—') : (member().roles || []).map(r => ROLES[r] || r).join(' / ') || '—')}</b>`}${S.proj ? ' on ' + esc(projFull(S.proj)) : ''}.</p></div>
+  v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(isDev() ? (ROLES[S.acting] || '—') : (member().roles || []).map(r => ROLES[r] || r).join(' / ') || '—')}</b>`}${S.proj ? ' on ' + esc(projFull(S.proj)) : ''}.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
    ${appBandHTML()}${remindersHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
    ${readOnly() ? '<div class="band"><p class="sub">You have read-only access: you can view permits, reports and actions on your projects, but not sign or raise forms.</p></div>' : '<div class="band only-wide"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>'}`;
 }
 function viewForms(v) {
-  const cats = [...new Set(FORMS.map(f => f.cat))];
+  const FL = isSub() ? FORMS.filter(f => (member().forms || []).includes(f.id) && SUB_FORMS.includes(f.id)) : FORMS, cats = [...new Set(FL.map(f => f.cat))];
   v.innerHTML = `<div class="band head"><div><h1>Raise a form</h1><p class="lede">The GCC HSE forms, field-for-field. Each shows who signs it in this system.</p></div></div>
-   <div class="band"><div class="filters"><input id="fq" type="search" placeholder="Find a form — hot work, lifting, excavation…" value="${esc(S.fq || '')}"></div>${cats.map(c => `<section class="fcat"><h2 class="cat">${esc(c)}</h2><div class="cards">${FORMS.filter(f => f.cat === c).map(f => { const fl = flowOf(f), can = !readOnly() && (S.admin || f.flow.by.some(hasRole));
+   <div class="band"><div class="filters"><input id="fq" type="search" placeholder="Find a form — hot work, lifting, excavation…" value="${esc(S.fq || '')}"></div>${cats.map(c => `<section class="fcat"><h2 class="cat">${esc(c)}</h2><div class="cards">${FL.filter(f => f.cat === c).map(f => { const fl = flowOf(f), can = !readOnly() && (S.admin || isSub() || f.flow.by.some(hasRole));
      return `<${can ? `a href="#new-${f.id}"` : 'div'} class="card fcard ic ${can ? '' : 'dim'}" data-f="${f.id}" data-t="${esc((f.no + ' ' + f.title).toLowerCase())}">${ficon(f.id)}<button type="button" class="fh-i" aria-label="About this form">i</button><span class="fno">${esc(f.no)}</span><b>${esc(f.title)}</b><span class="chain">${[f.flow.by.map(r => r).join('/')].concat(fl.steps.map(s => s.r)).join(' → ')}${fl.close ? ' → <i>active</i> → close: ' + fl.close.map(s => s.r).join(' → ') : ''}</span>${can ? `<span class="btn sm only-wide">Start</span>` : `<span class="meta">Raised by ${f.flow.by.map(r => ROLES[r]).join(', ')}</span>`}</${can ? 'a' : 'div'}>`; }).join('')}</div></section>`).join('')}
    <p class="legend">Role codes: ${Object.entries(ROLES).map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join(' · ')}</p></div>`;
   const fq = $('#fq'), filt = () => { const q = (S.fq = fq.value).trim().toLowerCase(); $$('.fcard', v).forEach(c => c.hidden = !!q && !c.dataset.t.includes(q)); $$('.fcat', v).forEach(s => s.hidden = !$('.fcard:not([hidden])', s)); };
@@ -2101,7 +2109,7 @@ function viewEdit(v, h) {
   let r, f;
   if (S.editing === h && S.draft && S.grab && $('#ed', v)) S.grab();   // keep what is typed when the page has to redraw
   S.grab = null;
-  if (h.startsWith('new-')) { f = FORM[h.slice(4)]; if (!f) return viewForms(v);
+  if (h.startsWith('new-')) { f = FORM[h.slice(4)]; if (!f || (isSub() && !((member().forms || []).includes(f.id) && SUB_FORMS.includes(f.id)))) return viewForms(v);
     if (S.editing !== h || !S.draft) { const kept = Draft.load(h); if (kept && kept.form === f.id) { S.draft = kept; toast('Your unsaved form was restored — Cancel to start again'); } else S.draft = { id: uid(), form: f.id, proj: defProj(), status: 'draft', step: 0, data: {}, log: [], by: S.me, at: Date.now(), upd: Date.now() };
       f.sec.forEach(s => s.f.forEach(([k, , t, o = {}]) => { if (o.def) S.draft.data[k] = o.def; if (t === 'd' && ['date', 'vdate', 'ddate'].includes(k)) S.draft.data[k] = today(); })); } }
   else { r = S.records.find(x => x.id === h.slice(5)); if (!r) return v.innerHTML = '<div class="band"><p class="empty">Loading…</p></div>'; f = FORM[r.form]; if (S.editing !== h || !S.draft) { const kept = Draft.load(h); S.draft = kept && kept.upd === r.upd ? kept : JSON.parse(JSON.stringify(r)); } }
@@ -2128,7 +2136,7 @@ function viewEdit(v, h) {
     const cf = conflictsFor(d); if (cf.length && S.cfOk !== d.id) { const hot = cf.filter(q => (DANGER[f.id] || []).includes(q.form));
       fail(`<b>${hot.length ? 'Dangerous overlap' : 'Overlap'} — other permits at the same place and time:</b><br>${cf.map(q => `<a href="#rec-${esc(q.id)}" target="_blank">${esc(q.no)}</a> ${esc(FORM[q.form].title)} · ${esc(q.data.location || '')} · ${esc(q.data.from || '')}–${esc(q.data.to || '')} (${esc(stLabel(q)[0])})`).join('<br>')}<br>${hot.length ? 'For example, hot work next to confined space or excavation must be coordinated (SIMOPS). ' : ''}Coordinate with the other permit holder, then press Submit again to confirm.`);
       S.cfOk = d.id; return; } S.cfOk = 0;
-    const plan = routePlan(f, d), none = plan.filter(p => !p.people.length), unset = plan.filter(p => p.people.length && !p.u);
+    const plan = isSub() ? routePlan(f, d).map(p => ({ ...p, people: [], u: '*' })) : routePlan(f, d), none = isSub() ? [] : plan.filter(p => !p.people.length), unset = plan.filter(p => p.people.length && !p.u);
     if (none.length) { const mine = [...new Set(none.filter(p => p.self).map(p => esc(ROLES[p.r])))], empty = [...new Set(none.filter(p => !p.self).map(p => esc(ROLES[p.r])))];
       fail((empty.length ? 'Nobody on ' + esc(projFull(d.proj)) + ' is registered yet as: ' + empty.join(', ') + '. ' : '') + (mine.length ? 'You raised this permit, so you cannot sign it yourself as ' + mine.join(', ') + ' — and nobody else on ' + esc(projFull(d.proj)) + ' holds that role. ' : '') + 'Invite them from “Who signs this” above — the form cannot be approved without them.'); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
     if (unset.length) { fail('Choose who signs: ' + [...new Set(unset.map(p => esc(ROLES[p.r])))].join(', ')); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
@@ -2227,7 +2235,7 @@ function viewReg(v) {
    <select id="qst"><option value="">Any status</option>${[['open', 'Open (not closed)'], ['active', 'Active'], ['review', 'In review'], ['returned', 'Returned'], ['closing', 'Close-out'], ['expired', 'Expired'], ['findings', 'Open findings'], ['closed', 'Closed'], ['recorded', 'Recorded'], ['approved', 'Approved'], ['cancelled', 'Cancelled']].map(([k, l]) => `<option value="${k}" ${q.st === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="ghost only-wide" id="csv">Export CSV</button></div>
    <div class="cards only-narrow">${rs.slice(0, 150).map(card).join('') || `<p class="empty">${S.loaded.rec ? 'No records match.' : 'Loading…'}</p>`}${rs.length > 150 ? `<p class="sub">Showing the latest 150 of ${rs.length} — search or filter to narrow it down.</p>` : ''}</div>
    <div class="scroll only-wide"><table class="reg"><thead><tr><th>Permit / form no.</th><th>Project</th><th>Form</th><th>Location / subject</th><th>Date</th><th>Status</th><th>Raised by</th><th>Updated</th></tr></thead><tbody>${rs.map(r => { const d = r.data || {}, [l, c] = stLabel(r);
-     return `<tr data-id="${esc(r.id)}"><td><a href="#rec-${esc(r.id)}">${esc(r.no || 'Draft')}</a></td><td><b>${esc(r.proj || '—')}</b>${r.proj && projName(r.proj) !== r.proj ? `<br><span class="sub">${esc(projName(r.proj))}</span>` : ''}</td><td>${esc(FORM[r.form].title)}</td><td>${esc(d.location || d.area || d.activity || d.name || d.driver || d.month || '')}</td><td class="nowrap">${fmtD(d.date || d.vdate || d.ddate)}</td><td><span class="pill ${c}">${esc(l)}</span></td><td>${esc(nm(r.by))}</td><td class="nowrap">${fmtDT(r.upd)}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">${S.loaded.rec ? 'No records match.' : 'Loading…'}</td></tr>`}</tbody></table></div></div>`;
+     return `<tr data-id="${esc(r.id)}"><td><a href="#rec-${esc(r.id)}">${esc(r.no || 'Draft')}</a></td><td><b>${esc(r.proj || '—')}</b>${r.proj && projName(r.proj) !== r.proj ? `<br><span class="sub">${esc(projName(r.proj))}</span>` : ''}</td><td>${esc(FORM[r.form].title)}</td><td>${esc(d.location || d.area || d.activity || d.name || d.driver || d.month || '')}</td><td class="nowrap">${fmtD(d.date || d.vdate || d.ddate)}</td><td><span class="pill ${c}">${esc(l)}</span></td><td>${esc(nmc(r.by))}</td><td class="nowrap">${fmtDT(r.upd)}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">${S.loaded.rec ? 'No records match.' : 'Loading…'}</td></tr>`}</tbody></table></div></div>`;
   const upd = () => { S.q = { k: q.k || '', s: $('#qs').value, form: $('#qf').value, st: $('#qst').value }; const p = $('#qs').selectionStart; viewReg(v); const s = $('#qs'); s.focus(); s.setSelectionRange(p, p); };
   $('#qs').oninput = upd; $('#qf').onchange = upd; $('#qst').onchange = upd; $('#qp').onchange = e => { S.proj = e.target.value; render(); };   // the same project filter as the one in the top bar
   $$('[data-qk]', v).forEach(b => b.onclick = () => { const k = b.dataset.qk; S.q = { ...q, k, form: k && q.form && kindOf(q.form) !== k ? '' : q.form, st: q.st === 'open' || !q.st ? q.st : '' }; viewReg(v); });   // a status picked from the old kind's boxes would hide everything
@@ -2350,6 +2358,9 @@ function viewRequest(v) {
     try { await Store.put('members', S.me, d); toast('Request sent to the department head'); try { S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {} } catch {} };
 }
 function viewPending(v) {
+  if (member().kind === 'sub') { const m = member(), why = m.status === 'stopped' ? 'stopped' : 'ended';   // a sub-contractor account that was stopped or reached its end date
+    v.innerHTML = `<div class="band head"><div><h1>Your access has ${why}</h1><p class="lede">${why === 'stopped' ? 'GCC stopped this sub-contractor account.' : 'This sub-contractor account reached its end date.'} Ask ${esc(nm(m.sponsor))}, your engineer at GCC, to ${why === 'stopped' ? 'start it again' : 'extend it'}. The forms you sent stay with GCC.</p>
+     <div class="bar"><button class="ghost" id="pd_out">Sign out</button></div></div></div>`; $('#pd_out').onclick = async () => { await S.sb.auth.signOut(); location.reload(); }; return; }
   const m = member(), rej = m.status === 'rejected', head = S.cfg.headMobile;
   const msg = `GCC HSE Hub — access request from ${m.name} (${m.job || ''}, ${m.reqProject || ''}) for role ${ROLES[m.reqRole] || ''}. Please review it in Settings: ${location.origin + location.pathname}#admin`;
   v.innerHTML = `<div class="band head"><div><h1>${rej ? 'Request not approved' : 'Waiting for approval'}</h1><p class="lede">${rej ? 'The department head did not approve this request. Contact them if you think this is a mistake.' : 'Your request is with the department head. Once they approve it and set your permissions, this page opens the system for you automatically.'}</p>
@@ -2374,13 +2385,14 @@ async function viewActivity(v) {
 const TEAM = ['HSE', 'CM', 'PM', 'ENG', 'QC', 'LS'];
 const signRoles = () => { const used = new Set(FORMS.flatMap(f => { const c = baseFlow(f); return [...c.steps, ...(c.close || [])].map(s => s.r); })); return [...TEAM, ...Object.keys(ROLES)].filter((r, i, a) => a.indexOf(r) === i && used.has(r)); };   // the roles the approval chains use now
 function viewAdmin(v) {
-  const ids = Object.keys(S.members).sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));
+  const ids = Object.keys(S.members).filter(id => S.members[id].kind !== 'sub').sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));   // sub-contractor accounts live under #subs
   const pend = ids.filter(id => S.members[id].status === 'pending'), rest = ids.filter(id => S.members[id].status !== 'pending');
   v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">You decide who uses the system, what each person signs, which projects they see and who sees the all-projects dashboard and activity log. The database enforces these rules.</p>
      <p class="sub">Link for staff: <code>${esc(location.origin + location.pathname)}</code></p></div>
      <div class="stats"><div class="${pend.length ? 'warn' : ''}"><b>${pend.length}</b><span>Requests waiting</span></div><div><b>${rest.filter(id => S.members[id].status === 'approved' || S.members[id].admin).length}</b><span>Active users</span></div></div></div>
    <div class="band"><h2>Access requests <span class="n">${pend.length}</span></h2>${pend.length ? `<div class="preqs">${pend.map(id => personRowHTML(id, S.members[id], ids)).join('')}</div>` : '<p class="empty">No requests waiting.</p>'}</div>
    ${invitesHTML()}
+   <div class="band"><h2>Sub-contractor accounts <span class="n">${subsAll().length}</span></h2><p class="sub">Engineers, HSE officers and construction managers prepare them for the sub-contractors working under them. ${subsAll().filter(m => subState(m)[1] === 'rej').length} stopped, ended or without an engineer.</p><a class="btn sm" href="#subs">Open sub-contractor accounts</a></div>
    ${peopleHTML(rest, ids)}
    <div class="band"><h2>Who signs on each project</h2><p class="sub">A permit goes to everyone holding the next role on its project. To put a person here — a construction manager, for example — they create an account, then under People you tick their role and add the project. An empty box means nobody can sign that step there.</p>
      <div class="scroll"><table class="reg stack"><thead><tr><th>Project</th>${signRoles().map(k => `<th>${esc(ROLES[k])}</th>`).join('')}</tr></thead><tbody>${S.cfg.projects.map(p => `<tr><td><b>${esc(p.code)}</b> <span class="sub">${esc(p.name)}</span></td>${signRoles().map(k => { const w = signers(k, p.code); return `<td>${w.length ? w.map(x => esc(x.name)).join(', ') : '<span class="chip neg">nobody</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
@@ -2409,7 +2421,7 @@ function viewAdmin(v) {
 }
 
 /* ---------- login / sign-up ---------- */
-const authTopHTML = () => `<div class="authtop"><div class="row"><svg width="58" height="58" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>${langSegHTML()}</div>
+const authTopHTML = () => `<div class="authtop"><div class="row"><svg width="58" height="58" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="row" style="gap:8px">${themeBtnHTML()}${langSegHTML()}</div></div>
      <h1>GCC HSE Hub</h1><p>Permits to work, inspections and the weekly HSE dashboard for GCC Contracting sites.</p>${SITE_SVG}</div>`;
 function viewLogin(v) {
   if (S.act) return viewActivate(v);   // an account the department head prepared: confirm the mobile, choose a password (src/invite.js)
@@ -2466,13 +2478,25 @@ window.addEventListener('hashchange', () => { hops++; S.cfOk = 0; S.dirty = null
 /* ---------- app chrome: back key, More sheet, sign out, keyboard ---------- */
 function sheet(html) { const s = $('#sheet'); $('.shp', s).innerHTML = '<div class="grab" data-close></div>' + html; s.hidden = false; document.documentElement.classList.add('lock'); }
 function closeSheet() { const s = $('#sheet'); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove('lock'); } }
+/* day / night: Auto follows the phone or computer; the choice is kept on this device (shell.html applies it before the page draws) */
+let THEME = (() => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } })();
+const DARKQ = matchMedia('(prefers-color-scheme: dark)'), isDark = () => THEME === 'dark' || (THEME === 'auto' && DARKQ.matches);
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+const themeBtnHTML = () => `<button type="button" class="thm" data-thm aria-label="${isDark() ? 'Switch to day mode' : 'Switch to night mode'}" title="${isDark() ? 'Day mode' : 'Night mode'}">${isDark() ? SUN : MOON}</button>`;
+const themeSegHTML = () => `<div class="seg">${[['auto', 'Auto'], ['light', 'Day'], ['dark', 'Night']].map(([k, l]) => `<button type="button" data-theme-set="${k}" class="${k === THEME ? 'on' : ''}" aria-pressed="${k === THEME}">${l}</button>`).join('')}</div>`;
+function setTheme(t) { THEME = t; try { if (t === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', t); } catch {}
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  $$('[data-thm]').forEach(b => { b.outerHTML = themeBtnHTML(); }); $$('[data-theme-set]').forEach(b => { b.classList.toggle('on', b.dataset.themeSet === t); b.setAttribute('aria-pressed', b.dataset.themeSet === t); }); }
+DARKQ.addEventListener?.('change', () => { if (THEME === 'auto') setTheme('auto'); });
 const langSegHTML = () => `<div class="seg">${Object.entries(LANGS).map(([k, l]) => `<button type="button" data-lang="${k}" class="${k === LANG ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 // "More" is an ordinary screen reached by a link, like every other tab (it used to be a pop-up sheet that did not open on some phones)
 function viewMore(v) {
-  const m = member(), roles = S.admin ? Object.keys(ROLES).filter(r => r !== 'MGR') : (m.roles || []), name = S.myName || '', ini = name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+  const m = member(), roles = isDev() ? Object.keys(ROLES).filter(r => r !== 'MGR') : (m.roles || []), name = S.myName || '', ini = name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
   v.innerHTML = `<div class="band"><div class="morep"><div class="prof"><span class="av">${esc(ini)}</span><div><b>${esc(name)}</b><span class="sub">${esc(m.job || m.email || '')}</span></div></div>
-    ${readOnly() ? '<div class="mrow"><span>Read-only access</span></div>' : !roles.length ? '<div class="mrow"><span>No role on this account</span></div>' : S.admin ? `<label class="mrow"><span>Acting as</span><select data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<div class="mrow"><span>Position</span><b class="pos">${esc(myPos())}</b></div>`}
+    ${isSub() ? `<div class="mrow"><span>Sub-contractor</span><b class="pos">${esc(member().company || '')}</b></div>` : readOnly() ? '<div class="mrow"><span>Read-only access</span></div>' : !roles.length ? (S.admin ? '<div class="mrow"><span>Position</span><b class="pos">Department head</b></div>' : '<div class="mrow"><span>No role on this account</span></div>') : isDev() ? `<label class="mrow"><span>Acting as</span><select data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<div class="mrow"><span>Position</span><b class="pos">${esc(myPos())}</b></div>`}
     <div class="mrow"><span>Language</span>${langSegHTML()}</div>
+    <div class="mrow"><span>Appearance</span>${themeSegHTML()}</div>
     <div class="mlist">${$$('#nav a.sec:not([hidden])').map(a => `<a class="mi" href="${a.getAttribute('href')}">${a.innerHTML}</a>`).join('')}
     ${!standalone() && deferredInstall ? '<button class="mi" type="button" id="instbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Install app</span></button>' : ''}
     ${!S.pushOn && !(isIOS() && !standalone()) ? '<button class="mi" type="button" id="pushbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg><span>Turn on notifications</span></button>' : ''}
@@ -2481,6 +2505,8 @@ function viewMore(v) {
 document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#back')) { if (hops > 0) history.back(); else location.hash = 'inbox'; return; }
   if (t.closest('[data-lang]')) return setLang(t.closest('[data-lang]').dataset.lang);
+  if (t.closest('[data-thm]')) return setTheme(isDark() ? 'light' : 'dark');
+  if (t.closest('[data-theme-set]')) return setTheme(t.closest('[data-theme-set]').dataset.themeSet);
   if (t.closest('[data-signout]')) { try { await S.sb.auth.signOut(); } catch {} location.hash = ''; location.reload(); return; }
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
@@ -2499,10 +2525,10 @@ async function boot() {
   render();
   const tmo = setTimeout(() => { if (!S.loaded.rec) toast('Data is taking a while to load — check your connection', 1); }, 10000);
   await Promise.all([
-    Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); S.loadedMe = true; const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
-      if (!S.admin && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; paint(); }),
+    Store.sub('members', docs => { S.members = Object.fromEntries(docs.map(d => [d.id, d])); subPeople(); S.loadedMe = true; const m = S.members[S.me]; S.admin = !!m?.admin; if (m?.name) S.myName = m.name;
+      if (!(S.admin && m?.dev) && m?.roles?.length && !m.roles.includes(S.acting)) S.acting = m.roles[0]; paint(); }),
     Store.sub('config', docs => { const a = docs.find(d => d.id === 'app'); S.cfg = { ...(a || {}), projects: a?.projects?.length ? a.projects : [], flows: a?.flows || {}, headMobile: a?.headMobile || '' }; delete S.cfg.id;   /* keep every saved setting (wk65 columns, deleted people's names) */ S.cfgLoaded = !!a; paint(); }),
-    Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; paint(); }),
+    Store.sub('records', docs => { clearTimeout(tmo); S.loaded.rec = true; S.records = docs; subPeople(); paint(); }),
     Store.sub('weekly', docs => { S.weekly = docs; paint(); }),
     Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') paint(); })]);
   S.ready = true; render(); enter();
@@ -2528,7 +2554,7 @@ function targetsFor(x) {   // who is told after a change: the people who can sig
   return { role, ids: ['active', 'returned', 'closed', 'suspended', 'approved'].includes(x.status) && x.by && x.by !== S.me ? [x.by] : [] };
 }
 async function notify(ids, data) {
-  ids = [...new Set(ids.filter(Boolean))]; if (!ids.length || !S.sb) return;
+  ids = [...new Set(ids.filter(Boolean))]; if (isSub()) ids = ids.filter(i => i === member().sponsor); if (!ids.length || !S.sb) return;
   try { await S.sb.from('notifications').insert(ids.map(user_id => ({ user_id, data }))); S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {}
 }
 async function notifyRecord(id, x) {
@@ -2747,9 +2773,34 @@ function systemCounts(proj, w) {
 }
 
 /* ---------- languages (interface; the official forms stay in English) ---------- */
-const LANGS = { en: 'EN', ar: 'عربي' };
+const LANGS = { en: 'EN', ar: 'عربي', hi: 'हिंदी' };   // English is the default; Arabic reads right to left (owner, 2026-12-16: Hindi added)
+const RTL = l => l === 'ar';
 const I18N = {
-  ar: { 'My actions': 'مهامي', 'Raise a form': 'إنشاء نموذج', 'PTW register': 'سجل التصاريح', 'Actions': 'الإجراءات', 'HSE dashboard': 'لوحة السلامة', 'Weekly reports': 'التقارير الأسبوعية', 'Activity log': 'سجل الحركات', 'Settings': 'الإعدادات', 'Acting as': 'بصفة', 'Sign out': 'خروج', 'All projects': 'كل المشاريع',
+  hi: { 'Appearance': 'दिखावट', 'Auto': 'ऑटो', 'Day': 'दिन', 'Night': 'रात', 'Day mode': 'दिन मोड', 'Night mode': 'रात मोड',
+    'My actions': 'मेरे काम', 'Raise a form': 'फ़ॉर्म भरें', 'PTW register': 'PTW रजिस्टर', 'Actions': 'कार्रवाइयाँ', 'HSE dashboard': 'HSE डैशबोर्ड', 'Weekly reports': 'साप्ताहिक रिपोर्ट', 'Activity log': 'गतिविधि लॉग', 'Settings': 'सेटिंग्स',
+    'Acting as': 'भूमिका', 'Sign out': 'साइन आउट', 'All projects': 'सभी प्रोजेक्ट', 'Awaiting my sign-off': 'मेरे हस्ताक्षर का इंतज़ार', 'Returned / drafts': 'लौटाए गए / ड्राफ़्ट', 'My active permits — close out when done': 'मेरे चालू परमिट — काम पूरा होने पर बंद करें',
+    'Expired permits still open': 'समय-सीमा खत्म, अभी खुले परमिट', '+ Raise a new permit or form': '+ नया परमिट या फ़ॉर्म', 'Live permits on site': 'साइट पर चालू परमिट', 'In review': 'समीक्षा में', 'Expired, not closed': 'समय खत्म, बंद नहीं',
+    'Approve & sign': 'मंज़ूर करें और हस्ताक्षर करें', 'Return to originator': 'बनाने वाले को लौटाएँ', 'Request close-out': 'बंद करने का अनुरोध', 'Sign close-out': 'क्लोज़-आउट पर हस्ताक्षर', 'Return — not ready to close': 'लौटाएँ — बंद करने लायक नहीं',
+    'Suspend — stop work': 'रोकें — काम बंद', 'Reinstate permit': 'परमिट फिर से चालू करें', 'Mark findings closed': 'कमियाँ बंद करें', 'Edit': 'बदलें', 'Cancel form': 'फ़ॉर्म रद्द करें', 'Save draft': 'ड्राफ़्ट सेव करें', 'Cancel': 'रद्द करें', 'Start': 'शुरू करें',
+    'Print / PDF with QR': 'प्रिंट / QR के साथ PDF', 'Audit trail': 'रिकॉर्ड इतिहास', 'Draft': 'ड्राफ़्ट', 'Returned': 'लौटाया गया', 'Active — work may start': 'चालू — काम शुरू कर सकते हैं', 'Suspended — stop work': 'रोका गया — काम बंद',
+    'Close-out in review': 'क्लोज़-आउट समीक्षा में', 'Closed': 'बंद', 'Approved': 'मंज़ूर', 'Recorded': 'दर्ज', 'Open findings': 'खुली कमियाँ', 'Cancelled': 'रद्द', 'Expired — close out': 'समय खत्म — बंद करें',
+    'Corrective actions': 'सुधार कार्रवाइयाँ', 'Open': 'खुले', 'Overdue': 'देरी से', 'Mine': 'मेरे', 'Assigned to me': 'मुझे सौंपे गए', '+ New observation / action': '+ नया अवलोकन / कार्रवाई', 'Assign / edit': 'सौंपें / बदलें', 'Close with photo': 'फ़ोटो के साथ बंद करें', 'Reopen': 'फिर से खोलें',
+    'Notifications': 'सूचनाएँ', 'Mark all read': 'सब पढ़ा हुआ', 'Sign in': 'साइन इन', 'Create account': 'खाता बनाएँ', 'Email': 'ईमेल', 'Password': 'पासवर्ड', 'Full name': 'पूरा नाम', 'Request access': 'एक्सेस का अनुरोध', 'Send request': 'अनुरोध भेजें',
+    'Waiting for approval': 'मंज़ूरी का इंतज़ार', 'Project': 'प्रोजेक्ट', 'Job title': 'पद', 'Photos & attachments': 'फ़ोटो और अटैचमेंट', 'Add photo': 'फ़ोटो जोड़ें', 'VALID': 'मान्य', 'EXPIRED': 'समय खत्म', 'SUSPENDED': 'रोका गया', 'CLOSED': 'बंद', 'NOT YET APPROVED': 'अभी मंज़ूर नहीं',
+    'Signatures': 'हस्ताक्षर', 'Location': 'जगह', 'Date / time': 'तारीख / समय', 'Valid until': 'कब तक मान्य', 'No access': 'एक्सेस नहीं', 'Nothing here.': 'यहाँ कुछ नहीं।', 'Nothing waiting for your signature.': 'आपके हस्ताक्षर के लिए कुछ नहीं।',
+    'No returned or draft forms.': 'कोई लौटाया या ड्राफ़्ट फ़ॉर्म नहीं।', 'No active permits raised by you.': 'आपका कोई चालू परमिट नहीं।', 'No notifications yet.': 'अभी कोई सूचना नहीं।', 'Notify me on this phone': 'इस फ़ोन पर सूचना दें', 'Turn on notifications': 'सूचनाएँ चालू करें',
+    'Install app': 'ऐप इंस्टॉल करें', 'Not now': 'अभी नहीं', 'Read-only access': 'सिर्फ़ देखने का एक्सेस', 'Permits': 'परमिट', 'Confirm it is you': 'पुष्टि करें कि यह आप हैं', 'Choose your password': 'अपना पासवर्ड चुनें', 'Mobile number': 'मोबाइल नंबर', 'Continue': 'आगे बढ़ें',
+    'Back to sign in': 'साइन इन पर वापस', 'New password': 'नया पासवर्ड', 'Repeat the password': 'पासवर्ड दोबारा लिखें', 'Save password and sign in': 'पासवर्ड सेव करें और साइन इन करें', 'Prepared accounts': 'तैयार खाते', 'Prepare a new account': 'नया खाता तैयार करें', 'Prepare account': 'खाता तैयार करें',
+    '& checklists': 'और चेकलिस्ट', 'Permits & checklists': 'परमिट और चेकलिस्ट', 'Checklists': 'चेकलिस्ट', 'Other forms': 'दूसरे फ़ॉर्म', 'All': 'सभी', 'More': 'और', 'Language': 'भाषा', 'Active': 'चालू', 'Expired open': 'समय खत्म, खुले', 'Print': 'प्रिंट',
+    'Forgot password?': 'पासवर्ड भूल गए?', 'Reset your password': 'पासवर्ड रीसेट करें', 'Send reset link': 'रीसेट लिंक भेजें', 'Set a new password': 'नया पासवर्ड बनाएँ', 'Repeat the new password': 'नया पासवर्ड दोबारा लिखें', 'Save password': 'पासवर्ड सेव करें', 'Password changed': 'पासवर्ड बदल गया',
+    'SUBMITTED': 'भेजा गया', 'SENT': 'भेजा गया', 'Who signs this': 'इस पर कौन हस्ताक्षर करेगा', 'Check the route': 'रास्ता जाँचें', 'Confirm and submit': 'पुष्टि करें और भेजें', 'Back to the form': 'फ़ॉर्म पर वापस', 'Invite on WhatsApp': 'WhatsApp पर बुलाएँ',
+    'Ask the department head': 'विभाग प्रमुख से पूछें', 'Download PDF (signed)': 'PDF डाउनलोड (हस्ताक्षर सहित)', 'Word copy (no signatures)': 'Word कॉपी (बिना हस्ताक्षर)', 'Print with QR': 'QR के साथ प्रिंट', 'Position': 'पद', 'Report a problem': 'समस्या बताएँ',
+    'Send to department head': 'विभाग प्रमुख को भेजें', 'Send request to department head': 'विभाग प्रमुख को अनुरोध भेजें', 'Project code': 'प्रोजेक्ट कोड', 'Project name': 'प्रोजेक्ट का नाम', 'A fault in the app': 'ऐप में खराबी', 'A suggestion': 'सुझाव', 'A problem': 'समस्या',
+    'Details': 'विवरण', 'Add project': 'प्रोजेक्ट जोड़ें', 'Mark as handled': 'हो गया', 'Dismiss': 'हटाएँ', 'APPROVED': 'मंज़ूर', 'SIGNED': 'हस्ताक्षरित', 'ACTIVE': 'चालू', 'RETURNED': 'लौटाया गया', 'REINSTATED': 'फिर से चालू', 'CANCELLED': 'रद्द',
+    'My forms': 'मेरे फ़ॉर्म', 'Sub-contractors': 'सब-कॉन्ट्रैक्टर', 'With GCC for approval': 'GCC के पास मंज़ूरी के लिए', 'Returned to you / drafts': 'आपको लौटाए गए / ड्राफ़्ट', 'Nothing to correct.': 'सुधारने को कुछ नहीं।', 'Nothing waiting.': 'कुछ इंतज़ार में नहीं।',
+    'Active permits — ask to close out when the work is done': 'चालू परमिट — काम पूरा होने पर बंद करने को कहें', 'Active permits': 'चालू परमिट', 'With GCC': 'GCC के पास', 'Your access has stopped': 'आपका एक्सेस रोक दिया गया है', 'Your access has ended': 'आपका एक्सेस खत्म हो गया है',
+    'No active permits.': 'कोई चालू परमिट नहीं।', '+ Raise a form': '+ फ़ॉर्म भरें', 'Engineer in charge': 'इंचार्ज इंजीनियर' },
+  ar: { 'My forms': 'نماذجي', 'Sub-contractors': 'مقاولو الباطن', 'With GCC for approval': 'عند GCC للاعتماد', 'Returned to you / drafts': 'معاد إليك / مسودات', 'Nothing to correct.': 'لا شيء للتصحيح.', 'Nothing waiting.': 'لا شيء بالانتظار.', 'Active permits': 'تصاريح سارية', 'With GCC': 'عند GCC', 'Your access has stopped': 'تم إيقاف حسابك', 'Your access has ended': 'انتهت صلاحية حسابك', 'No active permits.': 'لا تصاريح سارية.', '+ Raise a form': '+ إنشاء نموذج', 'Engineer in charge': 'المهندس المسؤول', 'Appearance': 'المظهر', 'Auto': 'تلقائي', 'Day': 'نهاري', 'Night': 'ليلي', 'Day mode': 'الوضع النهاري', 'Night mode': 'الوضع الليلي', 'My actions': 'مهامي', 'Raise a form': 'إنشاء نموذج', 'PTW register': 'سجل التصاريح', 'Actions': 'الإجراءات', 'HSE dashboard': 'لوحة السلامة', 'Weekly reports': 'التقارير الأسبوعية', 'Activity log': 'سجل الحركات', 'Settings': 'الإعدادات', 'Acting as': 'بصفة', 'Sign out': 'خروج', 'All projects': 'كل المشاريع',
     'Awaiting my sign-off': 'بانتظار توقيعي', 'Returned / drafts': 'مُعاد / مسودات', 'My active permits — close out when done': 'تصاريحي السارية — أغلقها عند الانتهاء', 'Expired permits still open': 'تصاريح منتهية لم تُغلق', '+ Raise a new permit or form': '+ إنشاء تصريح أو نموذج جديد',
     'Live permits on site': 'تصاريح سارية بالموقع', 'In review': 'قيد المراجعة', 'Expired, not closed': 'منتهية ولم تُغلق', 'Approve & sign': 'اعتماد وتوقيع', 'Return to originator': 'إعادة لمنشئ الطلب', 'Request close-out': 'طلب إغلاق', 'Sign close-out': 'توقيع الإغلاق', 'Return — not ready to close': 'إعادة — غير جاهز للإغلاق',
     'Suspend — stop work': 'إيقاف — أوقف العمل', 'Reinstate permit': 'إعادة تفعيل التصريح', 'Mark findings closed': 'إغلاق الملاحظات', 'Edit': 'تعديل', 'Cancel form': 'إلغاء النموذج', 'Save draft': 'حفظ مسودة', 'Cancel': 'إلغاء', 'Start': 'ابدأ', 'Print / PDF with QR': 'طباعة / PDF مع QR', 'Audit trail': 'سجل التوقيعات',
@@ -2759,20 +2810,20 @@ const I18N = {
     'VALID': 'ساري', 'EXPIRED': 'منتهي', 'SUSPENDED': 'موقوف', 'CLOSED': 'مغلق', 'NOT YET APPROVED': 'غير معتمد بعد', 'Signatures': 'التوقيعات', 'Location': 'الموقع', 'Date / time': 'التاريخ / الوقت', 'Valid until': 'ساري حتى', 'No access': 'لا توجد صلاحية', 'Nothing here.': 'لا يوجد شيء.', 'Nothing waiting for your signature.': 'لا يوجد شيء بانتظار توقيعك.', 'No returned or draft forms.': 'لا توجد نماذج معادة أو مسودات.', 'No active permits raised by you.': 'لا توجد تصاريح سارية أنشأتها.', 'No notifications yet.': 'لا توجد إشعارات بعد.', 'Notify me on this phone': 'نبّهني على الموبايل', 'Turn on notifications': 'تشغيل الإشعارات', 'Install app': 'تثبيت التطبيق', 'Not now': 'ليس الآن', 'Read-only access': 'صلاحية اطلاع فقط', 'Permits': 'التصاريح', 'Confirm it is you': 'تأكيد الهوية', 'Choose your password': 'اختر كلمة المرور', 'Mobile number': 'رقم الموبايل', 'Continue': 'متابعة', 'Back to sign in': 'رجوع لتسجيل الدخول', 'New password': 'كلمة المرور الجديدة', 'Repeat the password': 'أعد كتابة كلمة المرور', 'Save password and sign in': 'حفظ كلمة المرور والدخول', 'Prepared accounts': 'حسابات مُجهّزة', 'Prepare a new account': 'تجهيز حساب جديد', 'Prepare account': 'تجهيز الحساب', '& checklists': 'وقوائم الفحص', 'Permits & checklists': 'التصاريح وقوائم الفحص', 'Checklists': 'قوائم الفحص', 'Other forms': 'نماذج أخرى', 'All': 'الكل', 'More': 'المزيد', 'Language': 'اللغة', 'Active': 'ساري', 'Expired open': 'منتهية مفتوحة', 'Print': 'طباعة', 'Forgot password?': 'نسيت كلمة المرور؟', 'Reset your password': 'استعادة كلمة المرور', 'Send reset link': 'إرسال رابط الاستعادة', 'Back to sign in': 'رجوع للدخول', 'Set a new password': 'تعيين كلمة مرور جديدة', 'New password': 'كلمة المرور الجديدة', 'Repeat the new password': 'أعد كتابة كلمة المرور الجديدة', 'Save password': 'حفظ كلمة المرور', 'Password changed': 'تم تغيير كلمة المرور', 'SUBMITTED': 'تم الإرسال', 'SENT': 'تم الإرسال', 'Who signs this': 'من سيوقّع', 'Check the route': 'راجع مسار الاعتماد', 'Confirm and submit': 'تأكيد وإرسال', 'Back to the form': 'رجوع للنموذج', 'Invite on WhatsApp': 'دعوة على واتساب', 'Ask the department head': 'إبلاغ رئيس القسم', 'Download PDF (signed)': 'تحميل PDF موقّع', 'Word copy (no signatures)': 'نسخة Word بدون توقيعات', 'Print with QR': 'طباعة مع QR', 'Position': 'الوظيفة', 'Report a problem': 'بلاغ أو اقتراح', 'Send to department head': 'إرسال لرئيس القسم', 'Send request to department head': 'إرسال الطلب لرئيس القسم', 'Project code': 'كود المشروع', 'Project name': 'اسم المشروع', 'A fault in the app': 'عطل في التطبيق', 'A suggestion': 'اقتراح', 'A problem': 'مشكلة', 'Details': 'التفاصيل', 'Add project': 'إضافة المشروع', 'Mark as handled': 'تم التعامل', 'Dismiss': 'تجاهل', 'APPROVED': 'معتمد', 'SIGNED': 'تم التوقيع', 'ACTIVE': 'ساري', 'RETURNED': 'مُعاد', 'REINSTATED': 'أُعيد تفعيله', 'CANCELLED': 'ملغي' }
 };
 let LANG = (() => { try { const l = localStorage.getItem('lang'); return LANGS[l] ? l : 'en'; } catch { return 'en'; } })();   // a saved language that no longer exists falls back to English
-function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; location.reload(); }
+function setLang(l) { LANG = LANGS[l] ? l : 'en'; try { localStorage.setItem('lang', LANG); } catch {} document.documentElement.lang = LANG; document.documentElement.dir = RTL(LANG) ? 'rtl' : 'ltr'; location.reload(); }
+const PFX = { ar: [['Awaiting ', 'بانتظار '], ['Returned by ', 'أعاده '], ['Taken back by ', 'سحبه '], ['Work stopped by ', 'أوقف العمل: ', x => x.replace(' — before it was active', ' — قبل التفعيل')]],
+  hi: [['Awaiting ', 'इंतज़ार: '], ['Returned by ', 'लौटाया: '], ['Taken back by ', 'वापस लिया: '], ['Work stopped by ', 'काम रोका: ', x => x.replace(' — before it was active', ' — चालू होने से पहले')]] };
 function translateDOM(root = document.body) {
   if (LANG === 'en') return; const dict = I18N[LANG]; if (!dict) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest('fieldset,.printsheet,textarea,script,style,select:not([data-acting]):not(#projsel)') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
   const list = []; while (w.nextNode()) list.push(w.currentNode);
   for (const n of list) { const raw = n.nodeValue, k = raw.trim(); if (!k) continue; let tr = dict[k];
-    if (!tr && k.startsWith('Awaiting ')) tr = 'بانتظار ' + k.slice(9);
-    if (!tr && k.startsWith('Returned by ')) tr = 'أعاده ' + k.slice(12);
-    if (!tr && k.startsWith('Taken back by ')) tr = 'سحبه ' + k.slice(14);
-    if (!tr && k.startsWith('Work stopped by ')) tr = 'أوقف العمل: ' + k.slice(16).replace(' — before it was active', ' — قبل التفعيل');
+    if (!tr) for (const [p, t, more] of PFX[LANG] || []) if (k.startsWith(p)) { tr = t + (more ? more(k.slice(p.length)) : k.slice(p.length)); break; }
     if (tr && tr !== k) n.nodeValue = raw.replace(k, tr); }
   $$('input[placeholder],textarea[placeholder]', root).forEach(e => { const t = dict[e.placeholder]; if (t) e.placeholder = t; });
 }
-if (LANG !== 'en') { document.documentElement.lang = LANG; document.documentElement.dir = 'rtl'; let tt; new MutationObserver(() => { clearTimeout(tt); tt = setTimeout(() => translateDOM(), 30); }).observe(document.body, { childList: true, subtree: true, characterData: false }); }
+if (LANG === 'hi' && !document.getElementById('fdeva')) document.head.insertAdjacentHTML('beforeend', '<link id="fdeva" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">');
+if (LANG !== 'en') { document.documentElement.lang = LANG; document.documentElement.dir = RTL(LANG) ? 'rtl' : 'ltr'; let tt; new MutationObserver(() => { clearTimeout(tt); tt = setTimeout(() => translateDOM(), 30); }).observe(document.body, { childList: true, subtree: true, characterData: false }); }
 
 /* ---------- electronic signature ---------- */
 S.mySig = null;
@@ -3017,6 +3068,7 @@ function routePlan(f, d) {
 }
 const inviteText = (role, proj) => `You are needed on GCC HSE Hub as ${ROLES[role]} for project ${proj} ${projName(proj)} to sign permits and forms.\n1. Open ${location.origin + location.pathname}\n2. Create an account\n3. Ask for the role "${ROLES[role]}" on ${proj} ${projName(proj)}\n\nمطلوب توقيعك على تصاريح مشروع ${proj} ${projName(proj)} بصفة ${ROLES[role]}. افتح الرابط واعمل حساب واطلب الصفة دي.`;
 function routeBoxHTML(f, d) {
+  if (isSub()) { const fl = baseFlow(f); return `<div class="rtbox paper"><h3>Who signs this</h3><p class="sub">First <b>${esc(nm(member().sponsor))}</b> (engineer in charge), then ${fl.steps.length ? fl.steps.map(s => esc(ROLES[s.r])).join(' → ') : 'nobody else'}${fl.close ? '. When the work is done you ask for close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}.</p></div>`; }
   const plan = routePlan(f, d); if (!plan.length) return '';
   const me = member(), mgr = me.manager && me.manager !== S.me && S.members[me.manager] ? me.manager : null;
   return `<div class="rtbox paper"><h3>Who signs this</h3>${!d.proj ? '<p class="sub">Choose the project first — the people who sign depend on it.</p>' : `<p class="sub">Pick the person for each signature on ${esc(projFull(d.proj))}. You will see the whole route again before you submit.</p>
@@ -3034,9 +3086,9 @@ function closeRoute() { const o = $('#route'); if (o) { o.remove(); document.doc
 function showRoute(f, d, plan, go, keepDraft) {
   closeRoute();
   const me = member(), mgr = me.manager && me.manager !== S.me && S.members[me.manager] ? me.manager : null, fl = baseFlow(f);
-  const who = p => p.u === '*' ? p.people.map(x => x.name).join(', ') + ' — any one of them' : (x => x ? x.name + (x.job ? ' — ' + x.job : '') : '')(p.people.find(x => x.id === p.u));
+  const who = p => p.u === '*' ? (p.people.length ? p.people.map(x => x.name).join(', ') + ' — any one of them' : 'GCC ' + ROLES[p.r] + ' on the project') : (x => x ? x.name + (x.job ? ' — ' + x.job : '') : '')(p.people.find(x => x.id === p.u));
   const rows = [{ t: 'Raised by you', role: myPos() || '', n: S.myName }];
-  if (mgr) rows.push({ t: 'Line manager approval', role: 'Line manager', n: nm(mgr) + (S.members[mgr].job ? ' — ' + S.members[mgr].job : '') });
+  if (mgr) rows.push({ t: isSub() ? 'Engineer in charge' : 'Line manager approval', role: isSub() ? 'Engineer in charge' : 'Line manager', n: nm(mgr) + (S.members[mgr].job ? ' — ' + S.members[mgr].job : '') });
   plan.filter(p => p.kind === 's').forEach(p => rows.push({ t: p.t, role: ROLES[p.r], n: who(p) }));
   if (fl.close) { rows.push({ t: 'Active — work may start', role: '', n: '' }, { t: 'Close-out requested', role: '', n: 'You, when the work is finished' });
     plan.filter(p => p.kind === 'c').forEach(p => rows.push({ t: p.t, role: ROLES[p.r] + ' · close-out', n: who(p) })); rows.push({ t: 'Closed', role: '', n: '' }); }
@@ -4034,6 +4086,103 @@ function bindPeople(v) { const box = $('#people', v); if (!box) return;
 // the projects picked in an open editor (All projects = ['ALL'])
 const pickedProjects = card => $('[data-pjall]', card)?.checked ? ['ALL'] : $$('[data-pj]:checked', card).map(e => e.dataset.pj);
 document.addEventListener('change', e => { if (e.target.matches('[data-pjall]')) $$('[data-pj]', e.target.closest('.pedit')).forEach(x => { x.disabled = e.target.checked; }); });
+
+/* ---------- sub-contractor accounts (v29, supabase/16_subcontractors.sql) ---------- */
+// the forms a sub-contractor may ever be given — same list as hse_sub_forms() in 16 (tests/test_sql.mjs compares them)
+const SUB_FORMS = ['F008','F011','F012','F013','F014','F015','F016','F020','F014A','F017P','F047','F048','F060','F066','F069','F080','F081','F083','F091','F001','F002','F023','F004','F061','F009','F010','F017','F018','F025','F027','F028','F029','F030','F031','F032','F036','F037','F038','F039','F043','F044','F046','F049','F050','F052','F052A','F053','F055','F057','F058','F066A','F067','F068','F082','F093'];
+const isSub = () => member().kind === 'sub';
+const subLive = () => isSub() && member().status === 'approved' && (member().until || 0) > Date.now();
+const SPONSOR_ROLES = ['ENG', 'HSE', 'CM'];
+const canSponsor = () => !isSub() && approved() && (S.admin || SPONSOR_ROLES.some(r => (member().roles || []).includes(r)));
+const nmc = id => { const m = S.members[id]; return nm(id) + (m?.kind === 'sub' && m.company ? ' (' + m.company + ')' : ''); };   // a sub-contractor is shown with its company
+const SUB_MAX = 183 * 864e5, dayEnd = s => new Date(s + 'T23:59:59').getTime(), isoDay = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+// a sub-contractor reads no member list (16): the names on its own forms come from sub_people()
+function subPeople(fetch = true) { if (!isSub()) return;
+  (S.subPpl || []).forEach(p => { if (!S.members[p.id]) S.members[p.id] = { id: p.id, name: p.name, job: p.job, status: 'approved', roles: [], projects: [], _ro: 1 }; });
+  if (fetch && S.sb?.rpc) S.sb.rpc('sub_people').then(({ data }) => { if (!Array.isArray(data)) return; const k = JSON.stringify(data); if (k === S.subPplK) return; S.subPplK = k; S.subPpl = data; subPeople(false); paint(); }).catch(() => {}); }
+const subState = m => m.status === 'stopped' ? ['Stopped', 'rej'] : (m.until || 0) <= Date.now() ? ['Ended', 'rej'] : !liveMember(m.sponsor) ? ['Engineer has no access', 'rej'] : m.until - Date.now() < 7 * 864e5 ? ['Ends ' + fmtD(isoDay(m.until)), 'pen'] : ['Active', 'ok'];
+const subsAll = () => Object.entries(S.members).filter(([, m]) => m.kind === 'sub').map(([id, m]) => ({ ...m, id }));
+// which accounts this person looks after: their own; HSE also those on their projects; a department head all
+const subsMine = () => subsAll().filter(m => S.admin || m.sponsor === S.me || ((member().roles || []).includes('HSE') && (m.projects || []).some(p => myProjects().includes(p))));
+const subRights = m => ({ all: S.admin || m.sponsor === S.me, forms: S.admin || m.sponsor === S.me || (member().roles || []).includes('HSE') });
+const subFormsHTML = (sel, dis) => { const cats = [...new Set(SUB_FORMS.map(id => FORM[id]?.cat).filter(Boolean))];
+  return `<div class="sfx">${cats.map(c => `<fieldset class="sfc"><legend>${esc(c)} <button type="button" class="ghost sm" data-sfall="${esc(c)}" ${dis ? 'disabled' : ''}>All</button></legend><div class="chks">${SUB_FORMS.filter(id => FORM[id]?.cat === c).map(id => `<label class="ck"><input type="checkbox" data-sf="${id}" data-c="${esc(c)}" ${sel.includes(id) ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${esc(FORM[id].title)}</span></label>`).join('')}</div></fieldset>`).join('')}</div>`; };
+const subProjHTML = (sel, dis) => { const mine = myProjects(); return `<div class="chks">${S.cfg.projects.filter(p => mine.includes(p.code) || sel.includes(p.code)).map(p => `<label class="ck"><input type="checkbox" data-sp="${esc(p.code)}" ${sel.includes(p.code) ? 'checked' : ''} ${dis || !mine.includes(p.code) ? 'disabled' : ''}><span>${esc(p.code)} <span class="sub">${esc(p.name)}</span></span></label>`).join('')}</div>`; };
+const subMsg = (name, login, mobile) => `GCC HSE Hub — an account is ready for you, ${name}.\n1. Open ${location.origin + location.pathname}\n2. Sign in with: ${login}\n3. Confirm your mobile number ${mobile} and choose your own password.\n\nتم تجهيز حساب لك على GCC HSE Hub. افتح الرابط، ادخل بـ ${login}، أكّد رقم موبايلك واختر كلمة السر.`;
+const waLink = (mobile, text) => `https://wa.me/${String(mobile || '').replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+async function loadSubInv() { if (!S.sb) return; const { data } = await S.sb.from('invites').select('id,data'); S.subInv = (data || []).filter(i => i.data?.kind === 'sub' && (S.admin || i.data.by === S.me)); S.subInvAt = Date.now(); paint(); }
+function viewSubs(v) {
+  if (!canSponsor()) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">Engineers, HSE officers and construction managers prepare sub-contractor accounts.</p></div></div>'; return; }
+  if (!S.subInvAt || Date.now() - S.subInvAt > 30000) loadSubInv();
+  const list = subsMine().sort((a, b) => (a.company || '').localeCompare(b.company || '') || (a.name || '').localeCompare(b.name || '')), inv = (S.subInv || []).filter(i => ['waiting', 'locked'].includes(i.data.status || 'waiting'));
+  const open = S.subOpen || (S.subOpen = new Set()), mineP = myProjects().filter(c => c !== 'ALL');
+  const row = m => { const st = subState(m), rt = subRights(m), op = open.has(m.id);
+    return `<div class="prow${op ? ' open' : ''}" data-sub="${esc(m.id)}"><div class="ph"><div class="pn"><b>${esc(m.name || '—')}</b><span class="sub">${esc(m.company || '')} · ${esc(m.mobile || '')}</span></div>
+      <div class="pw"><span class="tag ${st[1]}">${esc(st[0])}</span><span class="pp">${esc((m.projects || []).join(', '))}</span><span class="sub">${(m.forms || []).length} form${(m.forms || []).length === 1 ? '' : 's'} · until ${esc(fmtD(isoDay(m.until || 0)))}</span>${m.sponsor !== S.me ? `<span class="sub">engineer in charge: ${esc(nm(m.sponsor))}</span>` : ''}</div>
+      <div class="pa"><button type="button" class="ghost sm" data-subedit>${op ? 'Close' : 'Edit'}</button></div></div>
+      ${op ? `<div class="pedit"><div class="pf"><span class="lbl">Forms they may raise</span>${subFormsHTML(m.forms || [], !rt.forms)}</div>
+        <div class="pf"><span class="lbl">Projects</span>${subProjHTML(m.projects || [], !rt.all)}</div>
+        <div class="pf"><span class="lbl">Access ends on</span><input type="date" data-suntil value="${esc(isoDay(m.until || Date.now()))}" max="${isoDay(Date.now() + SUB_MAX)}" ${rt.all ? '' : 'disabled'}></div>
+        ${S.admin ? `<div class="pf"><span class="lbl">Engineer in charge — signs first on everything they raise</span><select data-ssp>${Object.entries(S.members).filter(([id, x]) => x.kind !== 'sub' && liveMember(id) && (x.admin || SPONSOR_ROLES.some(r => (x.roles || []).includes(r)))).map(([id, x]) => `<option value="${esc(id)}" ${id === m.sponsor ? 'selected' : ''}>${esc(x.name || 'User')}${x.job ? ' · ' + esc(x.job) : ''}</option>`).join('')}</select></div>` : ''}
+        <div class="bar"><button class="btn sm" data-subsave>Save</button>${m.status === 'stopped' ? (rt.all ? '<button class="ghost sm" data-substart>Start again</button>' : '') : '<button class="ghost sm danger" data-substop>Stop this account</button>'}</div><p class="err" data-suberr role="alert"></p></div>` : ''}</div>`; };
+  v.innerHTML = `<div id="subsv"><div class="band head"><div><h1>Sub-contractors</h1><p class="lede">Accounts for the sub-contractors working under you. They raise only the forms you open for them, on your projects, and see only their own forms. Every form they send comes to you first; after you approve it, it follows the form’s normal chain.</p></div>
+     <div class="stats"><div><b>${list.filter(m => subState(m)[1] !== 'rej').length}</b><span>Active accounts</span></div><div><b>${inv.length}</b><span>Waiting to sign in</span></div></div></div>
+   <details class="band" id="subnew" ${list.length || inv.length ? (S.subDone ? 'open' : '') : 'open'}><summary><h2 style="display:inline">Prepare an account</h2></summary>
+    <form id="sbf" novalidate><div class="flds"><div class="fld"><label for="sb_name">Full name<b class="req">*</b></label><input id="sb_name" autocomplete="off"></div>
+     <div class="fld"><label for="sb_co">Company<b class="req">*</b></label><input id="sb_co" autocomplete="off" placeholder="e.g. ABC Scaffolding LLC"></div>
+     <div class="fld"><label for="sb_mob">Mobile (WhatsApp)<b class="req">*</b></label><input id="sb_mob" type="tel" inputmode="tel" placeholder="+9715…" autocomplete="off"></div>
+     <div class="fld"><label for="sb_em">Email</label><input id="sb_em" type="email" inputmode="email" autocapitalize="none" autocomplete="off" placeholder="Leave empty if they have none"></div>
+     <div class="fld"><label for="sb_job">Position</label><input id="sb_job" autocomplete="off" placeholder="e.g. Scaffolding supervisor"></div>
+     <div class="fld"><label for="sb_until">Access ends on<b class="req">*</b></label><input id="sb_until" type="date" value="${isoDay(Date.now() + SUB_MAX)}" min="${isoDay(Date.now() + 864e5)}" max="${isoDay(Date.now() + SUB_MAX)}"><span class="sub">The end of their contract — at most 6 months; you can extend it later.</span></div></div>
+     <div class="pf"><span class="lbl">Projects<b class="req">*</b></span>${subProjHTML(mineP.length === 1 ? mineP : [], false)}</div>
+     <div class="pf"><span class="lbl">Forms they may raise<b class="req">*</b> <span class="sub">— only the forms of their own work; HSE on the project can change this too</span></span>${subFormsHTML([], false)}</div>
+     <div class="bar"><button class="btn" type="submit">Prepare account</button></div><p class="err" id="sb_err" role="alert"></p></form><div id="sb_done">${S.subDone ? `<div class="note" style="margin-top:12px"><b>Account ready for ${esc(S.subDone.name)}.</b> They sign in with <b>${esc(S.subDone.email)}</b>, confirm the mobile ${esc(S.subDone.mobile)} and choose their own password.<div class="bar" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${waLink(S.subDone.mobile, subMsg(S.subDone.name, S.subDone.email, S.subDone.mobile))}">Send it on WhatsApp</a></div></div>` : ''}</div></details>
+   ${inv.length ? `<div class="band"><h2>Waiting for their first sign-in <span class="n">${inv.length}</span></h2>${inv.map(i => `<div class="prow" data-inv="${esc(i.id)}"><div class="ph"><div class="pn"><b>${esc(i.data.name)}</b><span class="sub">${esc(i.data.company || '')} · ${esc(i.data.mobile || '')}</span></div>
+      <div class="pw"><span class="tag ${i.data.status === 'locked' ? 'rej' : 'pen'}">${i.data.status === 'locked' ? 'Locked — 5 wrong mobile numbers' : 'Not signed in yet'}</span><span class="sub">sign in with <b>${esc(i.id)}</b></span>${i.data.by !== S.me ? `<span class="sub">by ${esc(nm(i.data.by))}</span>` : ''}</div>
+      <div class="pa"><a class="btn sm" target="_blank" rel="noopener" href="${waLink(i.data.mobile, subMsg(i.data.name, i.id, i.data.mobile))}">Send on WhatsApp</a>${i.data.status === 'locked' ? '<button type="button" class="ghost sm" data-invunlock>Unlock</button>' : ''}<button type="button" class="ghost sm danger" data-invdel>Cancel</button></div></div></div>`).join('')}</div>` : ''}
+   <div class="band"><h2>Accounts <span class="n">${list.length}</span></h2>${list.length ? `<div class="pgrp" style="border:1px solid var(--line);border-radius:10px;background:var(--paper)">${list.map(row).join('')}</div>` : '<p class="empty">No sub-contractor accounts yet.</p>'}</div></div>`;
+  const sel = (box, a) => $$(`[${a}]:checked`, box).map(e => e.getAttribute(a));
+  $('#subsv').onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sfall != null) { const box = b.closest('fieldset'), all = $$('[data-sf]', box), on = all.some(x => !x.checked); all.forEach(x => { if (!x.disabled) x.checked = on; }); S.dirty = route(); return; }
+    const r = b.closest('[data-sub]'), iv = b.closest('[data-inv]');
+    if (r && b.matches('[data-subedit]')) { const id = r.dataset.sub; open.has(id) ? open.delete(id) : open.add(id); S.dirty = null; render(); return; }
+    if (iv && b.matches('[data-invdel]')) { if (!confirm('Cancel this account? The link will no longer work.')) return; const { error } = await S.sb.from('invites').delete().eq('id', iv.dataset.inv); if (error) toast('Not cancelled: ' + error.message, 1); else { toast('Cancelled'); loadSubInv(); } return; }
+    if (iv && b.matches('[data-invunlock]')) { const i = S.subInv.find(x => x.id === iv.dataset.inv); const { error } = await S.sb.from('invites').update({ data: { ...i.data, status: 'waiting', tries: 0 } }).eq('id', i.id); if (error) toast('Not unlocked: ' + error.message, 1); else { toast('Unlocked — they can try again'); loadSubInv(); } return; }
+    if (!r) return; const id = r.dataset.sub, m = S.members[id], err = t => { $('[data-suberr]', r).textContent = t || ''; };
+    const send = async (patch, ok) => { b.disabled = true; const { error } = await S.sb.rpc('sub_set', { sid: id, patch }); b.disabled = false; if (error) { err(error.message); return; } open.delete(id); S.dirty = null; toast(ok); loaders.members?.(); render(); };
+    if (b.matches('[data-substop]')) { if (!confirm(`Stop ${m.name}'s account? They will not be able to sign in or send forms until it is started again.`)) return; return send({ status: 'stopped' }, 'Account stopped'); }
+    if (b.matches('[data-substart]')) return send({ status: 'approved' }, 'Account started again');
+    if (b.matches('[data-subsave]')) { const rt = subRights(m), forms = sel(r, 'data-sf'), patch = { forms };
+      if (!forms.length) return err('Leave at least one form, or stop the account.');
+      if (rt.all) { const projects = sel(r, 'data-sp').concat((m.projects || []).filter(p => !myProjects().includes(p))), u = $('[data-suntil]', r).value;
+        if (!projects.length) return err('Pick at least one project.'); if (!u || dayEnd(u) > Date.now() + SUB_MAX + 864e5) return err('The end date can be at most 6 months from today.');
+        Object.assign(patch, { projects: [...new Set(projects)], until: dayEnd(u) }); }
+      if (S.admin && $('[data-ssp]', r) && $('[data-ssp]', r).value !== m.sponsor) patch.sponsor = $('[data-ssp]', r).value;
+      return send(patch, 'Saved'); } };
+  $('#sbf').onsubmit = async e => { e.preventDefault(); const g = id => $('#' + id).value.trim(), f = $('#sbf'), err = t => { $('#sb_err').textContent = t || ''; };
+    const name = g('sb_name').replace(/\s+/g, ' '), company = g('sb_co').replace(/\s+/g, ' '), mobile = g('sb_mob'), job = g('sb_job'), u = g('sb_until'), projects = sel(f, 'data-sp'), forms = sel(f, 'data-sf');
+    let email = g('sb_em').toLowerCase();
+    if (!name || !company || String(mobile).replace(/\D/g, '').length < 9) return err('Enter the name, the company and a mobile number with WhatsApp.');
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) return err('That email does not look right — or leave it empty.');
+    if (!projects.length) return err('Pick at least one project.'); if (!forms.length) return err('Pick the forms they may raise.');
+    if (!u || dayEnd(u) <= Date.now() || dayEnd(u) > Date.now() + SUB_MAX + 864e5) return err('The end date must be within the next 6 months.');
+    // no email: a login of their own that can never receive mail (.invalid is reserved and cannot be registered)
+    if (!email) email = (name.split(' ')[0].toLowerCase().normalize('NFKD').replace(/[^a-z]/g, '') || 'sub') + '.' + String(Math.floor(1000 + Math.random() * 9000)) + '@sub.gcchse.invalid';
+    const data = { kind: 'sub', name, company, mobile, job, email, projects, forms, until: Math.min(dayEnd(u), Date.now() + SUB_MAX), by: S.me, at: Date.now() };
+    const btn = $('#sbf button[type=submit]'); btn.disabled = true;
+    const { error } = await S.sb.from('invites').insert({ id: email, data, updated_at: new Date().toISOString() }); btn.disabled = false;
+    if (error) return err(/duplicate|already exists/i.test(error.message) ? 'This email is already used for an account.' : error.message);
+    S.dirty = null; S.subDone = { name, email, mobile }; toast('Account prepared'); render(); loadSubInv(); };
+}
+// what a sub-contractor sees first: its own forms, and who they go to
+function viewSubHome(v) { const m = member(), rs = visible(), eng = nm(m.sponsor);
+  const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
+  const days = Math.ceil(((m.until || 0) - Date.now()) / 864e5);
+  v.innerHTML = `<div class="band head"><div><h1>My forms</h1><p class="lede">${esc(m.company || '')} · Every form you send goes to <b>${esc(eng)}</b> first, then to GCC HSE as the form requires.</p>${days <= 14 ? `<p class="note">Your access ends in ${days} day${days === 1 ? '' : 's'} (${esc(fmtD(isoDay(m.until)))}). Ask ${esc(eng)} to extend it if your work continues.</p>` : ''}</div>
+     <div class="stats"><div><b>${rs.filter(r => ['review', 'closing'].includes(r.status)).length}</b><span>With GCC</span></div><div><b>${rs.filter(r => r.status === 'active').length}</b><span>Active permits</span></div></div></div>
+   <div class="band lanes">${sec('Returned to you / drafts', rs.filter(r => ['returned', 'draft'].includes(r.status)), 'Nothing to correct.')}${sec('With GCC for approval', rs.filter(r => ['review', 'closing'].includes(r.status)), 'Nothing waiting.')}${sec('Active permits — ask to close out when the work is done', rs.filter(r => ['active', 'suspended'].includes(r.status) && FORM[r.form].ptw), 'No active permits.')}</div>
+   <div class="band"><a class="btn" href="#forms">+ Raise a form</a></div>`;
+}
 
 /* ---------- what each form is for (hover card on "Raise a form") ----------
    FHELP[id] = [what it is, when to use it, Arabic what, Arabic when]. Picture: site/tpl/thumb/<id>.jpg (page 1 of the company's blank form,
