@@ -453,7 +453,8 @@ button.pill{font:inherit;cursor:pointer}[data-route]{cursor:pointer}[data-route]
 .sigfile{display:block;max-width:300px;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}.sigfile.sm{max-width:180px}
 #sgnew{width:100%;max-width:520px;height:auto;aspect-ratio:520/160;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none}
 /* organisation chart: a top-down tree on wide screens, an indented list on a phone */
-.orgwrap{overflow:auto;padding:4px 0 12px}.otop{border:2px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px;color:var(--mute);font-size:13px;text-align:center}
+.orgwrap{overflow:auto;padding:4px 0 12px}
+.olanes{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}.olane{flex:0 1 auto;min-width:240px;max-width:100%;overflow-x:auto;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 14px;background:color-mix(in srgb,var(--paper) 60%,transparent)}.olane>h3{margin:0 0 8px;font-size:15px}.olane .otop{margin-bottom:12px}.ocard .ow{font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:3px;margin-top:2px}.ocard.dropw{border-style:dashed}@media(max-width:899px){.olanes{flex-direction:column}.olane{min-width:0;width:100%}}.otop{border:2px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px;color:var(--mute);font-size:13px;text-align:center}
 .org,.org ul{list-style:none;margin:0;padding:0}
 .ocard{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:170px;max-width:220px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;text-align:start;position:relative}
 .ocard b{line-height:1.2}.ocard .oj{font-size:12.5px;color:var(--mute)}.ocard .or{display:flex;flex-wrap:wrap;gap:3px}.ocard .op{font-size:12px;font-weight:700}
@@ -2634,7 +2635,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'bef87aaeecd1';
+const BUILD = '3b4b7dd62766';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -4538,10 +4539,22 @@ function viewSubHome(v) { const m = member(), rs = visible(), eng = nm(m.sponsor
 const JOB_ROLES = [[/qa\s*\/?\s*qc|quality/i, 'QC'], [/hse|hsse|safety|health/i, 'HSE'], [/construction manager|\bcm\b|site manager/i, 'CM'], [/project manager|project director|\bpm\b/i, 'PM'],
   [/lifting|appointed person|rigger/i, 'LS'], [/logistic|store/i, 'LOG'], [/electric/i, 'ELE'], [/supervisor|foreman|charge ?hand/i, 'SUP'], [/security|guard|gate/i, 'SEC'], [/engineer|planning/i, 'ENG']];
 const rolesForJob = job => { const out = []; for (const [re, r] of JOB_ROLES) if (re.test(job || '') && !out.includes(r)) { out.push(r); if (r !== 'ENG') break; } return out.length ? out.slice(0, 1) : []; };
+// departments (owner, 2026-12-16: "the other departments must be connected as working WITH, flat, not under — a CM cannot be put under safety").
+// A reporting line (members.manager) is drawn only inside one department; a link to someone in another department is drawn as "works with", side by side.
+const DEPTS = [['HSE', 'Health, safety & environment'], ['CON', 'Construction'], ['QC', 'Quality (QA/QC)'], ['PLN', 'Planning'], ['LOG', 'Logistics & stores'], ['SEC', 'Security'], ['OTH', 'Other']];
+const DEPT_NAME = Object.fromEntries(DEPTS);
+function deptOf(m) { if (m?.dept && DEPT_NAME[m.dept]) return m.dept; const j = m?.job || '', r = m?.roles || [];
+  if (/hse|hsse|safety|health|environment/i.test(j)) return 'HSE'; if (/qa\s*\/?\s*qc|quality/i.test(j)) return 'QC'; if (/planning|planner/i.test(j)) return 'PLN';
+  if (/logistic|store/i.test(j)) return 'LOG'; if (/security|guard/i.test(j)) return 'SEC';
+  if (/engineer|construction|project|site|supervisor|foreman|manager|director|lifting|electric/i.test(j)) return 'CON';
+  if (r.includes('HSE')) return 'HSE'; if (r.includes('QC')) return 'QC'; if (r.some(x => ['CM', 'PM', 'ENG', 'SUP', 'LS', 'ELE'].includes(x))) return 'CON'; if (r.includes('LOG')) return 'LOG'; if (r.includes('SEC')) return 'SEC';
+  return 'OTH'; }
 function orgNodes() { const N = {}, byEmail = {}, live = id => { const m = S.members[id]; return m && m.kind !== 'sub' && (m.admin || m.status === 'approved'); };
   Object.entries(S.members).forEach(([id, m]) => { if (live(id)) { N[id] = { id, m, kind: 'member' }; if (m.email) byEmail[m.email.toLowerCase()] = id; } });
   (S.invites || []).filter(i => i.status !== 'active' && i.kind !== 'sub').forEach(i => { N['inv:' + i.id] = { id: 'inv:' + i.id, m: i, kind: 'invite' }; byEmail[i.id] = byEmail[i.id] || 'inv:' + i.id; });
-  Object.values(N).forEach(n => { const p = n.kind === 'member' ? n.m.manager : byEmail[(n.m.managerEmail || '').toLowerCase()]; n.parent = p && N[p] && p !== n.id ? p : null; });
+  Object.values(N).forEach(n => { n.dept = deptOf(n.m); });
+  Object.values(N).forEach(n => { const p = n.kind === 'member' ? n.m.manager : byEmail[(n.m.managerEmail || '').toLowerCase()]; const ok = p && N[p] && p !== n.id ? p : null;
+    n.parent = ok && N[ok].dept === n.dept ? ok : null; n.works = [...new Set([...(ok && N[ok].dept !== n.dept ? [ok] : []), ...(n.m.works || []).filter(x => N[x] && x !== n.id)])]; n.crossMgr = ok && N[ok].dept !== n.dept ? ok : null; });
   // a loop in the data (A under B under A) is cut where it closes, so every person shows once
   Object.values(N).forEach(n => { const seen = new Set([n.id]); let p = n.parent; while (p) { if (seen.has(p)) { n.parent = null; break; } seen.add(p); p = N[p].parent; } });
   return N; }
@@ -4551,18 +4564,24 @@ function orgCardHTML(n) { const m = n.m, inv = n.kind === 'invite', pj = (m.proj
   return `<div class="ocard${inv ? ' inv' : ''}${m.admin ? ' head' : ''}${S.orgSel === n.id ? ' sel' : ''}" data-o="${esc(n.id)}" ${S.admin && n.id !== S.me ? 'draggable="true"' : ''} tabindex="0" role="button" aria-label="${esc(m.name || '')}">
     <b>${esc(m.name || '—')}</b><span class="oj">${esc(m.job || (m.admin ? 'Department head' : ''))}</span>
     <span class="or">${m.admin ? '<i class="rp h">Head</i>' : ''}${(m.roles || []).map(r => `<i class="rp" title="${esc(ROLES[r] || r)}">${esc(r)}</i>`).join('')}</span>
-    <span class="op">${esc(pj || 'no project')}</span>${inv ? '<span class="tag pen">Not signed in yet</span>' : ''}</div>`; }
+    <span class="op">${esc(pj || 'no project')}</span>${inv ? '<span class="tag pen">Not signed in yet</span>' : ''}
+    ${(n.works || []).length ? `<span class="ow">↔ works with ${n.works.map(w => esc((S.orgN?.[w]?.m.name || '').split(' ').slice(0, 2).join(' ')) + ` <small>(${esc(S.orgN?.[w]?.dept || '')})</small>`).join(', ')}</span>` : ''}
+    ${n.crossMgr ? `<span class="tag bad" title="The line manager on file signs this person's requests. Pick one in their own department.">Line manager in another department</span>` : ''}</div>`; }
 function orgTreeHTML(N, id) { const kids = orgKids(N, id); return `<li>${orgCardHTML(N[id])}${kids.length ? `<ul>${kids.map(k => orgTreeHTML(N, k.id)).join('')}</ul>` : ''}</li>`; }
 function orgPanelHTML(N) { const n = N[S.orgSel]; if (!n) return '<p class="sub">Click a person to see what you can do. Drag a person onto another to move them under that person.</p>';
   const m = n.m, inv = n.kind === 'invite', boss = n.parent && N[n.parent], top = n.parent ? N[n.parent].parent : null;
-  const others = Object.values(N).filter(x => x.id !== n.id && !orgUnder(N, n.id, x.id)).sort((a, b) => (a.m.name || '').localeCompare(b.m.name || ''));
+  const others = Object.values(N).filter(x => x.id !== n.id && x.dept === n.dept && !orgUnder(N, n.id, x.id)).sort((a, b) => (a.m.name || '').localeCompare(b.m.name || ''));
+  const outside = Object.values(N).filter(x => x.id !== n.id && x.dept !== n.dept && x.kind === 'member').sort((a, b) => a.dept.localeCompare(b.dept) || (a.m.name || '').localeCompare(b.m.name || ''));
   const mine = (m.projects || []), all = mine.includes('ALL');
   return `<div class="opanel" data-op="${esc(n.id)}"><h3>${esc(m.name || '')} <span class="sub">${esc(m.job || '')}</span></h3>
-   <p class="sub">${boss ? 'Reports to <b>' + esc(boss.m.name || '') + '</b>' : 'Top of the chart'}${inv ? ' · account prepared, not signed in yet' : ''}</p>
+   <p class="sub">${esc(DEPT_NAME[n.dept])} · ${boss ? 'Reports to <b>' + esc(boss.m.name || '') + '</b>' : 'Top of the department'}${inv ? ' · account prepared, not signed in yet' : ''}</p>
+   ${n.crossMgr ? `<p class="note bad">The line manager on file is <b>${esc(N[n.crossMgr].m.name || '')}</b> (${esc(DEPT_NAME[N[n.crossMgr].dept])}), another department — they sign ${esc((m.name || '').split(' ')[0])}'s requests as line manager. Pick a manager in ${esc(DEPT_NAME[n.dept])} below; ${esc((N[n.crossMgr].m.name || '').split(' ')[0])} stays linked as “works with”.</p>` : ''}
    <div class="bar">${n.parent ? `<button class="ghost sm" data-oa="up">Move up a level${top ? ' (under ' + esc(N[top].m.name || '') + ')' : ' (to the top)'}</button>` : ''}
      <button class="btn sm" data-oa="add">+ Add someone under ${esc((m.name || '').split(' ')[0])}</button></div>
-   <div class="flds"><div class="fld"><label>Move under</label><select data-of="parent"><option value="">— top of the chart —</option>${others.map(x => `<option value="${esc(x.id)}" ${x.id === n.parent ? 'selected' : ''}>${esc(x.m.name || '')}${x.m.job ? ' · ' + esc(x.m.job) : ''}</option>`).join('')}</select></div>
+   <div class="flds"><div class="fld"><label>Department</label><select data-of="dept">${DEPTS.map(([k, t]) => `<option value="${k}" ${k === n.dept ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+     <div class="fld"><label>Reports to (same department)</label><select data-of="parent"><option value="">— top of the department —</option>${others.map(x => `<option value="${esc(x.id)}" ${x.id === n.parent ? 'selected' : ''}>${esc(x.m.name || '')}${x.m.job ? ' · ' + esc(x.m.job) : ''}</option>`).join('')}</select></div>
      <div class="fld"><label>Job title</label><input data-of="job" value="${esc(m.job || '')}"></div></div>
+   ${inv ? '' : `<div class="pf"><span class="lbl">Works with — other departments <span class="sub">(shown side by side, not above or below)</span></span><div class="chks">${outside.map(x => `<label class="ck"><input type="checkbox" data-owk="${esc(x.id)}" ${(n.works || []).includes(x.id) ? 'checked' : ''}><span>${esc(x.m.name || '')} <small class="sub">${esc(x.dept)}</small></span></label>`).join('') || '<span class="sub">Nobody in other departments yet.</span>'}</div></div>`}
    <div class="pf"><span class="lbl">Roles — what they sign</span><div class="chks">${SIGN_ROLES().map(r => `<label class="ck"><input type="checkbox" data-orole="${r}" ${(m.roles || []).includes(r) ? 'checked' : ''}><span>${esc(ROLES[r])}</span></label>`).join('')}</div></div>
    <div class="pf"><span class="lbl">Projects</span><div class="chks"><label class="ck"><input type="checkbox" data-opall ${all ? 'checked' : ''}><span><b>All projects</b></span></label>${S.cfg.projects.map(p => `<label class="ck" title="${esc(p.name)}"><input type="checkbox" data-opj="${esc(p.code)}" ${mine.includes(p.code) ? 'checked' : ''}><span>${esc(p.code)}</span></label>`).join('')}</div></div>
    <div class="bar"><button class="btn sm" data-oa="save">Save</button><button class="ghost sm" data-oa="close">Close</button></div>
@@ -4577,13 +4596,20 @@ const orgAddHTML = (N, n) => { const pj = (n.m.projects || []).filter(p => p !==
 function viewOrg(v) {
   if (!S.admin) { v.innerHTML = '<div class="band head"><div><h1>No access</h1></div></div>'; return; }
   if (S.invites == null) { loadInvites().then(() => { if (route() === 'org') paint(); }); }
-  const N = orgNodes(), roots = Object.values(N).filter(n => !n.parent).sort((a, b) => (b.m.admin ? 1 : 0) - (a.m.admin ? 1 : 0) || (a.m.name || '').localeCompare(b.m.name || ''));
-  v.innerHTML = `<div class="band head"><div><h1>Organisation chart</h1><p class="lede">Who reports to whom, from the accounts as they are. Drag a person onto another to move them under that person, or click a person to promote, edit or add someone under them — a new person gets an account with the roles of their job and the projects of their manager.</p></div>
+  const N = orgNodes(); S.orgN = N; const roots = Object.values(N).filter(n => !n.parent).sort((a, b) => (b.m.admin ? 1 : 0) - (a.m.admin ? 1 : 0) || (a.m.name || '').localeCompare(b.m.name || ''));
+  v.innerHTML = `<div class="band head"><div><h1>Organisation chart</h1><p class="lede">Each department on its own, who reports to whom inside it. Drag a person onto someone of the same department to move them under that person — onto someone of another department to link them as working together, or click a person to promote, edit or add someone under them — a new person gets an account with the roles of their job and the projects of their manager.</p></div>
      <div class="stats"><div><b>${Object.values(N).filter(n => n.kind === 'member').length}</b><span>People</span></div><div><b>${Object.values(N).filter(n => n.kind === 'invite').length}</b><span>Not signed in yet</span></div></div></div>
-   <div class="band"><div class="orgwrap"><div class="otop" data-o="">Drop here to put someone at the top</div><ul class="org">${roots.map(r => orgTreeHTML(N, r.id)).join('')}</ul></div></div>
+   <div class="band"><div class="orgwrap olanes">${DEPTS.filter(([k]) => roots.some(r => r.dept === k)).map(([k, t]) => `<section class="olane"><h3>${esc(t)} <span class="sub">${Object.values(N).filter(x => x.dept === k).length}</span></h3>
+     <div class="otop" data-o="" data-od="${k}">Drop here: top of ${esc(t)}</div><ul class="org">${roots.filter(r => r.dept === k).map(r => orgTreeHTML(N, r.id)).join('')}</ul></section>`).join('')}</div>
+     <p class="sub">A line joins a person to the one they report to, inside their department. “↔ works with” links people of different departments — side by side, never one under the other.</p></div>
    <div class="band" id="opane">${orgPanelHTML(N)}</div>`;
   const box = v, nodeOf = id => N[id];
-  const move = async (id, to) => { const n = nodeOf(id), t = to ? nodeOf(to) : null; if (!n || id === to || (to && orgUnder(N, id, to))) { toast('A person cannot be moved under someone who reports to them', 1); return; }
+  const move = async (id, to, dept) => { const n = nodeOf(id), t = to ? nodeOf(to) : null; if (!n || id === to || (to && orgUnder(N, id, to))) { toast('A person cannot be moved under someone who reports to them', 1); return; }
+    if (t && t.dept !== n.dept) { if (n.kind === 'invite' || t.kind === 'invite') { toast('Link people of different departments once both have signed in', 1); return; }
+      const m = { ...S.members[id] }; delete m.id; m.works = [...new Set([...(m.works || []), to])]; await Store.put('members', id, m);
+      S.orgSel = id; toast(`${n.m.name} (${DEPT_NAME[n.dept]}) now works with ${t.m.name} (${DEPT_NAME[t.dept]}) — side by side, not under`); paint(); return; }
+    if (!t && dept && dept !== n.dept) { if (n.kind === 'invite') { const d = { ...n.m, dept, managerEmail: null }; delete d.id; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
+      else { const m = { ...S.members[id], dept, manager: null }; delete m.id; await Store.put('members', id, m); } S.orgSel = id; toast(`${n.m.name} moved to ${DEPT_NAME[dept]}`); paint(); return; }
     if (n.kind === 'invite') { const d = { ...n.m }; delete d.id; d.managerEmail = t ? (t.kind === 'invite' ? t.m.id : (t.m.email || '').toLowerCase()) : null; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
     else { const m = { ...S.members[id] }; delete m.id; if (t && t.kind === 'invite') { toast((t.m.name || 'That person') + ' has not signed in yet — move under them once they have', 1); return; }
       m.manager = to || null;
@@ -4598,9 +4624,9 @@ function viewOrg(v) {
     el.addEventListener('dragend', () => { el.classList.remove('drag'); $$('.drop', box).forEach(x => x.classList.remove('drop')); });
   });
   $$('.ocard, .otop', box).forEach(el => {
-    el.addEventListener('dragover', e => { const id = dragId || ''; if (!id || id === el.dataset.o || (el.dataset.o && orgUnder(N, id, el.dataset.o))) return; e.preventDefault(); el.classList.add('drop'); });
-    el.addEventListener('dragleave', () => el.classList.remove('drop'));
-    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drop'); const id = e.dataTransfer.getData('text/plain') || dragId; dragId = null; if (id) move(id, el.dataset.o || null); });
+    el.addEventListener('dragover', e => { const id = dragId || ''; if (!id || id === el.dataset.o || (el.dataset.o && orgUnder(N, id, el.dataset.o))) return; e.preventDefault(); el.classList.add('drop'); el.classList.toggle('dropw', !!el.dataset.o && N[el.dataset.o]?.dept !== N[id]?.dept); });
+    el.addEventListener('dragleave', () => el.classList.remove('drop', 'dropw'));
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drop'); const id = e.dataTransfer.getData('text/plain') || dragId; dragId = null; if (id) move(id, el.dataset.o || null, el.dataset.od); });
   });
   $$('.ocard', box).forEach(el => { const pick = () => { S.orgSel = el.dataset.o; $('#opane').innerHTML = orgPanelHTML(N); $$('.ocard.sel', box).forEach(x => x.classList.remove('sel')); el.classList.add('sel'); $('#opane').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     el.onclick = pick; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
@@ -4611,15 +4637,17 @@ function viewOrg(v) {
     if (a === 'close') { S.orgSel = null; S.dirty = null; render(); return; }
     if (a === 'up') return move(n.id, N[n.parent]?.parent || null);
     if (a === 'add') { $('#oadd').innerHTML = orgAddHTML(N, n); $('[data-na="name"]').focus(); return; }
-    if (a === 'save') { const to = $('[data-of="parent"]', P).value || null, roles = $$('[data-orole]:checked', P).map(x => x.dataset.orole), projects = $('[data-opall]', P).checked ? ['ALL'] : $$('[data-opj]:checked', P).map(x => x.dataset.opj), job = $('[data-of="job"]', P).value.trim();
+    if (a === 'save') { const dept = $('[data-of="dept"]', P).value, works = $$('[data-owk]:checked', P).map(x => x.dataset.owk), deptChanged = dept !== n.dept;
+      let to = $('[data-of="parent"]', P).value || null; if (deptChanged) to = null; const roles = $$('[data-orole]:checked', P).map(x => x.dataset.orole), projects = $('[data-opall]', P).checked ? ['ALL'] : $$('[data-opj]:checked', P).map(x => x.dataset.opj), job = $('[data-of="job"]', P).value.trim();
       if (!n.m.admin && !projects.length) { toast('Give at least one project (or All projects)', 1); return; }
       if (to !== n.parent && to && orgUnder(N, n.id, to)) { toast('A person cannot be moved under someone who reports to them', 1); return; }
-      if (n.kind === 'invite') { const d = { ...n.m, job, roles, projects }; delete d.id; if (to !== n.parent) d.managerEmail = to ? (N[to].kind === 'invite' ? N[to].m.id : (N[to].m.email || '').toLowerCase()) : null; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
-      else { const m = { ...S.members[n.id], job, roles, projects }; delete m.id; if (to !== n.parent) { if (to && N[to].kind === 'invite') { toast('That person has not signed in yet', 1); return; } m.manager = to; } await Store.put('members', n.id, m); }
+      if (n.kind === 'invite') { const d = { ...n.m, job, roles, projects, dept }; delete d.id; if (to !== n.parent) d.managerEmail = to ? (N[to].kind === 'invite' ? N[to].m.id : (N[to].m.email || '').toLowerCase()) : null; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
+      else { const m = { ...S.members[n.id], job, roles, projects, dept, works }; delete m.id; if (to !== n.parent || (n.crossMgr && to)) { if (to && N[to].kind === 'invite') { toast('That person has not signed in yet', 1); return; } m.manager = to; }
+        else if (deptChanged) m.manager = null; await Store.put('members', n.id, m); }
       S.dirty = null; toast('Saved — ' + (n.m.name || '')); paint(); return; }
     if (a === 'create') { const g = k => ($(`[data-na="${k}"]`, P)?.value || '').trim(), email = g('email').toLowerCase(), err = t => { $('#oerr').textContent = t; };
       const d = { name: g('name'), mobile: g('mobile'), job: g('job'), roles: $$('[data-nrole]:checked', P).map(x => x.dataset.nrole), projects: $$('[data-npj]:checked', P).map(x => x.dataset.npj), perms: [],
-        managerEmail: n.kind === 'invite' ? n.m.id : (n.m.email || '').toLowerCase() || null, by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
+        managerEmail: n.kind === 'invite' ? n.m.id : (n.m.email || '').toLowerCase() || null, dept: deptOf({ job: g('job'), roles: $$('[data-nrole]:checked', P).map(x => x.dataset.nrole) }) === n.dept ? n.dept : deptOf({ job: g('job') }), by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
       if (!d.name || !/^\S+@\S+\.\S+$/.test(email) || d.mobile.replace(/\D/g, '').length < 7 || !d.job) return err('Name, email, mobile and job title are needed.');
       if (!d.projects.length) return err('Pick at least one project.');
       if (Object.values(S.members).some(m => (m.email || '').toLowerCase() === email)) return err('This email already has an account — move that person on the chart instead.');
