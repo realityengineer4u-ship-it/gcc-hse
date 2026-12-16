@@ -2690,7 +2690,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '9c9506a5c06e';
+const BUILD = '318fc62be8b2';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -5608,10 +5608,30 @@ function bodyFieldHTML(k, label, v, ro) { const marks = Array.isArray(v) ? v : [
   return `<div class="fld wide"><label>${esc(label)}</label><p class="sub">Tap the place of the injury on the chart — as many places as needed. Tap a mark again to take it off.</p>
     ${bodyBoxHTML(marks.map(bodyMarkHTML).join(''), `data-k="${k}" data-body='${esc(JSON.stringify(marks))}' tabindex="0" role="application" aria-label="Body chart"`)}<p class="sub bparts">${esc(bodyParts(marks).join(', ')) || 'No place marked yet.'}</p></div>`; }
 const bodyCollect = el => { try { return JSON.parse(el.dataset.body || '[]'); } catch { return []; } };
+// where the body is on the chart: read once from the picture itself — the outline (thickened 2 px to close its small gaps) is flood-filled from the edges,
+// and what the fill cannot reach is a figure (front, back or face). A tap off the body moves to the nearest point of it, or is refused when far from it.
+let BODY_MASK = null;
+function bodyMask(img) { if (BODY_MASK !== null) return BODY_MASK; if (!img || !img.complete || !img.naturalWidth) return null;
+  try { const [x0, y0, W, H] = BODY.px, sc = img.naturalWidth / BODY.W, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, x0 * sc, y0 * sc, W * sc, H * sc, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data, R = 2, line = new Uint8Array(W * H), out = new Uint8Array(W * H), q = [];
+    for (let i = 0; i < W * H; i++) if (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < 510) { const x = i % W, y = (i / W) | 0;
+      for (let b = Math.max(0, y - R); b <= Math.min(H - 1, y + R); b++) for (let a = Math.max(0, x - R); a <= Math.min(W - 1, x + R); a++) line[b * W + a] = 1; }
+    const push = i => { if (!out[i] && !line[i]) { out[i] = 1; q.push(i); } };
+    for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); } for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+    while (q.length) { const i = q.pop(), x = i % W; if (x > 0) push(i - 1); if (x < W - 1) push(i + 1); if (i >= W) push(i - W); if (i < W * (H - 1)) push(i + W); }
+    let n = 0; for (let i = 0; i < W * H; i++) if (!out[i]) n++;
+    BODY_MASK = n > W * H * 0.08 && n < W * H * 0.6 ? { W, H, out } : false; // a picture that did not read right never blocks a tap
+  } catch { BODY_MASK = false; } return BODY_MASK; }
+function bodySnap(m, img) { const k = bodyMask(img); if (!k) return m; const { W, H, out } = k, x = Math.round(m.u * W), y = Math.round(m.v * H);
+  const on = (a, b) => a >= 0 && b >= 0 && a < W && b < H && !out[b * W + a]; if (on(x, y)) return m;
+  let best = null, bd = 18 * 18 + 1; for (let dy = -18; dy <= 18; dy++) for (let dx = -18; dx <= 18; dx++) { const dd = dx * dx + dy * dy; if (dd < bd && on(x + dx, y + dy)) { bd = dd; best = [x + dx, y + dy]; } }
+  return best && { u: +(best[0] / W).toFixed(4), v: +(best[1] / H).toFixed(4) }; }
 // one listener for every chart on the page (forms are redrawn often)
 document.addEventListener('click', e => { const box = e.target.closest('.bodymap[data-k]'); if (!box) return; let marks = bodyCollect(box);
   const mk = e.target.closest('.bmk'); if (mk) marks.splice(+mk.dataset.bi, 1);
-  else { const r = box.getBoundingClientRect(); marks.push({ u: +((e.clientX - r.left) / r.width).toFixed(4), v: +((e.clientY - r.top) / r.height).toFixed(4) }); }
+  else { const r = box.getBoundingClientRect(), m = bodySnap({ u: +((e.clientX - r.left) / r.width).toFixed(4), v: +((e.clientY - r.top) / r.height).toFixed(4) }, box.querySelector('img'));
+    if (!m) { toast('Tap on the body — the front, the back or the face.', 1); return; } marks.push(m); }
   box.dataset.body = JSON.stringify(marks); box.querySelectorAll('.bmk').forEach(x => x.remove()); box.insertAdjacentHTML('beforeend', marks.map(bodyMarkHTML).join(''));
   const parts = bodyParts(marks), lab = box.parentElement.querySelector('.bparts'); if (lab) lab.textContent = parts.join(', ') || 'No place marked yet.';
   // "Body part affected" follows the chart unless someone typed something else in it
@@ -5633,7 +5653,10 @@ function bodyDashHTML() { const per = S.bodyPer || 365, from = Date.now() - per 
     ${recs.length ? `<div class="bdash">${bodyBoxHTML(marks.map(m => `<a class="bdot" href="#rec-${esc(m.r.id)}" style="left:${(m.u * 100).toFixed(2)}%;top:${(m.v * 100).toFixed(2)}%" title="${esc((m.r.no || '') + ' · ' + bodyPart(m) + (m.r.data.accDate ? ' · ' + fmtD(m.r.data.accDate) : ''))}"></a>`).join(''))}
       <div><p class="sub">${recs.length} injur${recs.length === 1 ? 'y' : 'ies'} with the body chart marked</p><table class="reg"><tbody>${top.map(([p, n]) => `<tr><td>${esc(p)}</td><td style="width:45%"><span class="bbar" style="--w:${Math.round(n * 100 / max)}%"></span></td><td class="num"><b>${n}</b></td></tr>`).join('')}</tbody></table></div></div>`
     : '<p class="empty">No incident report (form 062) with the body chart marked in this period.</p>'}</div>`; }
-function bodyDashMount(v) { const old = $('#bodydash', v); if (old) old.remove(); v.insertAdjacentHTML('beforeend', bodyDashHTML());
+// a filter change swaps the card in place and keeps the chart picture already drawn, so the page neither jumps nor shows the marks without the figures for a moment
+function bodyDashMount(v) { const old = $('#bodydash', v), t = document.createElement('div'); t.innerHTML = bodyDashHTML(); const nu = t.firstElementChild;
+  const oi = old?.querySelector('.bodymap img'), ni = nu.querySelector('.bodymap img'); if (oi && ni) ni.replaceWith(oi);
+  if (old) old.replaceWith(nu); else v.appendChild(nu);
   $('#bper', v).onchange = e => { S.bodyPer = +e.target.value; bodyDashMount(v); }; $('#bproj', v).onchange = e => { S.bodyProj = e.target.value; bodyDashMount(v); }; }
 
 
