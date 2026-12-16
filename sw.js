@@ -1,5 +1,5 @@
 // GCC HSE Hub — app shell for offline use + phone notifications.
-const C = 'gcc-hse-v16';
+const C = 'gcc-hse-v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './gcc-logo2.png', './tpl/w009.xlsx', './tpl/w065.xlsx', './tpl/m070.xlsx', './tpl/l092.xlsx',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -20,4 +20,9 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const url = new URL('./' + (e.notification.data?.href || '#inbox'), self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { for (const w of ws) { if (w.url.startsWith(self.registration.scope)) { w.navigate(url); return w.focus(); } } return self.clients.openWindow(url); }));
+});
+// the browser renewed the push subscription: subscribe again with the same key and tell the open app to save it (it has the user's session)
+self.addEventListener('pushsubscriptionchange', e => {
+  e.waitUntil((async () => { try { const key = e.oldSubscription?.options?.applicationServerKey; if (key) await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); } catch {}
+    const ws = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); ws.forEach(w => w.postMessage({ type: 'push-renewed' })); })());
 });
