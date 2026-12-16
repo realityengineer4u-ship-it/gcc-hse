@@ -235,16 +235,21 @@ body.out #offbar,body.editing #offbar{bottom:0;padding-bottom:calc(5px + var(--s
   body.kb .sbar{position:static}
   /* signature chain as a vertical timeline */
   .rec h1{font-size:25px}.rec h1 .pill{display:table;margin-top:6px;white-space:normal}
-  .rec .flow{flex-direction:column;margin-top:10px}
-  .flow li,.flow li.cur{flex:none;border-top:0;background:none;border-inline-start:3px solid var(--line);margin-inline-start:8px;padding:0 0 14px 18px;padding-inline:18px 0}
-  .flow li:last-child{border-inline-start-color:transparent;padding-bottom:0}
-  .flow li::before{content:"";position:absolute;inset-inline-start:-10px;top:1px;width:17px;height:17px;border-radius:50%;background:var(--paper);border:3px solid var(--line)}
-  .flow li.done{border-inline-start-color:var(--ok)}.flow li.done::before{background:var(--ok);border-color:var(--ok)}
-  .flow li.cur::before{background:var(--y);border-color:#1c2126}
-  .flow li.done:last-child{border-inline-start-color:transparent}
+  
   .log tr{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:10px 0;border-bottom:1px solid var(--line)}.log td{border:0;padding:0}.log td:first-child{grid-column:1/-1;color:var(--mute);font-size:13px}
   .thumb,.thumb img{width:104px}.thumb img{height:80px}
 }
+/* signature chain: a vertical timeline on every screen (owner, 2026-12-16: the bars on a laptop wrapped unevenly; on a phone the line was off the dots' centre) */
+.rec .flow{flex-direction:column;margin-top:10px}
+.flow li,.flow li.cur{flex:none;border:0;background:none;margin:0;padding:0 0 18px;padding-inline:36px 0}
+/* the timeline: dot and line drawn from one centre (x = 13px), the line runs from this dot's centre to the next one's */
+.flow li::after{content:"";position:absolute;inset-inline-start:11.5px;top:9px;bottom:-9px;width:3px;border-radius:2px;background:var(--line);z-index:0}
+.flow li.done::after{background:var(--ok)}
+.flow li:last-child::after{content:none}
+.flow li:last-child{padding-bottom:0}
+.flow li::before{content:"";box-sizing:border-box;position:absolute;inset-inline-start:2px;top:-2px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:3px solid var(--line);z-index:1}
+.flow li.done::before{background:var(--ok);border-color:var(--ok)}
+.flow li.cur::before{background:var(--y);border-color:#1c2126}
 @media (max-width:700px){
   table{font-size:14px}
   /* generic key/value stacking for read-only tables */
@@ -430,6 +435,7 @@ details.chg>summary{cursor:pointer;padding:12px 14px;font-size:16px;list-style-p
 @media (max-width:760px){.chh{grid-template-columns:1fr}.cht{justify-content:flex-start}}
 .pjadd{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pjadd input{flex:1 1 180px;width:auto}
 .projt input{width:100%}
+.updbar{position:fixed;inset-inline:12px;bottom:calc(var(--tabh) + var(--sab) + 12px);z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--bar);color:#eceae4;box-shadow:0 8px 24px rgb(0 0 0/.3);font-size:14px}@media(min-width:900px){.updbar{inset-inline:auto 24px;bottom:24px;max-width:420px}}
 :root[lang=hi] body{font-family:Barlow,"Noto Sans Devanagari",sans-serif}:root[lang=hi] :is(h1,h2,h3,.fno,.pill,.kpi b,.stats b,legend,.brand,#ttl){font-family:"Barlow Condensed","Noto Sans Devanagari",sans-serif}
 .thm{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#eceae4;cursor:pointer;padding:0;flex:none}.thm:hover,.thm:focus-visible{background:rgba(255,255,255,.08)}.thm svg{width:19px;height:19px}
 .authtop .thm{color:var(--ink);border-color:var(--line)}
@@ -1850,7 +1856,7 @@ function flowOf(f, r) { const base = baseFlow(f), a = r?.asg, sent = r && !['dra
   const out = r ? { ...base, steps: snap('s', base.steps, f.flow.steps), close: base.close ? snap('c', base.close, f.flow.close) : null } : base;
   return r?.mgr ? { ...out, steps: [MGRSTEP(r), ...out.steps] } : out; }
 const canSign = (st, r) => !!st && (st.r === 'MGR' ? (r.by !== S.me && (r.mgr === S.me || S.admin))
-  : hasRole(st.r) && onProj(r.proj) && (!st.u || st.u === S.me || S.admin) && !selfBar(FORM[r.form], r.by, S.me));
+  : (hasRole(st.r) || (st.u === S.me && (member().roles || []).includes(st.r))) && onProj(r.proj) && (!st.u || st.u === S.me || S.admin) && !selfBar(FORM[r.form], r.by, S.me));
 const nthOf = (list, i) => { const r = x => x?.r ?? x; return list.slice(0, i).filter(x => r(x) === r(list[i])).length; };   // the 2nd HSE step is the paper's 2nd HSE box
 function baseFlow(f) {
   const o = S.cfg.flows?.[f.id]; if (!o) return f.flow;
@@ -1899,7 +1905,7 @@ function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f, r
   return a; }
 async function act(r, type, note, extra = {}) {
   const f = FORM[r.form], x = JSON.parse(JSON.stringify(r)); let fl = flowOf(f, r); const role = type === 'submit' ? (isDev() ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
-  const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : isDev() ? S.acting : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
+  const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : isDev() ? (st && !hasRole(st.r) && st.u === S.me ? st.r : S.acting) : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
   if (type === 'submit') {
     const mg = S.members[x.by]?.manager, bf = baseFlow(f), keep = (arr, q) => arr.map((st, i) => ({ r: st.r, u: q?.[i]?.r === st.r && q[i].u ? q[i].u : '*' }));
     x.mgr = mg && mg !== x.by && liveMember(mg) ? mg : null; x.asg = { s: keep(bf.steps, x.asg?.s), c: keep(bf.close || [], x.asg?.c) };   // the route travels with the record from here on
@@ -2511,6 +2517,13 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
+const BUILD = 'feae4e97b728';
+function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
+    const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
+    if (!busy) { location.reload(); return; }
+    if (!$('#updbar')) document.body.insertAdjacentHTML('beforeend', '<div id="updbar" class="updbar" role="status">A new version of the app is ready. <button type="button" class="btn sm" onclick="location.reload()">Reload</button></div>'); }).catch(() => {}); }
+setInterval(checkUpdate, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 async function boot() {
   const C = window.GCC_CONFIG || {};
   if (!window.supabase || !C.url || !C.key) { $('#v').innerHTML = '<div class="band"><p class="empty">The app could not reach its database library. Check your internet connection and reload.</p></div>'; return; }
