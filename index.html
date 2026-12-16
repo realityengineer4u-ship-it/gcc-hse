@@ -2517,7 +2517,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'd4cdf1e8c60a';
+const BUILD = '82fbc13f8401';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -2867,7 +2867,9 @@ function translateDOM(root = document.body) {
   $$('input[placeholder],textarea[placeholder]', root).forEach(e => { if (e.closest('fieldset')) return; const t = dict[e.placeholder] || trPieces(e.placeholder, dict); if (t) e.placeholder = t; });
 }
 if (LANG === 'hi' && !document.getElementById('fdeva')) document.head.insertAdjacentHTML('beforeend', '<link id="fdeva" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">');
-if (LANG !== 'en') { document.documentElement.lang = LANG; document.documentElement.dir = RTL(LANG) ? 'rtl' : 'ltr'; let tt; new MutationObserver(() => { clearTimeout(tt); tt = setTimeout(() => translateDOM(), 30); }).observe(document.body, { childList: true, subtree: true, characterData: false }); }
+if (LANG !== 'en') { document.documentElement.lang = LANG; document.documentElement.dir = RTL(LANG) ? 'rtl' : 'ltr'; translateDOM();   // the page arrives already translated: new content is translated in the observer's microtask, before the browser paints (a 30 ms delay used to show English first)
+  new MutationObserver(ms => { const roots = new Set(); for (const m of ms) for (const n of m.addedNodes) { const r = n.nodeType === 3 ? n.parentElement : n; if (r && r.nodeType === 1) roots.add(r); }
+    for (const r of roots) if (r.isConnected && ![...roots].some(o => o !== r && o.contains(r))) translateDOM(r); }).observe(document.body, { childList: true, subtree: true }); }
 
 /* ---------- electronic signature ---------- */
 S.mySig = null;
