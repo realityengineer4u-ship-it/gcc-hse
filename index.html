@@ -2403,7 +2403,7 @@ function viewWeekly(v) {
     bindWeeklyReview(u);
     $('#uclr').onclick = () => { S.upl = null; render(); };
     $('#usave').onclick = async () => { const wk = $('#uw').value; if (!wk) return toast('Pick the reporting week', 1); const w = mondayOf(new Date(...wk.split('-').map((x, i) => i === 1 ? x - 1 : +x))); let n = 0;
-      for (const p of u.list) { if (p.dup || p.err || !p.proj) continue; const fx = applyWeeklyChoices(p, w); await Store.put('weekly', `${w}_${p.proj}`, { week: w, proj: p.proj, items: fx.items, issues: [...p.issues, ...fx.notes], src: p.src, range: p.meta?.Week || '', meta: p.meta, by: S.me, at: Date.now() }); n++; }
+      for (const p of u.list) { if (p.dup || p.err || !p.proj) continue; const fx = applyWeeklyChoices(p, w), before = S.weekly.find(d => d.week === w && d.proj === p.proj); await Store.put('weekly', `${w}_${p.proj}`, { week: w, proj: p.proj, items: fx.items, issues: [...p.issues, ...fx.notes], src: p.src, range: p.meta?.Week || '', meta: p.meta, by: S.me, at: Date.now() }); weeklyNotes(w, p.proj, fx.items, { range: p.meta?.Week || '', src: p.src, before, kept: fx.notes.filter(x => /kept as in the file/.test(x)) }); n++; }
       S.upl = null; S.wk = w; toast(`${n} project reports saved for ${wkLabel(w)}`); location.hash = 'dashboard'; }; }
   $('#eload').onclick = () => { S.ep = $('#ep').value; S.ew = $('#ew').value; entry(); }; if (S.ep) entry();
 }
@@ -2424,6 +2424,22 @@ function applyWeeklyChoices(p, wk) { const items = JSON.parse(JSON.stringify(p.i
     if (take) { items[k.sn][k.c] = k.calc; notes.push(`Item ${k.sn} (${lbl}): file ${k.file == null ? 'empty' : nf(k.file)} replaced by ${k.calc == null ? 'empty' : nf(k.calc)} — ${k.why} (${S.myName})`); }
     else notes.push(`Item ${k.sn} (${lbl}): kept as in the file (${k.file == null ? 'empty' : nf(k.file)}) — ${k.why}`); });
   return { items, notes }; }
+// after a weekly report is saved: what looks wrong is sent as a notification to whoever saved it (and to whoever's report it replaced) — owner, 2026-12-16,
+// after GS384's Sunday-to-Saturday reports landed a week early and one was saved twice.
+function weeklyNotes(w, proj, items, { range, src, before, kept }) { const notes = [], key = o => { const ks = Object.keys(o || {}).filter(k => +k <= 53 && typeof o[k]?.w === 'number').sort(); return ks.length >= 10 ? JSON.stringify(ks.map(k => [k, o[k].w])) : Math.random(); };   // the same this-week figures on every item = the same report
+  const rg = String(range || '').split(/\s+(?:to|till|until|-|–)\s+/i).map(findDate).filter(Boolean);
+  if (rg.length > 1) { const real = mondayOf(new Date((rg[0].getTime() + rg[rg.length - 1].getTime()) / 2)); if (real !== w) notes.push(`The period on the form (${range}) is in the week of ${wkLabel(real)}, but it was saved under ${wkLabel(w)}.`); }
+  S.weekly.filter(d => d.proj === proj && d.week !== w && key(d.items) === key(items)).forEach(d => notes.push(`The same this-week figures are also saved under the week of ${wkLabel(d.week)} — one of the two is probably in the wrong week.`));
+  const replaced = before && before.src && before.src !== src && !/edited online|Entered online/.test(src) ? before : null;
+  if (replaced) notes.push(`It replaced the report saved before for this week (${String(replaced.src).slice(0, 60)}).`);
+  const pd = S.weekly.find(d => d.proj === proj && d.week === prevWeek(w));
+  const next = S.weekly.find(d => d.proj === proj && prevWeek(d.week) === w), c2 = items?.[2]?.c, w2 = items?.[2]?.w;
+  if (pd && typeof pd.items?.[2]?.c === 'number' && typeof c2 === 'number' && typeof w2 === 'number' && pd.items[2].c + w2 !== c2) notes.push(`Cumulative man-hours ${nf(c2)} do not follow the week before (${nf(pd.items[2].c)} + ${nf(w2)} = ${nf(pd.items[2].c + w2)}).`);
+  if (next && typeof next.items?.[2]?.c === 'number' && typeof c2 === 'number' && typeof next.items?.[2]?.w === 'number' && c2 + next.items[2].w !== next.items[2].c) notes.push(`The week after (${wkLabel(next.week)}) does not follow from this one: ${nf(c2)} + ${nf(next.items[2].w)} ≠ ${nf(next.items[2].c)}.`);
+  if (kept?.length) notes.push(`${kept.length} figure(s) that did not add up were kept as in the file: ` + kept.slice(0, 3).map(x => x.split(' — ')[0]).join('; ') + (kept.length > 3 ? '…' : ''));
+  if (!notes.length) return notes;
+  const data = { title: `Weekly report ${proj} · ${wkLabel(w)}: ${notes.length === 1 ? 'one point' : notes.length + ' points'} to check`, body: notes.join('\n').slice(0, 600), href: '#weekly' };
+  notify([S.me, ...(replaced && replaced.by && replaced.by !== S.me ? [replaced.by] : [])], data); return notes; }
 function entry() { const box = $('#entry'); if (!box || !S.ep || !S.ew) return;
   const w = mondayOf(new Date(...S.ew.split('-').map((x, i) => i === 1 ? x - 1 : +x))), id = `${w}_${S.ep}`, cur = S.weekly.find(d => d.week === w && d.proj === S.ep);
   const last = S.weekly.filter(d => d.proj === S.ep && d.week < w).sort((a, b) => b.week.localeCompare(a.week))[0], it = cur?.items || {};
@@ -2437,6 +2453,7 @@ function entry() { const box = $('#entry'); if (!box || !S.ep || !S.ew) return;
     $('#sysw').innerHTML = 'Filled from the system — check before saving:<br>' + why.map(esc).join('<br>'); };
   ef.addEventListener('input', e => { const i = e.target; if (i.dataset.c !== 'w') return; $$(`[data-sn="${i.dataset.sn}"][data-base]`, ef).forEach(o => { if (o.dataset.base !== '') o.value = (Number(o.dataset.base) || 0) + (Number(i.value) || 0); }); });
   ef.onsubmit = async e => { e.preventDefault(); const items = {}; $$('[data-sn]', ef).forEach(i => { const sn = i.dataset.sn; items[sn] ||= {}; const c = i.dataset.c; if (c === 'r') { if (i.value.trim()) items[sn].r = i.value.trim(); } else items[sn][c] = c === 't' ? i.value : (i.value === '' ? null : Number(i.value)); });
+    weeklyNotes(w, S.ep, items, { range: '', src: 'Entered online', before: cur, kept: [] });
     await Store.put('weekly', id, { week: w, proj: S.ep, items, issues: [], src: cur?.src && cur.src !== 'Entered online' ? cur.src + ' · edited online' : 'Entered online', range: cur?.range || wkLabel(w), meta: cur?.meta, by: S.me, at: Date.now() }); S.dirty = 0; toast('Saved ' + S.ep + ' for ' + wkLabel(w)); };
 }
 
@@ -2617,7 +2634,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '8c4af883a5c6';
+const BUILD = 'bef87aaeecd1';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
