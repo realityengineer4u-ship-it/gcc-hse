@@ -435,6 +435,31 @@ details.chg>summary{cursor:pointer;padding:12px 14px;font-size:16px;list-style-p
 @media (max-width:760px){.chh{grid-template-columns:1fr}.cht{justify-content:flex-start}}
 .pjadd{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pjadd input{flex:1 1 180px;width:auto}
 .projt input{width:100%}
+/* organisation chart: a top-down tree on wide screens, an indented list on a phone */
+.orgwrap{overflow:auto;padding:4px 0 12px}.otop{border:2px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px;color:var(--mute);font-size:13px;text-align:center}
+.org,.org ul{list-style:none;margin:0;padding:0}
+.ocard{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:170px;max-width:220px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;text-align:start;position:relative}
+.ocard b{line-height:1.2}.ocard .oj{font-size:12.5px;color:var(--mute)}.ocard .or{display:flex;flex-wrap:wrap;gap:3px}.ocard .op{font-size:12px;font-weight:700}
+.ocard .rp{font-style:normal;font-size:11px;padding:0 6px;border:1.5px solid var(--ink);border-radius:999px;font-weight:700}.ocard .rp.h{background:var(--ink);color:var(--paper)}
+.ocard.head{border-color:var(--ink)}.ocard.inv{border-style:dashed;opacity:.85}.ocard.sel{outline:3px solid var(--y);outline-offset:1px}.ocard.drag{opacity:.4}
+.ocard.drop,.otop.drop{background:color-mix(in srgb,var(--y) 25%,var(--paper));border-color:var(--y)}.ocard:focus-visible{outline:3px solid var(--y)}
+@media(min-width:900px){
+  .org{display:flex;justify-content:center;gap:24px;min-width:max-content}
+  .org ul{display:flex;justify-content:center;padding-top:22px;position:relative}
+  .org li{display:flex;flex-direction:column;align-items:center;position:relative;padding:22px 8px 0}
+  .org>li{padding-top:0}
+  .org ul li::before,.org ul li::after{content:"";position:absolute;top:0;width:50%;height:22px;border-top:2px solid var(--line)}
+  .org ul li::before{right:50%}.org ul li::after{left:50%;border-left:2px solid var(--line)}
+  .org ul li:only-child::before{display:none}.org ul li:only-child::after{border-top:0}
+  .org ul li:first-child::before,.org ul li:last-child::after{border-top:0}.org ul li:first-child::after{border-radius:8px 0 0 0}.org ul li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
+  .org ul::before{content:"";position:absolute;top:0;left:50%;height:22px;border-left:2px solid var(--line)}
+}
+@media(max-width:899px){
+  .org ul{padding-inline-start:18px;margin-inline-start:12px;border-inline-start:2px solid var(--line)}
+  .org li{padding:6px 0 0;position:relative}.org ul>li::before{content:"";position:absolute;inset-inline-start:-18px;top:28px;width:16px;border-top:2px solid var(--line)}
+  .ocard{max-width:none;width:100%}
+}
+.opanel h3{margin:0 0 4px}
 .updbar{position:fixed;inset-inline:12px;bottom:calc(var(--tabh) + var(--sab) + 12px);z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--bar);color:#eceae4;box-shadow:0 8px 24px rgb(0 0 0/.3);font-size:14px}@media(min-width:900px){.updbar{inset-inline:auto 24px;bottom:24px;max-width:420px}}
 :root[lang=hi] body{font-family:Barlow,"Noto Sans Devanagari",sans-serif}:root[lang=hi] :is(h1,h2,h3,.fno,.pill,.kpi b,.stats b,legend,.brand,#ttl){font-family:"Barlow Condensed","Noto Sans Devanagari",sans-serif}
 .thm{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#eceae4;cursor:pointer;padding:0;flex:none}.thm:hover,.thm:focus-visible{background:rgba(255,255,255,.08)}.thm svg{width:19px;height:19px}
@@ -479,6 +504,7 @@ if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('type=reco
 <a href="#weekly" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Weekly reports</span></a>
 <a href="#activity" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity log</span></a>
 <a href="#subs" class="sec" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg><span>Sub-contractors</span></a>
+<a href="#org" class="sec" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Organisation chart</span></a>
 <a href="#admin" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Settings</span><b class="nb" hidden></b></a>
 <a href="#report" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 8v3.5M12 14v.2"/></svg><span>Report a problem</span></a>
 <a id="more" href="#more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span><b class="nb" hidden></b></a>
@@ -2055,9 +2081,9 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
-  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs'].includes(h));
+  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs', 'org'].includes(h));
   renderTop();
-  const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin' }[h];
+  const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin', org: 'admin' }[h];
   if (need && !(need === 'admin' ? S.admin : can(need))) { v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
   if (h === 'activity') { if (S.curView !== 'activity') { S.curView = 'activity'; viewActivity(v); } return; }
   S.curView = h;
@@ -2066,7 +2092,7 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (h.startsWith('new-') || h.startsWith('edit-')) return viewEdit(v, h);
   if (h.startsWith('rec-')) return viewRec(v, h.slice(4));
   if (h.startsWith('print-')) return viewPrint(v, h.slice(6));
-  ({ more: viewMore, report: viewReport, actions: viewActions, inbox: isSub() ? viewSubHome : viewInbox, subs: viewSubs, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
+  ({ more: viewMore, report: viewReport, actions: viewActions, inbox: isSub() ? viewSubHome : viewInbox, subs: viewSubs, org: viewOrg, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewInbox)(v);
 }
 function renderTop() {
   const roles = isDev() ? Object.keys(ROLES).filter(r => r !== 'MGR') : (member().roles || []);
@@ -2074,7 +2100,7 @@ function renderTop() {
   $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${isSub() ? `<span class="act pos">${esc(member().company || 'Sub-contractor')}</span>` : readOnly() ? '<span class="norole">Read-only access</span>' : !roles.length ? (S.admin ? '<span class="act pos">Department head</span>' : '<span class="norole">No role on this account</span>') : isDev() ? `<label class="act">Acting as <select id="acting" data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<span class="act pos">${esc(myPos())}</span>`}`;
   const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => !member().projects?.length || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
   $('#mode').hidden = true;
-  const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin, '#actions': !isSub(), '#subs': canSponsor() };
+  const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin, '#org': S.admin, '#actions': !isSub(), '#subs': canSponsor() };
   $$('#nav a').forEach(a => { const k = a.getAttribute('href'); if (k in vis) a.hidden = !vis[k]; });
   const reqs = S.admin ? Object.values(S.members).filter(m => m.status === 'pending').length : 0;
   $$('#nav a[href="#admin"] .nb, #more .nb').forEach(b => { b.textContent = reqs; b.hidden = !reqs; });
@@ -2517,7 +2543,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '82fbc13f8401';
+const BUILD = '66f50dadb4c0';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -4228,6 +4254,106 @@ function viewSubHome(v) { const m = member(), rs = visible(), eng = nm(m.sponsor
      <div class="stats"><div><b>${rs.filter(r => ['review', 'closing'].includes(r.status)).length}</b><span>With GCC</span></div><div><b>${rs.filter(r => r.status === 'active').length}</b><span>Active permits</span></div></div></div>
    <div class="band lanes">${sec('Returned to you / drafts', rs.filter(r => ['returned', 'draft'].includes(r.status)), 'Nothing to correct.')}${sec('With GCC for approval', rs.filter(r => ['review', 'closing'].includes(r.status)), 'Nothing waiting.')}${sec('Active permits — ask to close out when the work is done', rs.filter(r => ['active', 'suspended'].includes(r.status) && FORM[r.form].ptw), 'No active permits.')}</div>
    <div class="band"><a class="btn" href="#forms">+ Raise a form</a></div>`;
+}
+
+/* ---------- organisation chart (v33, owner 2026-12-16): department heads only ----------
+   Built from the accounts as they are: the reporting line is each person's line manager (members.manager; a prepared account's managerEmail).
+   Drag a person onto another to move them under that person (on a phone: "Move under…"); "Move up a level" = promotion in the line;
+   "Add under" prepares an account (invites, as in Settings) whose roles follow the job title and whose projects follow the manager — the line manager is the
+   person it was added under. Changes write the member row / invite; the database's own rules stay as they are (department heads may edit members). */
+const JOB_ROLES = [[/qa\s*\/?\s*qc|quality/i, 'QC'], [/hse|hsse|safety|health/i, 'HSE'], [/construction manager|\bcm\b|site manager/i, 'CM'], [/project manager|project director|\bpm\b/i, 'PM'],
+  [/lifting|appointed person|rigger/i, 'LS'], [/logistic|store/i, 'LOG'], [/electric/i, 'ELE'], [/supervisor|foreman|charge ?hand/i, 'SUP'], [/security|guard|gate/i, 'SEC'], [/engineer|planning/i, 'ENG']];
+const rolesForJob = job => { const out = []; for (const [re, r] of JOB_ROLES) if (re.test(job || '') && !out.includes(r)) { out.push(r); if (r !== 'ENG') break; } return out.length ? out.slice(0, 1) : []; };
+function orgNodes() { const N = {}, byEmail = {}, live = id => { const m = S.members[id]; return m && m.kind !== 'sub' && (m.admin || m.status === 'approved'); };
+  Object.entries(S.members).forEach(([id, m]) => { if (live(id)) { N[id] = { id, m, kind: 'member' }; if (m.email) byEmail[m.email.toLowerCase()] = id; } });
+  (S.invites || []).filter(i => i.status !== 'active' && i.kind !== 'sub').forEach(i => { N['inv:' + i.id] = { id: 'inv:' + i.id, m: i, kind: 'invite' }; byEmail[i.id] = byEmail[i.id] || 'inv:' + i.id; });
+  Object.values(N).forEach(n => { const p = n.kind === 'member' ? n.m.manager : byEmail[(n.m.managerEmail || '').toLowerCase()]; n.parent = p && N[p] && p !== n.id ? p : null; });
+  // a loop in the data (A under B under A) is cut where it closes, so every person shows once
+  Object.values(N).forEach(n => { const seen = new Set([n.id]); let p = n.parent; while (p) { if (seen.has(p)) { n.parent = null; break; } seen.add(p); p = N[p].parent; } });
+  return N; }
+const orgKids = (N, id) => Object.values(N).filter(n => n.parent === id).sort((a, b) => (b.m.admin ? 1 : 0) - (a.m.admin ? 1 : 0) || (a.m.name || '').localeCompare(b.m.name || ''));
+const orgUnder = (N, a, b) => { let p = N[b]?.parent; while (p) { if (p === a) return true; p = N[p].parent; } return false; };   // is b somewhere under a?
+function orgCardHTML(n) { const m = n.m, inv = n.kind === 'invite', pj = (m.projects || []).includes('ALL') || m.admin ? 'All projects' : (m.projects || []).join(', ');
+  return `<div class="ocard${inv ? ' inv' : ''}${m.admin ? ' head' : ''}${S.orgSel === n.id ? ' sel' : ''}" data-o="${esc(n.id)}" ${S.admin && n.id !== S.me ? 'draggable="true"' : ''} tabindex="0" role="button" aria-label="${esc(m.name || '')}">
+    <b>${esc(m.name || '—')}</b><span class="oj">${esc(m.job || (m.admin ? 'Department head' : ''))}</span>
+    <span class="or">${m.admin ? '<i class="rp h">Head</i>' : ''}${(m.roles || []).map(r => `<i class="rp" title="${esc(ROLES[r] || r)}">${esc(r)}</i>`).join('')}</span>
+    <span class="op">${esc(pj || 'no project')}</span>${inv ? '<span class="tag pen">Not signed in yet</span>' : ''}</div>`; }
+function orgTreeHTML(N, id) { const kids = orgKids(N, id); return `<li>${orgCardHTML(N[id])}${kids.length ? `<ul>${kids.map(k => orgTreeHTML(N, k.id)).join('')}</ul>` : ''}</li>`; }
+function orgPanelHTML(N) { const n = N[S.orgSel]; if (!n) return '<p class="sub">Click a person to see what you can do. Drag a person onto another to move them under that person.</p>';
+  const m = n.m, inv = n.kind === 'invite', boss = n.parent && N[n.parent], top = n.parent ? N[n.parent].parent : null;
+  const others = Object.values(N).filter(x => x.id !== n.id && !orgUnder(N, n.id, x.id)).sort((a, b) => (a.m.name || '').localeCompare(b.m.name || ''));
+  const mine = (m.projects || []), all = mine.includes('ALL');
+  return `<div class="opanel" data-op="${esc(n.id)}"><h3>${esc(m.name || '')} <span class="sub">${esc(m.job || '')}</span></h3>
+   <p class="sub">${boss ? 'Reports to <b>' + esc(boss.m.name || '') + '</b>' : 'Top of the chart'}${inv ? ' · account prepared, not signed in yet' : ''}</p>
+   <div class="bar">${n.parent ? `<button class="ghost sm" data-oa="up">Move up a level${top ? ' (under ' + esc(N[top].m.name || '') + ')' : ' (to the top)'}</button>` : ''}
+     <button class="btn sm" data-oa="add">+ Add someone under ${esc((m.name || '').split(' ')[0])}</button></div>
+   <div class="flds"><div class="fld"><label>Move under</label><select data-of="parent"><option value="">— top of the chart —</option>${others.map(x => `<option value="${esc(x.id)}" ${x.id === n.parent ? 'selected' : ''}>${esc(x.m.name || '')}${x.m.job ? ' · ' + esc(x.m.job) : ''}</option>`).join('')}</select></div>
+     <div class="fld"><label>Job title</label><input data-of="job" value="${esc(m.job || '')}"></div></div>
+   <div class="pf"><span class="lbl">Roles — what they sign</span><div class="chks">${SIGN_ROLES().map(r => `<label class="ck"><input type="checkbox" data-orole="${r}" ${(m.roles || []).includes(r) ? 'checked' : ''}><span>${esc(ROLES[r])}</span></label>`).join('')}</div></div>
+   <div class="pf"><span class="lbl">Projects</span><div class="chks"><label class="ck"><input type="checkbox" data-opall ${all ? 'checked' : ''}><span><b>All projects</b></span></label>${S.cfg.projects.map(p => `<label class="ck" title="${esc(p.name)}"><input type="checkbox" data-opj="${esc(p.code)}" ${mine.includes(p.code) ? 'checked' : ''}><span>${esc(p.code)}</span></label>`).join('')}</div></div>
+   <div class="bar"><button class="btn sm" data-oa="save">Save</button><button class="ghost sm" data-oa="close">Close</button></div>
+   <div id="oadd"></div></div>`; }
+const orgAddHTML = (N, n) => { const pj = (n.m.projects || []).filter(p => p !== 'ALL');
+  return `<div class="paper" style="padding:14px;margin-top:12px"><h3>New person under ${esc(n.m.name || '')}</h3><p class="sub">An account is prepared: they open the link, type their email, confirm this mobile number and choose their own password. ${esc(n.m.name || '')} becomes their line manager.</p>
+   <div class="flds"><div class="fld"><label>Full name<b class="req">*</b></label><input data-na="name"></div><div class="fld"><label>Email<b class="req">*</b></label><input data-na="email" type="email" autocapitalize="none"></div>
+     <div class="fld"><label>Mobile<b class="req">*</b></label><input data-na="mobile" type="tel"></div><div class="fld"><label>Job title<b class="req">*</b></label><input data-na="job" placeholder="e.g. HSE Officer, Site Engineer"></div></div>
+   <div class="pf"><span class="lbl">Roles <span class="sub">— filled from the job title; change if needed</span></span><div class="chks">${SIGN_ROLES().map(r => `<label class="ck"><input type="checkbox" data-nrole="${r}"><span>${esc(ROLES[r])}</span></label>`).join('')}</div></div>
+   <div class="pf"><span class="lbl">Projects <span class="sub">— ${pj.length ? 'the same as ' + esc((n.m.name || '').split(' ')[0]) : 'pick at least one'}</span></span><div class="chks">${S.cfg.projects.map(p => `<label class="ck"><input type="checkbox" data-npj="${esc(p.code)}" ${pj.includes(p.code) ? 'checked' : ''}><span>${esc(p.code)}</span></label>`).join('')}</div></div>
+   <div class="bar"><button class="btn sm" data-oa="create">Prepare account</button></div><p class="err" id="oerr" role="alert"></p></div>`; };
+function viewOrg(v) {
+  if (!S.admin) { v.innerHTML = '<div class="band head"><div><h1>No access</h1></div></div>'; return; }
+  if (S.invites == null) { loadInvites().then(() => { if (route() === 'org') paint(); }); }
+  const N = orgNodes(), roots = Object.values(N).filter(n => !n.parent).sort((a, b) => (b.m.admin ? 1 : 0) - (a.m.admin ? 1 : 0) || (a.m.name || '').localeCompare(b.m.name || ''));
+  v.innerHTML = `<div class="band head"><div><h1>Organisation chart</h1><p class="lede">Who reports to whom, from the accounts as they are. Drag a person onto another to move them under that person, or click a person to promote, edit or add someone under them — a new person gets an account with the roles of their job and the projects of their manager.</p></div>
+     <div class="stats"><div><b>${Object.values(N).filter(n => n.kind === 'member').length}</b><span>People</span></div><div><b>${Object.values(N).filter(n => n.kind === 'invite').length}</b><span>Not signed in yet</span></div></div></div>
+   <div class="band"><div class="orgwrap"><div class="otop" data-o="">Drop here to put someone at the top</div><ul class="org">${roots.map(r => orgTreeHTML(N, r.id)).join('')}</ul></div></div>
+   <div class="band" id="opane">${orgPanelHTML(N)}</div>`;
+  const box = v, nodeOf = id => N[id];
+  const move = async (id, to) => { const n = nodeOf(id), t = to ? nodeOf(to) : null; if (!n || id === to || (to && orgUnder(N, id, to))) { toast('A person cannot be moved under someone who reports to them', 1); return; }
+    if (n.kind === 'invite') { const d = { ...n.m }; delete d.id; d.managerEmail = t ? (t.kind === 'invite' ? t.m.id : (t.m.email || '').toLowerCase()) : null; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
+    else { const m = { ...S.members[id] }; delete m.id; if (t && t.kind === 'invite') { toast((t.m.name || 'That person') + ' has not signed in yet — move under them once they have', 1); return; }
+      m.manager = to || null;
+      const tp = t ? (t.m.projects || []).filter(p => p !== 'ALL') : [];
+      if (t && tp.length && !m.admin && tp.join() !== (m.projects || []).join() && confirm(`Give ${m.name} the projects of ${t.m.name} (${tp.join(', ')}) as well?`)) m.projects = tp;
+      await Store.put('members', id, m); }
+    S.orgSel = id; toast((n.m.name || 'Moved') + (t ? ' now reports to ' + t.m.name : ' is at the top of the chart')); paint(); };
+  // drag and drop (mouse); on a phone the "Move under" list does the same
+  let dragId = null;
+  $$('.ocard[draggable], .otop', box).forEach(el => {
+    el.addEventListener('dragstart', e => { dragId = el.dataset.o; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); el.classList.add('drag'); });
+    el.addEventListener('dragend', () => { el.classList.remove('drag'); $$('.drop', box).forEach(x => x.classList.remove('drop')); });
+  });
+  $$('.ocard, .otop', box).forEach(el => {
+    el.addEventListener('dragover', e => { const id = dragId || ''; if (!id || id === el.dataset.o || (el.dataset.o && orgUnder(N, id, el.dataset.o))) return; e.preventDefault(); el.classList.add('drop'); });
+    el.addEventListener('dragleave', () => el.classList.remove('drop'));
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drop'); const id = e.dataTransfer.getData('text/plain') || dragId; dragId = null; if (id) move(id, el.dataset.o || null); });
+  });
+  $$('.ocard', box).forEach(el => { const pick = () => { S.orgSel = el.dataset.o; $('#opane').innerHTML = orgPanelHTML(N); $$('.ocard.sel', box).forEach(x => x.classList.remove('sel')); el.classList.add('sel'); $('#opane').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    el.onclick = pick; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
+  $('#opane').onchange = e => { if (e.target.matches('[data-opall]')) $$('[data-opj]', $('#opane')).forEach(x => { x.disabled = e.target.checked; });
+    if (e.target.matches('[data-na="job"]')) { const rs = rolesForJob(e.target.value); $$('[data-nrole]', $('#opane')).forEach(x => { x.checked = rs.includes(x.dataset.nrole); }); } };
+  $('#opane').oninput = e => { if (e.target.matches('[data-na="job"]')) { const rs = rolesForJob(e.target.value); $$('[data-nrole]', $('#opane')).forEach(x => { x.checked = rs.includes(x.dataset.nrole); }); } };
+  $('#opane').onclick = async e => { const b = e.target.closest('[data-oa]'); if (!b) return; const n = nodeOf(S.orgSel); if (!n) return; const a = b.dataset.oa, P = $('#opane');
+    if (a === 'close') { S.orgSel = null; S.dirty = null; render(); return; }
+    if (a === 'up') return move(n.id, N[n.parent]?.parent || null);
+    if (a === 'add') { $('#oadd').innerHTML = orgAddHTML(N, n); $('[data-na="name"]').focus(); return; }
+    if (a === 'save') { const to = $('[data-of="parent"]', P).value || null, roles = $$('[data-orole]:checked', P).map(x => x.dataset.orole), projects = $('[data-opall]', P).checked ? ['ALL'] : $$('[data-opj]:checked', P).map(x => x.dataset.opj), job = $('[data-of="job"]', P).value.trim();
+      if (!n.m.admin && !projects.length) { toast('Give at least one project (or All projects)', 1); return; }
+      if (to !== n.parent && to && orgUnder(N, n.id, to)) { toast('A person cannot be moved under someone who reports to them', 1); return; }
+      if (n.kind === 'invite') { const d = { ...n.m, job, roles, projects }; delete d.id; if (to !== n.parent) d.managerEmail = to ? (N[to].kind === 'invite' ? N[to].m.id : (N[to].m.email || '').toLowerCase()) : null; await S.sb.from('invites').update({ data: d }).eq('id', n.m.id); await loadInvites(); }
+      else { const m = { ...S.members[n.id], job, roles, projects }; delete m.id; if (to !== n.parent) { if (to && N[to].kind === 'invite') { toast('That person has not signed in yet', 1); return; } m.manager = to; } await Store.put('members', n.id, m); }
+      S.dirty = null; toast('Saved — ' + (n.m.name || '')); paint(); return; }
+    if (a === 'create') { const g = k => ($(`[data-na="${k}"]`, P)?.value || '').trim(), email = g('email').toLowerCase(), err = t => { $('#oerr').textContent = t; };
+      const d = { name: g('name'), mobile: g('mobile'), job: g('job'), roles: $$('[data-nrole]:checked', P).map(x => x.dataset.nrole), projects: $$('[data-npj]:checked', P).map(x => x.dataset.npj), perms: [],
+        managerEmail: n.kind === 'invite' ? n.m.id : (n.m.email || '').toLowerCase() || null, by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
+      if (!d.name || !/^\S+@\S+\.\S+$/.test(email) || d.mobile.replace(/\D/g, '').length < 7 || !d.job) return err('Name, email, mobile and job title are needed.');
+      if (!d.projects.length) return err('Pick at least one project.');
+      if (Object.values(S.members).some(m => (m.email || '').toLowerCase() === email)) return err('This email already has an account — move that person on the chart instead.');
+      b.disabled = true; const { error } = await S.sb.from('invites').insert({ id: email, data: d, updated_at: new Date().toISOString() }); b.disabled = false;
+      if (error) return err(/duplicate/i.test(error.message) ? 'An account is already prepared for this email.' : error.message);
+      await loadInvites(); S.orgSel = 'inv:' + email; S.dirty = null; toast('Account prepared for ' + d.name + ' under ' + n.m.name); paint();
+      const t = encodeURIComponent(`GCC HSE Hub — an account is ready for you, ${d.name}.\n1. Open ${location.origin + location.pathname}\n2. Sign in with: ${email}\n3. Confirm your mobile number and choose your own password.`);
+      if (d.mobile) setTimeout(() => { const p = $('#opane'); if (p) p.insertAdjacentHTML('beforeend', `<p class="note">Account ready. <a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${d.mobile.replace(/\D/g, '')}?text=${t}">Send it on WhatsApp</a></p>`); }, 50); } };
 }
 
 /* ---------- what each form is for (hover card on "Raise a form") ----------
