@@ -440,6 +440,9 @@ details.chg>summary{cursor:pointer;padding:12px 14px;font-size:16px;list-style-p
 .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px;white-space:nowrap}.tag.chg{background:var(--rvb);color:var(--rv)}.tag.warn{background:var(--rvb);color:var(--ink)}.tag.bad{background:var(--badb);color:var(--bad)}
 .che{margin-top:10px;display:grid;gap:8px}.chl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.chl .lbl{min-width:92px;font-size:12.5px;font-weight:700;color:var(--mute)}
 .chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* people copied on a route (23): informed only — dashed, never numbered like a step */
+.stp.cc{border-style:dashed;font-weight:600;padding-left:8px}.fcc{margin-left:8px;padding:1px 7px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);font-size:12px}
+.ccbox{margin-top:10px}.ccbox>label{display:block;font-weight:700;margin-bottom:4px}.ccrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ccline{margin:6px 0 0;font-size:13.5px}.rtcc{margin:10px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}.rtcc p{margin:4px 0 0}
 .stp{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 8px;border:1px solid var(--line);border-radius:6px;font-weight:700;font-size:13px;background:var(--bg)}
 .stp i{font-style:normal;font-size:11px;color:var(--mute);margin-right:4px}
 .stp button{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;border-radius:4px;min-height:28px}
@@ -1977,6 +1980,23 @@ function baseFlow(f, proj) {
   const lab = (arr, r, n) => (arr || []).filter(s => s.r === r)[n]?.t || (ROLES[r] + ' approval' + (n ? ' ' + (n + 1) : ''));
   return { ...f.flow, steps: (o.steps || []).map((r, i, l) => ({ r, t: lab(f.flow.steps, r, nthOf(l, i)) })), close: f.flow.close ? (o.close || []).map((r, i, l) => ({ r, t: lab(f.flow.close, r, nthOf(l, i)) })) : null };
 }
+/* People COPIED on a route (supabase/23_route_cc.sql, owner 2026-12-17: "informed only, like CC in email"). Never a step: flowOf / canSign / canAct /
+   targetsFor do not read it. A route copies positions and people — cc: [{r: POSITION} | {u: uid}] on the company chain (config.flows[FORM].cc) and on a
+   project's route (config.pflows[PROJ][FORM].cc); the two add up. At submit they are resolved to people on the form's project, the ones the originator
+   picked are added, and the record keeps the list: r.asg.cc = [uid, …] (frozen after submit, like asg). A copied person is notified and may read the
+   record (rec_read in 23); nothing else. */
+const ccKey = e => e?.r ? 'r:' + e.r : 'u:' + e?.u;
+const ccUniq = l => { const s = new Set(); return (Array.isArray(l) ? l : []).filter(e => e && (e.r || e.u) && !s.has(ccKey(e)) && s.add(ccKey(e))); };
+const ccStaff = id => liveMember(id) && S.members[id]?.kind !== 'sub';
+const ccRoute = (f, proj) => ccUniq([...(S.cfg.flows?.[f.id]?.cc || []), ...((proj && S.cfg.pflows?.[proj]?.[f.id]?.cc) || [])]);   // company chain + the project's own
+// the people a route copies on a project (positions resolved to whoever holds them there)
+const ccRoutePeople = (f, proj, by) => [...new Set(ccRoute(f, proj).flatMap(e => e.r ? (proj ? signers(e.r, proj).map(p => p.id) : []) : [e.u]))].filter(u => u && u !== by && ccStaff(u));
+// the people copied on a record: what it was sent with; a draft / returned form: the route's people + those the originator picked
+function ccOf(f, r) { if (r && !['draft', 'returned'].includes(r.status || 'draft')) return (r.asg?.cc || []).filter(Boolean);
+  const by = r?.by || S.me; return [...new Set([...ccRoutePeople(f, r?.proj, by), ...(r?.asg?.cc || [])])].filter(u => u && u !== by && ccStaff(u)).slice(0, 40); }
+const ccMe = r => !!r && (r.status || 'draft') !== 'draft' && (r.asg?.cc || []).includes(S.me);   // rec_read (23): a copied person reads the record
+const ccOnly = r => ccMe(r) && !S.admin && r.by !== S.me && r.mgr !== S.me && !onProj(r.proj);    // here only because copied: read-only
+const ccWho = u => { const m = S.members[u] || {}, p = m.job || (m.roles || []).map(x => ROLES[x] || x).join(' / '); return nm(u) + (p ? ' (' + p + ')' : ''); };
 const ST = { draft: ['Draft', 'st-draft'], review: ['In review', 'st-rev'], returned: ['Returned', 'st-ret'], active: ['Active — work may start', 'st-act'],
   suspended: ['Suspended — stop work', 'st-ret'], closing: ['Close-out in review', 'st-rev'], closed: ['Closed', 'st-done'], approved: ['Approved', 'st-act'],
   recorded: ['Recorded', 'st-done'], findings: ['Open findings', 'st-ret'], cancelled: ['Cancelled', 'st-done'] };
@@ -2041,7 +2061,8 @@ async function act(r, type, note, extra = {}) {
   const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : isDev() ? (st && !hasRole(st.r) && st.u === S.me ? st.r : S.acting) : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
   if (type === 'submit') {
     const mg = S.members[x.by]?.manager, bf = baseFlow(f, x.proj), keep = (arr, q) => arr.map((st, i) => ({ r: st.r, u: q?.[i]?.r === st.r && q[i].u ? q[i].u : '*' }));
-    x.mgr = mg && mg !== x.by && liveMember(mg) ? mg : null; x.asg = { s: keep(bf.steps, x.asg?.s), c: keep(bf.close || [], x.asg?.c) };   // the route travels with the record from here on
+    const cc = ccOf(f, { ...x, status: 'draft' });   // the people copied: the route's, resolved now, and the originator's picks (23)
+    x.mgr = mg && mg !== x.by && liveMember(mg) ? mg : null; x.asg = { s: keep(bf.steps, x.asg?.s), c: keep(bf.close || [], x.asg?.c), ...(cc.length ? { cc } : {}) };   // the route travels with the record from here on
     x.status = 'review'; fl = flowOf(f, x);
     if (!x.no) { const seq = S.records.filter(q => q.form === x.form && q.proj === x.proj && q.no).length + 1; x.no = `${(x.proj || 'GCC').replace(/\s/g, '')}-${f.code}-${pad(seq, 4)}`; }
     x.validTo = validTo(x.data); x.log.push({ u: S.me, role, a: 'Submitted', n: note || '', at: Date.now() });
@@ -2245,7 +2266,7 @@ function renderTop() {
   $$('#nav a[href="#admin"] .nb, #more .nb').forEach(b => { b.textContent = reqs; b.hidden = !reqs; });
   $('#who').insertAdjacentHTML('beforeend', '<button class="hbtn" type="button" data-signout>Sign out</button>');
 }
-const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (allProj() || r.mgr === S.me || r.by === S.me || myProjects().includes(r.proj)));   // the same rows the database gives: your projects, what you raised, what you sign as line manager
+const visible = () => S.records.filter(r => (!S.proj || r.proj === S.proj) && (r.status !== 'draft' || r.by === S.me) && (allProj() || r.mgr === S.me || r.by === S.me || myProjects().includes(r.proj) || ccMe(r)));   // the same rows the database gives: your projects, what you raised, what you sign as line manager, what you are copied on (23)
 function card(r) { const f = FORM[r.form], [l, c] = stLabel(r), d = r.data || {};
   return `<a class="card ic" data-st="${c.slice(3)}" href="#rec-${esc(r.id)}">${ficon(r.form)}<div class="cardh"><span class="fno">${esc(r.no || 'Draft')}</span><span class="pill ${c}" data-route="${esc(r.id)}" role="button" tabindex="0" title="See the whole route">${esc(l)}</span></div><b>${esc(f.title)}</b><span class="sub">${esc(d.location || d.area || d.desc || d.activity || d.name || d.driver || d.month || '')}</span><span class="meta">${esc(projFull(r.proj))} · ${esc(nmc(r.by))} · ${fmtDT(r.upd)}</span></a>`; }
 function viewInbox(v) {
@@ -2312,7 +2333,7 @@ function viewEdit(v, h) {
     if (none.length) { const mine = [...new Set(none.filter(p => p.self).map(p => esc(ROLES[p.r])))], empty = [...new Set(none.filter(p => !p.self).map(p => esc(ROLES[p.r])))];
       fail((empty.length ? 'Nobody on ' + esc(projFull(d.proj)) + ' is registered yet as: ' + empty.join(', ') + '. ' : '') + (mine.length ? 'You raised this permit, so you cannot sign it yourself as ' + mine.join(', ') + ' — and nobody else on ' + esc(projFull(d.proj)) + ' holds that role. ' : '') + 'Invite them from “Who signs this” above — the form cannot be approved without them.'); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
     if (unset.length) { fail('Choose who signs: ' + [...new Set(unset.map(p => esc(ROLES[p.r])))].join(', ')); $('#rt_box').scrollIntoView({ block: 'center' }); return; }
-    d.asg = { s: plan.filter(p => p.kind === 's').map(p => ({ r: p.r, u: p.u })), c: plan.filter(p => p.kind === 'c').map(p => ({ r: p.r, u: p.u })) };
+    d.asg = { s: plan.filter(p => p.kind === 's').map(p => ({ r: p.r, u: p.u })), c: plan.filter(p => p.kind === 'c').map(p => ({ r: p.r, u: p.u })), ...(d.asg?.cc?.length ? { cc: d.asg.cc } : {}) };   // cc: the people the originator copied (23)
     showRoute(f, d, plan, async () => { const id = d.id; clearTimeout(keepT); Draft.clear(); S.editing = null; const dd = d; S.draft = null; await act({ ...dd, log: dd.log || [] }, 'submit'); location.replace('#rec-' + id); },   // replace: Back must not return to a blank copy of the form
       () => { clearTimeout(keepT); grab(); Draft.save(h, d); }); };   // replace: Back must not return to a blank copy of the form
 }
@@ -2323,7 +2344,8 @@ function flowHTML(r) { const f = FORM[r.form], fl = flowOf(f, r);
   if (fl.close) { steps.push({ t: 'Active — engineer starts work', done: ['closing', 'closed', 'active'].includes(es), cur: es === 'active' });
     steps.push({ t: 'Close-out requested', done: ['closing', 'closed'].includes(es), who: [...r.log].reverse().find(x => x.a.startsWith('Close-out requested')) });
     fl.close.forEach((s, i) => steps.push({ t: s.t, r: s.r, u: s.u, done: es === 'closed' || (es === 'closing' && i < r.cstep), cur: es === 'closing' && i === r.cstep, who: sg.c[i] })); }
-  return `<ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.u && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(projFull(r.proj))} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol>`; }
+  const cc = ccOf(f, r);   // the people copied (23): informed only, never a step
+  return `<ol class="flow">${steps.map(s => `<li class="${s.done ? 'done' : ''} ${s.cur ? 'cur' : ''}"><b>${esc(s.t)}</b>${s.r ? `<span>${esc(ROLES[s.r])}${s.u ? ' — ' + esc(nm(s.u)) : ''}</span>` : ''}${s.r && s.r !== 'MGR' && !s.u && !s.done ? (w => w.length ? `<span>${w.map(x => esc(x.name)).join(', ')}</span>` : `<span class="err">Nobody holds this role on ${esc(projFull(r.proj))} yet — the department head sets it in Settings</span>`)(signers(s.r, r.proj)) : ''}${s.who ? `<span class="sig">${esc(nm(s.who.u))} · ${fmtDT(s.who.at)}</span>` : s.cur ? '<span class="sig">pending</span>' : ''}</li>`).join('')}</ol>${cc.length ? `<p class="ccline"><b>Copied:</b> <span>${cc.map(u => esc(ccWho(u))).join(', ')}</span> <span class="sub">— informed only, nothing to sign</span></p>` : ''}`; }
 function openRoutePop(id) { const r = S.records.find(x => x.id === id); if (!r) return; closeRoutePop(); const f = FORM[r.form], [l, c] = stLabel(r);
   const o = document.createElement('div'); o.id = 'rtpop'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Route of ' + (r.no || 'draft'));
   o.innerHTML = `<div class="rtp-card"><div class="rtp-h"><div><b>${esc(r.no || 'Draft')}</b><span class="sub">${esc(f.title)} · ${esc(projFull(r.proj))}</span></div><button type="button" class="ghost sm" data-rtclose aria-label="Close">✕</button></div>
@@ -2347,7 +2369,7 @@ function viewRec(v, id) {
   const pending = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close[r.cstep] : null;
   v.innerHTML = `<div class="band head rec"><div><span class="fno">${esc(f.no)} · ${esc(projFull(r.proj))}</span><h1>${esc(r.no || 'Draft')} <button type="button" class="pill ${c}" data-route="${esc(r.id)}" title="See the whole route">${esc(l)}</button></h1><p class="lede">${esc(f.title)}${d.date ? ' · ' + fmtD(d.date) : ''}${d.from ? ' · ' + esc(d.from) + '–' + esc(d.to || '') : ''}${d.location ? ' · ' + esc(d.location) : ''}</p>
      ${r.close ? `<p class="note">Close-out: ${r.close.result === 'complete' ? 'Work complete' : 'Work incomplete — ' + esc(r.close.reason)}</p>` : ''}${nf_ ? `<p class="note bad">${nf_} checklist item(s) marked No / Bad / ✗ / needs attention.</p>` : ''}${f.ptw && r.status === 'review' && (vt => vt && Date.now() > vt)(validTo(d)) ? `<p class="note bad" id="lateptw">The time on this permit has already passed (${esc(fmtDT(validTo(d)))}). Approving it now makes it active and expired at once — return it so the originator sets the new date and time.</p>` : ''}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>
-     ${flowHTML(r)}</div>
+     ${ccMe(r) && r.by !== S.me ? '<p class="note" id="ccme">You are copied on this form — for your information. There is nothing for you to sign.</p>' : ''}${flowHTML(r)}</div>
    <div class="band actions" ${Object.keys(a).filter(k => k !== 'live').length ? '' : 'hidden'}><h3>${pending ? 'Your sign-off: ' + esc(pending.t) : 'Actions'}</h3>
      ${a.closeReq ? `<div class="chks"><label class="ck"><input type="radio" name="cres" value="complete" checked><span>The work is complete</span></label><label class="ck"><input type="radio" name="cres" value="incomplete"><span>The work is incomplete — left in condition below</span></label></div>` : ''}
      ${a.approve || a.capprove ? sigBlockHTML() : ''}
@@ -2355,11 +2377,11 @@ function viewRec(v, id) {
      <div class="bar">${a.approve ? '<button class="btn" data-a="approve">Approve & sign</button><button class="ghost danger" data-a="ret">Return to originator</button>' : ''}${a.capprove ? '<button class="btn" data-a="capprove">Sign close-out</button><button class="ghost danger" data-a="cret">Return — not ready to close</button>' : ''}
      ${a.closeReq ? '<button class="btn" data-a="closeReq">Request close-out</button>' : ''}${a.suspend ? '<button class="ghost danger" data-a="suspend">Suspend — stop work</button>' : ''}${a.reinstate ? '<button class="btn" data-a="reinstate">Reinstate permit</button>' : ''}
      ${a.fclose && !fw.length ? '<button class="btn" data-a="fclose">Mark findings closed</button>' : ''}${a.edit ? `<a class="btn" href="#edit-${esc(r.id)}">Edit</a>${r.status === 'draft' ? '' : ''}` : ''}${a.withdraw ? '<button class="ghost" data-a="withdraw">Take it back to correct</button>' : ''}${a.cancel ? '<button class="ghost danger" data-a="cancel">Cancel form</button>' : ''}</div><p id="err" class="err" role="alert"></p>${fw.length ? `<p class="note bad" id="fwait">The findings cannot be closed yet: ${fw.length} corrective action(s) from this form are still open — ${fw.slice(0, 6).map(x => `<a href="#act-${esc(x.id)}">${esc(String(x.title || '').slice(0, 60))}</a>`).join(' · ')}${fw.length > 6 ? ' …' : ''}. Close them (each with a photo of the fix), then mark the findings closed.</p>` : ''}</div>
-   ${notifyHTML(r)}<div class="band paper" id="body">${formHTML(f, d, true, !!a.live)}${a.live && f.sec.some(s => s.f.some(x => x[3]?.live)) ? '<div class="bar"><button class="ghost" id="saveLive">Save log updates</button></div>' : ''}</div>
+   ${ccOnly(r) ? '' : notifyHTML(r)}<div class="band paper" id="body">${formHTML(f, d, true, !!a.live)}${a.live && f.sec.some(s => s.f.some(x => x[3]?.live)) ? '<div class="bar"><button class="ghost" id="saveLive">Save log updates</button></div>' : ''}</div>
    <div class="band"><h3>Audit trail</h3><table class="log"><tbody>${r.log.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.t ? ' — ' + esc(x.t) : ''}${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}<br><span class="sub">${esc(ROLES[x.role] || '')}</span>${okSig(x.sig) ? `<br><img class="sigimg" alt="Signature of ${esc(nm(x.u))}" src="${x.sig}">` : ''}</td></tr>`).join('') || '<tr><td>Not yet submitted.</td></tr>'}</tbody></table>
    <div class="bar">${r.status !== 'draft' ? `<button class="btn" id="dlpdf">Download PDF (signed)</button><a class="ghost" href="#print-${esc(r.id)}">Print with QR</a>` : ''}<button class="ghost" id="dl">Word copy (no signatures)</button></div>
    <p class="sub">The PDF carries the signatures and the QR code and cannot be edited. The Word copy is an unsigned working copy.</p></div>
-   <div class="band"><h3>Photos & attachments</h3>${filesHTML(r.files)}${!readOnly() && r.status !== 'cancelled' ? `<div class="bar">${pickerHTML('rfiles', 'Add photo')}<span class="sub" id="rfn"></span></div>` : ''}</div>
+   <div class="band"><h3>Photos & attachments</h3>${filesHTML(r.files)}${!readOnly() && !ccOnly(r) && r.status !== 'cancelled' ? `<div class="bar">${pickerHTML('rfiles', 'Add photo')}<span class="sub" id="rfn"></span></div>` : ''}</div>
    ${(S.actions || []).some(x => x.src?.id === r.id) ? `<div class="band"><h3>Corrective actions from this form</h3><div class="cards">${S.actions.filter(x => x.src?.id === r.id).map(actionCard).join('')}</div></div>` : ''}`;
   const rf = $('#rfiles'); if (rf) rf.onchange = async () => { $('#rfn').textContent = 'Uploading…'; const files = await uploadFiles([...rf.files], r.proj, r.id); if (!files.length) { $('#rfn').textContent = ''; return; }
     const x = JSON.parse(JSON.stringify(r)); delete x.id; x.files = [...(r.files || []), ...files]; x.log.push({ u: S.me, role: S.acting, a: files.length + ' photo(s) added', at: Date.now() }); await Store.put('records', r.id, x); toast('Photo added'); };
@@ -2782,7 +2804,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'cab826880b78';
+const BUILD = 'bc0a082317ff';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -2860,7 +2882,19 @@ async function notifyRecord(id, x, fu) {
     return notify([member().sponsor], { title: mine ? `${x.no}: ${S.myName} needs your approval as engineer in charge` : `${x.no}: ${stLabel(x)[0]}`, body: n.data.body + (next && !told ? RELAY : ''), href: n.data.href }, n.key); }
   if (fu?.act === 'withdraw' && fu.was?.length) await notify(fu.was.filter(i => i !== S.me), { title: `${x.no}: taken back by ${nm(x.by)} — it no longer needs your signature`, body: n.data.body, href: n.data.href }, n.key + '|was');
   await notify(n.ids, n.data, n.key);
+  const c = ccNote(id, x, fu); if (c) { const told = new Set([S.me, x.by, ...n.ids, ...(fu?.was || [])]), ids = (x.asg?.cc || []).filter(u => u && !told.has(u));   // once per person: a signer or the originator is told their own way
+    if (ids.length) await notify(ids, c, n.key + '|cc'); }
 }
+// what a copied person is told (23): the form was sent, and each outcome — approved / active, returned, cancelled, work stopped / reinstated, closed. Nothing asked of them.
+function ccWhat(x, fu) { const a = fu?.act, st = x.status, l = () => stLabel(x)[0];
+  if (a === 'submit') return 'sent by ' + nm(x.by) + ' — ' + l();
+  if (a === 'approve') return st === 'review' ? null : l();
+  if (['ret', 'withdraw', 'cancel', 'suspend', 'fclose'].includes(a)) return l();
+  if (a === 'reinstate') return 'Reinstated — ' + l();
+  if (['capprove', 'closeReq'].includes(a)) return st === 'closed' ? l() : null;
+  return null; }
+function ccNote(id, x, fu) { if (!(x.asg?.cc || []).length) return null; const w = ccWhat(x, fu); if (!w) return null; const f = FORM[x.form];
+  return { title: `Copied: ${x.no} — ${w}`, body: `For your information — nothing for you to sign. ${f.title} · ${projFull(x.proj)}${x.data?.location ? ' · ' + x.data.location : ''}${x.log?.at(-1)?.n ? ' — “' + x.log.at(-1).n + '”' : ''}`, href: '#rec-' + id }; }
 async function loadNotes() {
   if (!S.sb || !S.me) return;
   const q = () => S.sb.from('notifications').select('*').eq('user_id', S.me).order('at', { ascending: false }), [a, b] = await Promise.all([q().limit(40), q().eq('read', false).limit(200)]);   // the last 40, and everything still unread however old
@@ -3492,14 +3526,24 @@ function routePlan(f, d) {
 const inviteText = (role, proj) => `You are needed on GCC HSE Hub as ${ROLES[role]} for project ${proj} ${projName(proj)} to sign permits and forms.\n1. Open ${location.origin + location.pathname}\n2. Create an account\n3. Ask for the role "${ROLES[role]}" on ${proj} ${projName(proj)}\n\nمطلوب توقيعك على تصاريح مشروع ${proj} ${projName(proj)} بصفة ${ROLES[role]}. افتح الرابط واعمل حساب واطلب الصفة دي.`;
 function routeBoxHTML(f, d) {
   if (isSub()) { const fl = baseFlow(f, d.proj); return `<div class="rtbox paper"><h3>Who signs this</h3><p class="sub">First <b>${esc(nm(member().sponsor))}</b> (engineer in charge), then ${fl.steps.length ? fl.steps.map(s => esc(ROLES[s.r])).join(' → ') : 'nobody else'}${fl.close ? '. When the work is done you ask for close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}.</p></div>`; }
-  const plan = routePlan(f, d); if (!plan.length) return '';
+  const plan = routePlan(f, d); if (!plan.length) return d.proj ? `<div class="rtbox paper"><h3>Who signs this</h3><p class="sub">Nobody — it is recorded when you send it.</p>${ccBoxHTML(f, d)}</div>` : '';
   const me = member(), mgr = me.manager && me.manager !== S.me && S.members[me.manager] ? me.manager : null;
   return `<div class="rtbox paper"><h3>Who signs this</h3>${!d.proj ? '<p class="sub">Choose the project first — the people who sign depend on it.</p>' : `<p class="sub">Pick the person for each signature on ${esc(projFull(d.proj))}. You will see the whole route again before you submit.</p>
     <div class="flds">${mgr ? `<div class="fld"><label>Line manager approval</label><div class="rtfix">${esc(nm(mgr))}${S.members[mgr].job ? ' — ' + esc(S.members[mgr].job) : ''}</div></div>` : ''}${plan.map(p => `<div class="fld"><label>${esc(p.t)} <span class="sub">${esc(ROLES[p.r])}${p.kind === 'c' ? ' · close-out' : ''}</span></label>${p.people.length ?
       `<select data-asg="${p.kind}${p.i}" data-r="${p.r}"><option value="">Choose…</option>${p.people.map(x => `<option value="${esc(x.id)}" ${x.id === p.u ? 'selected' : ''}>${esc(x.name)}${x.job ? ' — ' + esc(x.job) : ''}</option>`).join('')}${p.people.length > 1 ? `<option value="*" ${p.u === '*' ? 'selected' : ''}>Anyone holding this role (${p.people.length})</option>` : ''}</select>` :
-      `<p class="note bad" style="margin:0">${p.self ? `You are the only ${esc(ROLES[p.r])} on ${esc(projFull(d.proj))}, and a permit cannot be signed by the person who raised it — someone else has to hold this role.` : `Nobody on ${esc(projFull(d.proj))} is registered as ${esc(ROLES[p.r])} yet.`}</p><div class="bar" style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteText(p.r, d.proj))}">Invite on WhatsApp</a><button type="button" class="ghost sm" data-askhead="${p.r}">Ask the department head</button></div>`}</div>`).join('')}</div>`}</div>`;
+      `<p class="note bad" style="margin:0">${p.self ? `You are the only ${esc(ROLES[p.r])} on ${esc(projFull(d.proj))}, and a permit cannot be signed by the person who raised it — someone else has to hold this role.` : `Nobody on ${esc(projFull(d.proj))} is registered as ${esc(ROLES[p.r])} yet.`}</p><div class="bar" style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteText(p.r, d.proj))}">Invite on WhatsApp</a><button type="button" class="ghost sm" data-askhead="${p.r}">Ask the department head</button></div>`}</div>`).join('')}</div>`}${ccBoxHTML(f, d)}</div>`;
 }
+// "Copied" in Who signs this (23): the route's copied positions / people (fixed) and the people the originator adds (+ Copy someone) — informed only
+const ccPicks = (f, d) => { const by = d.by || S.me, rt = ccRoutePeople(f, d.proj, by); return [...new Set(d.asg?.cc || [])].filter(u => u !== by && !rt.includes(u) && ccStaff(u)); };
+function ccBoxHTML(f, d) { if (isSub() || !d.proj) return ''; const by = d.by || S.me, ents = ccRoute(f, d.proj), rt = ccRoutePeople(f, d.proj, by), picks = ccPicks(f, d);
+  const pool = Object.keys(S.members).filter(u => ccStaff(u) && u !== by && !rt.includes(u) && !picks.includes(u)).sort((a, b) => nm(a).localeCompare(nm(b)));
+  const ent = e => e.r ? `${esc(ROLES[e.r] || e.r)}: ${(w => w.length ? w.map(p => esc(p.name)).join(', ') : '<i>nobody on ' + esc(d.proj) + ' yet</i>')(signers(e.r, d.proj).filter(p => p.id !== by))}` : esc(ccWho(e.u));
+  return `<div class="ccbox" id="ccbox"><label>Copied <span class="sub">— informed only, nothing to sign</span></label>${ents.length ? `<p class="sub" id="cc_route">From the route: ${ents.map(ent).join(' · ')}</p>` : ''}
+    <div class="chain ccrow" id="cc_picks">${picks.map(u => `<span class="stp cc" data-ccu="${esc(u)}">${esc(ccWho(u))}<button type="button" data-ccrm="${esc(u)}" aria-label="Do not copy ${esc(nm(u))}">×</button></span>`).join('')}${picks.length < 10 && pool.length ? `<select id="cc_add" data-ccpick aria-label="Copy someone"><option value="">+ Copy someone</option>${pool.map(u => `<option value="${esc(u)}">${esc(ccWho(u))}</option>`).join('')}</select>` : ''}</div></div>`; }
 function bindRouteBox(box, f, d) {
+  const ccSet = l => { try { S.grab?.(); } catch {} d.asg ||= {}; d.asg.cc = l; box.innerHTML = routeBoxHTML(f, d); bindRouteBox(box, f, d); if (typeof pfEditorSync === 'function') pfEditorSync(f, d); box.dispatchEvent(new Event('change', { bubbles: true })); };   // the draft keeps it (Draft.save)
+  const pick = $('[data-ccpick]', box); if (pick) pick.onchange = () => { if (pick.value) ccSet([...ccPicks(f, d), pick.value]); };
+  $$('[data-ccrm]', box).forEach(b => b.onclick = () => ccSet(ccPicks(f, d).filter(u => u !== b.dataset.ccrm)));
   $$('[data-askhead]', box).forEach(b => b.onclick = async () => { b.disabled = true; const r = b.dataset.askhead, key = r + '|' + d.proj;
     S.askedHead ||= new Set(); if (S.askedHead.has(key)) { toast('Already sent — the department head has it'); return; }   // the box is redrawn as the form changes; one request is enough
     S.askedHead.add(key);
@@ -3519,6 +3563,7 @@ function showRoute(f, d, plan, go, keepDraft) {
   const o = document.createElement('div'); o.id = 'route';
   o.innerHTML = `<div class="band"><span class="fno">${esc(f.no)} · ${esc(d.proj)} ${esc(projName(d.proj))}</span><h1>Check the route</h1><p class="lede">${esc(f.title)} will go to these people, in this order. Every one of them has to sign. If a name or position is wrong, go back or report it.</p>
     <ol class="rtl">${rows.map((x, i) => `<li><i>${i + 1}</i><div><b>${esc(x.t)}</b>${x.role ? `<span>${esc(x.role)}</span>` : ''}${x.n ? `<strong>${esc(x.n)}</strong>` : ''}</div></li>`).join('')}</ol>
+    ${(cc => cc.length ? `<div class="rtcc" id="rt_cc"><b>Copied — informed only, nothing to sign</b><p>${cc.map(u => esc(ccWho(u))).join(', ')}</p></div>` : '')(isSub() ? [] : ccOf(f, { ...d, by: d.by || S.me, status: 'draft' }))}
     <div class="bar"><button type="button" class="btn" id="rt_ok">Confirm and submit</button><button type="button" class="ghost" id="rt_back">Back to the form</button><button type="button" class="ghost danger" id="rt_rep">Report a problem</button></div></div>`;
   document.body.appendChild(o); document.documentElement.classList.add('lock');
   $('#rt_back').onclick = closeRoute;
@@ -3881,6 +3926,8 @@ function officialHTML(r, signed) {
     if (!usedSig.has('creq')) rows.push(sigRow('Close-out requested — performing authority', [...log].reverse().find(x => x.a.startsWith('Close-out requested')), ''));
     fl.close.forEach(st => { if (!usedSig.has(st)) rows.push(sigRow(st.t, r.status === 'closed' || r.status === 'closing' ? sigAt(st) : null, pending(st.u))); }); }
   if (rows.length) out.push(`<table class="blk"><colgroup><col style="width:40%"><col style="width:24%"><col style="width:20%"><col style="width:16%"></colgroup><tr class="sec"><td colspan="4">${any ? 'Other signatures on this record' : 'Review and authorization'}</td></tr><tr><th>Stage</th><th>Name / position</th><th>Signature</th><th>Date &amp; time</th></tr>${rows.join('')}</table>`);
+  const ccl = signed && r.status !== 'draft' ? ccOf(f, r) : [];   // the people copied (23): a line of their own, never a signature box
+  if (ccl.length) out.push(`<table class="blk ccto"><colgroup><col style="width:18%"><col style="width:82%"></colgroup><tr><td class="sh">Copied to</td><td>${ccl.map(u => esc(ccWho(u))).join(', ')} <span class="ofn">— informed only, not a signature</span></td></tr></table>`);
   const sk = OF_SKIN[r.form] || {}, skc = [sk.plain && 'ofplain', sk.u && 'ofu', sk.big && 'ofbig', sk.dense && 'ofdense'].filter(Boolean).join(' ');
   return skc ? `<div class="${skc}"><div style="height:1px"></div>${out.join('')}</div>` : out.join('');
 }
@@ -4446,6 +4493,7 @@ function overlaySheets(r, signed) {
       <tr><td class="sh">Project</td><td>${r.proj ? esc(r.proj) + ' — ' + esc(projName(r.proj)) : ''}</td><td class="sh">Issued</td><td>${esc(fmtDT(Date.now()))}</td></tr>
       <tr><td colspan="4" class="ofn">The pages before this one are the company's form with this record written on it and signed electronically in GCC HSE Hub. This PDF is a fixed copy — scan the code to see the live status (valid, expired, suspended or closed).</td></tr></table>
     <table class="blk"><colgroup><col style="width:40%"><col style="width:24%"><col style="width:20%"><col style="width:16%"></colgroup><tr class="sec"><td colspan="4">Signatures on this record</td></tr><tr><th>Stage</th><th>Name / position</th><th>Signature</th><th>Date &amp; time</th></tr>${rows.join('')}</table>
+    ${(cc => cc.length ? `<table class="blk ccto"><colgroup><col style="width:18%"><col style="width:82%"></colgroup><tr><td class="sh">Copied to</td><td>${cc.map(u => esc(ccWho(u))).join(', ')} <span class="ofn">— informed only, not a signature</span></td></tr></table>` : '')(r.status === 'draft' ? [] : ccOf(f, r))}
     ${more.length ? `<table class="blk"><colgroup><col style="width:30%"><col style="width:70%"></colgroup><tr class="sec"><td colspan="2">Continued from the form</td></tr>${more.map(([a, b]) => `<tr><td class="sh">${esc(a)}</td><td>${ofTxt(b)}</td></tr>`).join('')}</table>` : ''}</div></div>`;
   return { sheets, record, size: o.pg };
 }
@@ -4484,8 +4532,15 @@ function overlayPrint(v, r) {
 const SIGN_ROLES = () => Object.keys(ROLES).filter(r => r !== 'ADM' && r !== 'MGR');   // every signing position: the built-in ones and those a department head added (config.roles → ROLES, x940)
 const OPEN_ROLES = (held = []) => SIGN_ROLES().filter(r => !S.cfg.roles?.[r]?.off || held.includes(r));   // the ones still offered; a retired one only where it is already held
 const paperOf = f => ({ steps: f.flow.steps.map(s => s.r), close: f.flow.close ? f.flow.close.map(s => s.r) : null });
-const chainNow = f => { const d = S.chainDraft?.[f.id], fl = baseFlow(f); return d || { steps: fl.steps.map(s => s.r), close: fl.close ? fl.close.map(s => s.r) : null }; };
-const sameChain = (a, b) => a.steps.join() === b.steps.join() && (a.close || []).join() === (b.close || []).join();
+const chainNow = f => { const d = S.chainDraft?.[f.id], fl = baseFlow(f); return d || { steps: fl.steps.map(s => s.r), close: fl.close ? fl.close.map(s => s.r) : null, cc: ccUniq(S.cfg.flows?.[f.id]?.cc) }; };
+const ccSig = c => ccUniq(c?.cc).map(ccKey).sort().join();   // the people copied, in any order (23)
+const sameChain = (a, b) => a.steps.join() === b.steps.join() && (a.close || []).join() === (b.close || []).join() && ccSig(a) === ccSig(b);
+// the "Copied (informed only)" row of a route editor (23): positions (whoever holds it on the form's project) and people; never a signing step
+const ccLabel = e => e.r ? (ROLES[e.r] || e.r) + ' (position)' : ccWho(e.u);
+function ccEdHTML(list) { list = ccUniq(list); const have = new Set(list.map(ccKey)), ppl = Object.keys(S.members).filter(u => ccStaff(u) && !have.has('u:' + u)).sort((a, b) => nm(a).localeCompare(nm(b)));
+  return `<div class="chain ccrow" data-cck>${list.map((e, i) => `<span class="stp cc" data-cc="${esc(ccKey(e))}" title="Copied — informed only">${esc(ccLabel(e))}<button type="button" data-ccx="${i}" aria-label="Stop copying ${esc(ccLabel(e))}">×</button></span>`).join('')}${list.length ? '' : '<span class="sub">nobody</span>'}
+  ${list.length < 10 ? `<select data-ccadd aria-label="Copy a position or a person"><option value="">+ Copy a position or person</option><optgroup label="Positions — whoever holds it on the form’s project">${OPEN_ROLES().filter(r => !have.has('r:' + r)).map(r => `<option value="r:${r}">${esc(ROLES[r])}</option>`).join('')}</optgroup><optgroup label="People">${ppl.map(u => `<option value="u:${esc(u)}">${esc(ccWho(u))}</option>`).join('')}</optgroup></select>` : ''}</div>`; }
+const ccFromOpt = v => v.startsWith('r:') ? { r: v.slice(2) } : { u: v.slice(2) };
 const roleList = l => [...new Set(l)].map(r => ROLES[r] || r).join(', ');
 function chainNotes(f, c) {
   const out = [], paper = paperOf(f), projs = S.cfg.projects.map(p => p.code), cnt = (l, r) => l.filter(x => x === r).length;
@@ -4509,6 +4564,7 @@ const rShort = r => ROLE_SHORT[r] || ROLES[r] || r;
 function flowView(f, c) { const ar = '<span class="fa" aria-hidden="true">→</span>', pill = (r, k) => `<span class="fs${k}" title="${esc(ROLES[r] || r)}">${esc(rShort(r))}</span>`;
   let h = `<span class="fe">Raised</span>${ar}${c.steps.map(r => pill(r, '') + ar).join('')}<span class="fe ${f.flow.close ? 'go' : ''}">${f.flow.close ? 'Active' : c.steps.length ? 'Approved' : 'Recorded'}</span>`;
   if (f.flow.close) h += `<span class="fa" aria-hidden="true">⟶</span><span class="fe">Close-out</span>${ar}${(c.close || []).map(r => pill(r, ' c') + ar).join('')}<span class="fe">Closed</span>`;
+  const cc = ccUniq(c.cc); if (cc.length) h += `<span class="fcc" title="Copied — informed only, nothing to sign">CC: ${cc.map(e => esc(e.r ? rShort(e.r) : nm(e.u))).join(', ')}</span>`;   // 23
   return `<div class="flowv">${h}</div>`; }
 const chipsHTML = (k, list, none) => `<div class="chain" data-k="${k}">${list.map((r, i) => `<span class="stp" data-r="${esc(r)}" title="${esc(ROLES[r] || r)}"><i>${i + 1}</i>${esc(rShort(r))}${i ? `<button type="button" data-mv="${i}" aria-label="Move ${esc(r)} one step earlier">‹</button>` : ''}<button type="button" data-rm="${i}" aria-label="Remove ${esc(r)}">×</button></span>`).join('')}${list.length ? '' : `<span class="sub">${none}</span>`}
   <select data-add aria-label="Add a signature step"><option value="">+ Add step</option>${OPEN_ROLES().map(r => `<option value="${r}">${esc(ROLES[r])}</option>`).join('')}</select></div>`;
@@ -4519,6 +4575,7 @@ function chainRowHTML(f) { const c = chainNow(f), ch = !sameChain(c, paperOf(f))
     <div class="cht">${pfTagHTML(f)}${ch ? '<span class="tag chg">Changed</span>' : ''}${nb ? '<span class="tag bad">Fix before saving</span>' : nw ? `<span class="tag warn" title="${esc(notes.filter(n => n[0] === 'warn').map(n => n[1]).join('\n'))}">${nw} warning${nw > 1 ? 's' : ''}</span>` : ''}<button type="button" class="ghost sm" data-edit aria-expanded="${open ? 'true' : 'false'}">${open ? 'Done' : 'Edit'}</button></div></div>
    ${open ? `<div class="che"><div class="chl"><span class="lbl">Approval</span>${chipsHTML('s', c.steps, f.flow.close ? 'no approval' : 'none — recorded when sent')}</div>
     ${f.flow.close ? `<div class="chl"><span class="lbl">Close-out</span>${chipsHTML('c', c.close || [], 'no close-out signature')}</div>` : ''}
+    <div class="chl cchl"><span class="lbl">Copied (informed only)</span>${ccEdHTML(c.cc)}</div>
     <div class="chl"><span class="lbl">On the paper</span><span class="sub">${esc(paperOf(f).steps.map(rShort).join(' → ') || 'no signature')}${f.flow.close ? ' · close-out ' + esc((paperOf(f).close || []).map(rShort).join(' → ') || 'none') : ''}</span>${ch ? '<button type="button" class="ghost sm" data-paper>Back to the paper</button>' : ''}</div>
     ${notes.map(([k, t]) => `<p class="cn ${k}">${esc(t)}</p>`).join('')}${pfChainLineHTML(f)}</div>` : ''}</div>`; }
 // once for the whole list: which role is missing on which project (the rows only count their warnings)
@@ -4543,16 +4600,18 @@ function bindChains(v) { const box = $('#chains', v); if (!box) return;
   box.addEventListener('click', e => { const b = e.target.closest('button'), tr = e.target.closest('.chr[data-f]'); if (!b || !tr) return; const f = FORM[tr.dataset.f], c = JSON.parse(JSON.stringify(chainNow(f)));
     if (b.matches('[data-edit]')) { S.chainOpen.has(f.id) ? S.chainOpen.delete(f.id) : S.chainOpen.add(f.id); return redraw(f.id); }
     if (b.matches('[data-paper]')) return redraw(f.id, paperOf(f));
+    if (b.dataset.ccx != null) { c.cc = ccUniq(c.cc); c.cc.splice(+b.dataset.ccx, 1); return redraw(f.id, c); }   // 23
     const l = c[b.closest('[data-k]')?.dataset.k === 'c' ? 'close' : 'steps']; if (!l) return;
     if (b.dataset.rm != null) l.splice(+b.dataset.rm, 1); else if (b.dataset.mv != null) { const i = +b.dataset.mv; [l[i - 1], l[i]] = [l[i], l[i - 1]]; } else return;
     redraw(f.id, c); });
-  box.addEventListener('change', e => { const s = e.target; if (!s.matches('[data-add]') || !s.value) return; const f = FORM[s.closest('.chr[data-f]').dataset.f], c = JSON.parse(JSON.stringify(chainNow(f)));
+  box.addEventListener('change', e => { const s = e.target; if (!s.matches('[data-add], [data-ccadd]') || !s.value) return; const f = FORM[s.closest('.chr[data-f]').dataset.f], c = JSON.parse(JSON.stringify(chainNow(f)));
+    if (s.matches('[data-ccadd]')) { c.cc = ccUniq([...(c.cc || []), ccFromOpt(s.value)]); return redraw(f.id, c); }
     (s.closest('[data-k]').dataset.k === 'c' ? (c.close = c.close || []) : c.steps).push(s.value); redraw(f.id, c); });
   $('#fls').onclick = async () => { const bad = FORMS.filter(f => chainNotes(f, chainNow(f)).some(n => n[0] === 'bad'));
     if (bad.length) { $('#flerr').textContent = 'Not saved — fix the red line on: ' + bad.map(f => f.title).join(', ') + '.'; bad.forEach(f => { if (!S.chainOpen.has(f.id)) { S.chainOpen.add(f.id); redraw(f.id); } }); $('#flerr').textContent = 'Not saved — fix the red line on: ' + bad.map(f => f.title).join(', ') + '.'; $('#chf').value = 'w'; filt(); return; }
     const n = Object.keys(S.chainDraft).length; if (!n) { toast('Nothing changed'); return; }
     const ch = { ...S.chainDraft };   // only the forms edited here are written, onto the chains as they are in the database now
-    await saveCfg('flows', cur => { const out = { ...(cur || {}) }; Object.keys(ch).forEach(id => { const f = FORM[id], c = ch[id]; if (!f) return; if (sameChain(c, paperOf(f))) delete out[id]; else out[id] = { steps: c.steps, close: f.flow.close ? c.close || [] : null }; }); return out; }); toast('Approval chains saved — forms already sent keep their old chain'); };
+    await saveCfg('flows', cur => { const out = { ...(cur || {}) }; Object.keys(ch).forEach(id => { const f = FORM[id], c = ch[id]; if (!f) return; if (sameChain(c, paperOf(f))) delete out[id]; else out[id] = { steps: c.steps, close: f.flow.close ? c.close || [] : null, ...(ccUniq(c.cc).length ? { cc: ccUniq(c.cc) } : {}) }; }); return out; }); toast('Approval chains saved — forms already sent keep their old chain'); };
   $('#flr').onclick = async () => { const n = Object.keys(S.cfg.flows || {}).length; if (!n) { S.chainDraft = {}; S.dirty = null; render(); toast('Every form already follows its paper'); return; }
     if (!confirm(`Put ${n} changed form${n > 1 ? 's' : ''} back to the signatures printed on the paper? Forms already sent keep their chain.`)) return;
     await saveCfg('flows', () => ({})); toast('Every form follows its paper again'); };
@@ -6564,7 +6623,7 @@ function posCode(name) { const w = String(name || '').toUpperCase().replace(/[^A
   let base = w.length > 1 ? w.map(x => x[0]).join('').slice(0, 4) : (w[0] || 'POS').slice(0, 3); if (!/^[A-Z]/.test(base)) base = 'P' + base; if (base.length < 2) base += 'X';
   const taken = c => !!ROLES[c] || ROLES0.includes(c) || c === 'MGR' || c === 'ADM' || !!posCustom()[c]; let c = base, n = 2; while (taken(c)) c = base.slice(0, 6) + (n++); return c; }
 // where a position is held or used — what the head reads before retiring it, and why it cannot be deleted
-function posUse(code) { const has = c => [...(c?.steps || []), ...(c?.close || [])].includes(code), pf = [];
+function posUse(code) { const has = c => [...(c?.steps || []), ...(c?.close || [])].includes(code) || ccUniq(c?.cc).some(e => e.r === code), pf = [];   // copied on a route counts too (23)
   Object.entries(pfMap()).forEach(([p, m]) => Object.entries(m || {}).forEach(([f, c]) => { if (has(c)) pf.push(p + ' · ' + (FORM[f]?.title || f)); }));
   const u = { ppl: Object.entries(S.members).filter(([, m]) => m.status !== 'rejected' && (m.roles || []).includes(code)).map(([id]) => id),
     inv: (S.invites || []).filter(i => i.status !== 'active' && (i.roles || []).includes(code)).map(i => i.name || i.id),
@@ -6617,7 +6676,7 @@ const PF_MAX = 8, PF_OPEN = ['manager', 'head'];
 const pfMap = () => (S.cfg && S.cfg.pflows && typeof S.cfg.pflows === 'object' ? S.cfg.pflows : {});
 const pfOwn = (proj, fid) => { const o = proj && pfMap()[proj]?.[fid]; return o && typeof o === 'object' ? o : null; };
 const pfProjects = fid => Object.keys(pfMap()).filter(p => pfOwn(p, fid)).sort();
-const routeOf = (f, proj) => { const b = baseFlow(f, proj); return { steps: b.steps.map(s => s.r), close: b.close ? b.close.map(s => s.r) : null }; };   // what a new form follows (no project: the company's chain)
+const routeOf = (f, proj) => { const b = baseFlow(f, proj); return { steps: b.steps.map(s => s.r), close: b.close ? b.close.map(s => s.r) : null, cc: ccUniq(proj && pfOwn(proj, f.id)?.cc) }; };   // what a new form follows (no project: the company's chain); cc = the project's own copied people (23 — the company's are added to them)
 const routeText = (f, c) => (c.steps.map(rShort).join(' → ') || 'no approval') + (f.flow.close ? ' · close-out ' + ((c.close || []).map(rShort).join(' → ') || 'none') : '');
 const pfCanPropose = proj => !S.admin && !isSub() && approved() && (member().roles || []).length > 0 && (!proj || onProj(proj));
 const pfMyProjects = () => S.cfg.projects.filter(p => S.admin || myProjects().includes(p.code));
@@ -6638,11 +6697,11 @@ const pfNotesHTML = notes => notes.map(([k, t]) => `<p class="cn ${k}">${esc(t)}
 /* ---- writing ---- */
 // a department head sets (route) or removes (null) the route of one form on one project. A route equal to the company's chain is no route of its own.
 async function pfSave(proj, fid, route) { const f = FORM[fid]; if (!f || !S.admin) return false;
-  await saveCfg('pflows', cur => { const m = { ...(cur || {}) }; if (route && !sameChain(route, routeOf(f))) m[fid] = { steps: route.steps, close: f.flow.close ? route.close || [] : null }; else delete m[fid]; return Object.keys(m).length ? m : null; }, proj);
+  await saveCfg('pflows', cur => { const m = { ...(cur || {}) }; if (route && !sameChain(route, routeOf(f))) m[fid] = { steps: route.steps, close: f.flow.close ? route.close || [] : null, ...(ccUniq(route.cc).length ? { cc: ccUniq(route.cc) } : {}) }; else delete m[fid]; return Object.keys(m).length ? m : null; }, proj);
   return true; }
 const pfHeads = () => Object.entries(S.members).filter(([id, m]) => m.admin && id !== S.me).map(([id]) => id);
 async function pfPropose(proj, fid, route, why) { const f = FORM[fid], id = 'fq' + uid().slice(1);
-  const { error } = await S.sb.from('flow_requests').insert({ id, data: { proj, form: fid, steps: route.steps, close: f.flow.close ? route.close || [] : null, why, by: S.me }, updated_at: new Date().toISOString() });
+  const { error } = await S.sb.from('flow_requests').insert({ id, data: { proj, form: fid, steps: route.steps, close: f.flow.close ? route.close || [] : null, ...(ccUniq(route.cc).length ? { cc: ccUniq(route.cc) } : {}), why, by: S.me }, updated_at: new Date().toISOString() });
   if (error) { toast('Not sent: ' + error.message, 1); return null; }
   await pfLoad(); const q = S.flowReqs.find(x => x.id === id) || { mgr: null };
   await notify(q.mgr ? [q.mgr] : pfHeads(), { title: `Route request: ${f.title} on ${proj}`, body: `${S.myName} proposes ${routeText(f, route)} — “${why}”`, href: '#route-' + id }, 'fq|' + id + '|new');
@@ -6686,7 +6745,7 @@ const pfLast = q => (q.log || []).at(-1) || {};
 
 /* ---- drawing ---- */
 // the proposed route next to the one it replaces, drawn as the chains editor draws a route
-function pfCompareHTML(f, q) { const open = pfIsOpen(q), now = open ? routeOf(f, q.proj) : (q.cur || routeOf(f)), prop = { steps: q.steps || [], close: q.close || null };
+function pfCompareHTML(f, q) { const open = pfIsOpen(q), now = open ? routeOf(f, q.proj) : (q.cur || routeOf(f)), prop = { steps: q.steps || [], close: q.close || null, cc: q.cc || [] };
   return `<div class="pfcmp"><div class="chl"><span class="lbl">${open ? 'Route now' : 'Route before'}</span>${flowView(f, now)}</div><div class="chl new"><span class="lbl">${q.status === 'approved' ? 'Approved route' : 'Proposed route'}</span>${flowView(f, prop)}</div></div>`; }
 function pfReqHTML(q, full) { const f = FORM[q.form]; if (!f) return ''; const [st, sc] = pfState(q), dec = pfCanDecide(q), mine = q.by === S.me, last = pfLast(q), early = dec && S.admin && q.status === 'manager' && q.mgr !== S.me && liveMember(q.mgr);
   const notes = pfIsOpen(q) ? pfNotes(f, { steps: q.steps || [], close: q.close || null }, q.proj, routeOf(f, q.proj)).filter(n => n[0] !== 'info') : [];
@@ -6705,9 +6764,9 @@ function viewRouteReq(v, id) { const q = (S.flowReqs || []).find(x => x.id === i
    <div class="band"><h2>What happened</h2><ol class="flow">${(q.log || []).map(e => `<li class="done"><b>${esc(e.a || '')}</b><span class="sig">${esc(nm(e.u))} · ${esc(fmtDT(e.at))}</span>${e.n ? `<span>“${esc(e.n)}”</span>` : ''}</li>`).join('')}${pfIsOpen(q) ? `<li class="cur"><b>${esc(pfState(q)[0])}</b><span class="sig">pending</span></li>` : ''}</ol>
    <div class="bar"><a class="ghost" href="#routes">All project routes</a><a class="ghost" href="#inbox">My actions</a></div></div>`; }
 // the editor: project, form, the steps as chips. A department head saves; everyone else sends it for approval.
-function pfEdStart(proj, fid) { const f = FORM[fid], r = f && proj ? routeOf(f, proj) : null; S.pfEd = { proj: proj || '', form: fid || '', steps: r ? [...r.steps] : [], close: r?.close ? [...r.close] : (f?.flow.close ? [] : null), why: '' }; }
+function pfEdStart(proj, fid) { const f = FORM[fid], r = f && proj ? routeOf(f, proj) : null; S.pfEd = { proj: proj || '', form: fid || '', steps: r ? [...r.steps] : [], close: r?.close ? [...r.close] : (f?.flow.close ? [] : null), cc: r ? [...r.cc] : [], why: '' }; }
 function pfEditorHTML() { const e = S.pfEd; if (!e) return ''; const f = FORM[e.form], projs = pfMyProjects(), cats = [...new Set(FORMS.map(x => x.cat || 'Other'))], adm = S.admin;
-  const own = f && pfOwn(e.proj, e.form), now = f && e.proj ? routeOf(f, e.proj) : null, c = { steps: e.steps, close: e.close }, notes = f && e.proj ? pfNotes(f, c, e.proj, now) : [];
+  const own = f && pfOwn(e.proj, e.form), now = f && e.proj ? routeOf(f, e.proj) : null, c = { steps: e.steps, close: e.close, cc: e.cc || [] }, notes = f && e.proj ? pfNotes(f, c, e.proj, now) : [];
   const open = f && e.proj && (S.flowReqs || []).find(q => q.proj === e.proj && q.form === e.form && pfIsOpen(q)), same = now && sameChain(c, now);
   return `<div class="band paper" id="pfed"><h2>${adm ? 'The route of a form on one project' : 'Propose a route for my project'}</h2>
    <p class="sub">${adm ? 'New forms of that project follow it instead of the company chain. Forms already sent keep their route.' : 'Say which form, how your project needs it signed, and why. Your line manager approves first, then the department head — only then do new forms of the project follow it.'}</p>
@@ -6719,12 +6778,13 @@ function pfEditorHTML() { const e = S.pfEd; if (!e) return ''; const f = FORM[e.
     ${open && !adm ? `<p class="note">There is already an open request for this form on ${esc(e.proj)} — <a href="#route-${esc(open.id)}">open it</a>. It has to be decided or withdrawn before another one is sent.</p>` : `
     <div class="chl"><span class="lbl">Approval</span>${chipsHTML('s', e.steps, f.flow.close ? 'no approval' : 'none — recorded when sent')}</div>
     ${f.flow.close ? `<div class="chl"><span class="lbl">Close-out</span>${chipsHTML('c', e.close || [], 'no close-out signature')}</div>` : ''}
+    <div class="chl cchl"><span class="lbl">Copied (informed only)</span>${ccEdHTML(e.cc)}${ccUniq(S.cfg.flows?.[f.id]?.cc).length ? `<span class="sub">Also copied on every project (company chain): ${esc(ccUniq(S.cfg.flows[f.id].cc).map(ccLabel).join(', '))}</span>` : ''}</div>
     <div class="chl new"><span class="lbl">${adm ? 'Route to save' : 'Route you propose'}</span>${flowView(f, c)}${same ? '<span class="sub">— the same as now</span>' : ''}</div>
     ${pfNotesHTML(notes)}${adm ? '<div class="chl"><span class="lbl"></span><button type="button" class="ghost sm" data-posadd>+ Add a position that is not in the list</button></div>' : ''}
     <div class="fld wide"><label for="pf_why">${adm ? 'Note <span class="sub">(optional)</span>' : 'Why this project needs it<b class="req">*</b>'}</label><textarea id="pf_why" rows="2" maxlength="500" placeholder="${adm ? '' : 'e.g. on this site the lifting supervisor checks every hot work near the tower crane'}">${esc(e.why || '')}</textarea></div>`}</div>`}
    <p class="err" id="pf_err" role="alert"></p><div class="bar">${f && e.proj && !(open && !adm) ? `<button type="button" class="btn" id="pf_go">${adm ? 'Save the route' : 'Send for approval'}</button>` : ''}${adm && own ? '<button type="button" class="ghost" id="pf_back">Back to the company route</button>' : ''}<button type="button" class="ghost" id="pf_x">Close</button></div></div>`; }
 function pfDrawEd() { const b = $('#pfed'); if (b) b.outerHTML = pfEditorHTML() || '<div id="pfed" hidden></div>'; else { const s = $('#pfedslot'); if (s) s.innerHTML = pfEditorHTML(); } }
-const pfRowHTML = (p, fid, edit) => { const f = FORM[fid], c = pfOwn(p, fid); if (!f || !c) return ''; const r = { steps: c.steps || [], close: f.flow.close ? c.close || [] : null }, g = pfGaps(r, p);
+const pfRowHTML = (p, fid, edit) => { const f = FORM[fid], c = pfOwn(p, fid); if (!f || !c) return ''; const r = { steps: c.steps || [], close: f.flow.close ? c.close || [] : null, cc: c.cc || [] }, g = pfGaps(r, p);
   return `<div class="pfr" data-pfr="${esc(p)}|${fid}"><div class="pfrn"><b>${esc(f.title)}</b><span class="sub">${esc(projFull(p))}</span></div>${flowView(f, r)}<div class="cht">${g.length ? `<span class="tag warn" title="Nobody holds ${esc(roleList(g))} on ${esc(p)}">nobody: ${esc(g.map(rShort).join(', '))}</span>` : ''}${edit ? `<button type="button" class="ghost sm" data-pfedit="${esc(p)}|${fid}">Edit</button><button type="button" class="ghost sm" data-pfdel="${esc(p)}|${fid}">Back to the company route</button>` : ''}</div></div>`; };
 function viewRoutes(v) { if (isSub() || readOnly()) { v.innerHTML = '<div class="band head"><div><h1>Project routes</h1><p class="lede">Routes are proposed by staff who hold a position on a project.</p></div></div>'; return; }
   const adm = S.admin, mine = myProjects(), all = (S.flowReqs || []).filter(q => FORM[q.form]).sort((a, b) => (b.at || 0) - (a.at || 0)), todo = pfToDecide(), todoIds = new Set(todo.map(q => q.id));
@@ -6763,7 +6823,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
   const ed = b.closest('#pfed'); if (!ed || !S.pfEd) return; const E = S.pfEd, f = FORM[E.form];
   if (b.id === 'pf_x') { S.pfEd = null; S.dirty = null; render(); return; }
   if (b.id === 'pf_back') { if (!confirm(`Put ${f.title} on ${projFull(E.proj)} back on the company route?`)) return; try { await pfSave(E.proj, E.form, null); toast(`${f.title} on ${E.proj} follows the company route again`); S.pfEd = null; S.dirty = null; } catch {} render(); return; }
-  if (b.id === 'pf_go') { const err = t => { $('#pf_err').textContent = t; }, c = { steps: E.steps, close: f.flow.close ? E.close || [] : null }, now = routeOf(f, E.proj), notes = pfNotes(f, c, E.proj, now), bad = notes.find(n => n[0] === 'bad'); E.why = ($('#pf_why')?.value || '').trim();
+  if (b.id === 'pf_go') { const err = t => { $('#pf_err').textContent = t; }, c = { steps: E.steps, close: f.flow.close ? E.close || [] : null, cc: ccUniq(E.cc) }, now = routeOf(f, E.proj), notes = pfNotes(f, c, E.proj, now), bad = notes.find(n => n[0] === 'bad'); E.why = ($('#pf_why')?.value || '').trim();
     if (bad) return err(bad[1]); if (sameChain(c, now)) return err('This is the route ' + E.proj + ' already follows for this form — change a step first.');
     if (!S.admin && E.why.length < 3) { $('#pf_why')?.focus(); return err('Say why this project needs its own route.'); }
     const gap = notes.find(n => n[0] === 'gap'); if (S.admin && gap && !confirm(gap[1] + '\n\nSave the route anyway?')) return;
@@ -6771,11 +6831,13 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
     if (S.admin) { try { await pfSave(E.proj, E.form, c); } catch { b.disabled = false; return; } toast(sameChain(c, routeOf(f)) ? `${f.title} on ${E.proj} follows the company route again` : `Saved — new ${f.title} forms on ${E.proj} follow this route`); S.pfEd = null; S.dirty = null; render(); return; }
     const id = await pfPropose(E.proj, E.form, c, E.why); if (!id) { b.disabled = false; return; }
     S.pfEd = null; S.dirty = null; const q = S.flowReqs.find(x => x.id === id); toast('Sent — ' + (q?.mgr ? nm(q.mgr) + ' (your line manager) approves first, then the department head' : 'the department head decides')); location.hash = 'route-' + id; return; }
+  if (b.dataset.ccx != null) { E.cc = ccUniq(E.cc); E.cc.splice(+b.dataset.ccx, 1); E.why = $('#pf_why')?.value || E.why; S.dirty = route(); return pfDrawEd(); }   // 23
   const row = b.closest('[data-k]'); if (!row) return; const l = row.dataset.k === 'c' ? (E.close = E.close || []) : E.steps;
   if (b.dataset.rm != null) l.splice(+b.dataset.rm, 1); else if (b.dataset.mv != null) { const i = +b.dataset.mv; [l[i - 1], l[i]] = [l[i], l[i - 1]]; } else return;
   E.why = $('#pf_why')?.value || E.why; S.dirty = route(); pfDrawEd(); });
 document.addEventListener('change', e => { const s = e.target; if (!s.closest || !s.closest('#pfed') || !S.pfEd) return; const E = S.pfEd; E.why = $('#pf_why')?.value || E.why || '';
   if (s.id === 'pf_proj' || s.id === 'pf_form') { const why = E.why; pfEdStart(s.id === 'pf_proj' ? s.value : E.proj, s.id === 'pf_form' ? s.value : E.form); S.pfEd.why = why; return pfDrawEd(); }
+  if (s.matches('[data-ccadd]') && s.value) { E.cc = ccUniq([...(E.cc || []), ccFromOpt(s.value)]); return pfDrawEd(); }   // 23
   if (s.matches('[data-add]') && s.value) { (s.closest('[data-k]').dataset.k === 'c' ? (E.close = E.close || []) : E.steps).push(s.value); pfDrawEd(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePosDlg(); });
 addEventListener('hashchange', closePosDlg);
@@ -6808,7 +6870,16 @@ Object.assign(I18N.hi, { 'Project routes': 'प्रोजेक्ट रू�
   'Project route requests': 'प्रोजेक्ट रूट के अनुरोध', 'Requests to decide': 'आपके निर्णय के लिए अनुरोध', 'My requests': 'मेरे अनुरोध', 'Route request': 'रूट अनुरोध', 'Route now': 'अभी का रूट', 'Proposed route': 'सुझाया गया रूट', 'Approved route': 'स्वीकृत रूट', 'Company route': 'कंपनी का रूट',
   'Send for approval': 'स्वीकृति के लिए भेजें', 'Save the route': 'रूट सहेजें', 'Back to the company route': 'कंपनी के रूट पर वापस', 'Approve': 'स्वीकृत करें', 'Reject': 'अस्वीकार करें', 'Withdraw the request': 'अनुरोध वापस लें', 'Waiting for a department head': 'विभाग प्रमुख की प्रतीक्षा', 'Rejected': 'अस्वीकृत', 'Withdrawn': 'वापस लिया गया',
   'Positions': 'पद', '+ Add a position': '+ पद जोड़ें', 'Add a position': 'पद जोड़ें', 'Add the position': 'पद जोड़ें', 'Rename the position': 'पद का नाम बदलें', 'Retire': 'बंद करें', 'Bring back': 'फिर चालू करें', 'Retired': 'बंद', 'Name of the position': 'पद का नाम', 'Why this project needs it': 'इस प्रोजेक्ट को इसकी ज़रूरत क्यों है', 'Routes in use': 'उपयोग में रूट' });
-window.__pf = { syncRoles, posCode, posUse, routeOf, pfOwn, pfNotes, pfToDecide, pfLoad, pfSave, pfPropose, pfDecide, baseFlow, signers, ROLES };   // for tests/test_project_routes.py
+/* ---- words: people copied on a route (23) ---- */
+Object.assign(I18N.ar, { 'Copied (informed only)': 'نسخة للعلم (للاطلاع فقط)', 'Copied': 'نسخة للعلم', 'Copied:': 'نسخة للعلم:', '— informed only, nothing to sign': '— للعلم فقط، لا يُطلب منه توقيع', 'informed only, nothing to sign': 'للعلم فقط، لا يُطلب منه توقيع',
+  '+ Copy someone': '+ أضف شخصاً للعلم', '+ Copy a position or person': '+ أضف وظيفة أو شخصاً للعلم', 'Copied — informed only, nothing to sign': 'نسخة للعلم — للاطلاع فقط، دون توقيع', 'Copied to': 'نسخة إلى',
+  'You are copied on this form — for your information. There is nothing for you to sign.': 'أنت مُضاف للعلم على هذا النموذج — للاطلاع فقط، ولا يُطلب منك أي توقيع.', 'From the route': 'من المسار', 'nobody': 'لا أحد',
+  'Also copied on every project (company chain)': 'نسخة للعلم في كل المشاريع (مسار الشركة)', 'For your information': 'للعلم', 'For your information — nothing for you to sign': 'للعلم — لا يُطلب منك توقيع' });
+Object.assign(I18N.hi, { 'Copied (informed only)': 'प्रतिलिपि (केवल सूचना के लिए)', 'Copied': 'प्रतिलिपि', 'Copied:': 'प्रतिलिपि:', '— informed only, nothing to sign': '— केवल सूचना, हस्ताक्षर की ज़रूरत नहीं', 'informed only, nothing to sign': 'केवल सूचना, हस्ताक्षर की ज़रूरत नहीं',
+  '+ Copy someone': '+ किसी को प्रतिलिपि भेजें', '+ Copy a position or person': '+ पद या व्यक्ति को प्रतिलिपि भेजें', 'Copied — informed only, nothing to sign': 'प्रतिलिपि — केवल सूचना, हस्ताक्षर नहीं', 'Copied to': 'प्रतिलिपि',
+  'You are copied on this form — for your information. There is nothing for you to sign.': 'इस फ़ॉर्म की प्रतिलिपि आपको भेजी गई है — केवल आपकी जानकारी के लिए। आपको कोई हस्ताक्षर नहीं करना है।', 'From the route': 'रूट से', 'nobody': 'कोई नहीं',
+  'Also copied on every project (company chain)': 'हर प्रोजेक्ट पर प्रतिलिपि (कंपनी का रूट)', 'For your information': 'आपकी जानकारी के लिए', 'For your information — nothing for you to sign': 'आपकी जानकारी के लिए — कोई हस्ताक्षर नहीं' });
+window.__pf = { ccOf, ccRoute, ccRoutePeople, syncRoles, posCode, posUse, routeOf, pfOwn, pfNotes, pfToDecide, pfLoad, pfSave, pfPropose, pfDecide, baseFlow, signers, ROLES };   // for tests/test_project_routes.py
 
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
