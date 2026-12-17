@@ -137,7 +137,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}
 .paper{background:var(--paper);border:1px solid var(--line);border-radius:var(--r)}
 fieldset{border:0;border-top:3px solid var(--ink);margin:0 0 26px;padding:10px 0 0}legend{font-size:21px;font-weight:700;padding:0 8px 0 0}
 .flds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px 18px}.flds.top{margin-bottom:18px}.fld{display:flex;flex-direction:column;gap:4px}.fld.wide{grid-column:1/-1}
-.fld>label{font-size:14px;font-weight:600}.req{color:var(--bad);margin-inline-start:2px}.tag{font-weight:400;font-size:12px;background:var(--rvb);color:var(--rv);padding:1px 6px;border-radius:4px}
+.fld>label{font-size:14px;font-weight:600}.flds>.fld>label{flex:1 0 auto}.req{color:var(--bad);margin-inline-start:2px}.tag{font-weight:400;font-size:12px;background:var(--rvb);color:var(--rv);padding:1px 6px;border-radius:4px}
 input,select,textarea{font-size:16px;color:var(--ink);background:var(--paper);border:1px solid light-dark(#b9b6ad,#454c53);border-radius:10px;padding:8px 10px;min-height:46px;width:100%}
 /* iPhone: native date/time boxes keep their own width and spill into the next column, and native selects ignore the height.
    Drawing them ourselves makes every box obey the grid and line up. */
@@ -2804,7 +2804,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'bc0a082317ff';
+const BUILD = '58d58a319c4f';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
