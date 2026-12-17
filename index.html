@@ -2804,7 +2804,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '58d58a319c4f';
+const BUILD = '72a361b371fc';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -3060,7 +3060,7 @@ function closeAction(a, cardEl) {
   const id = 'cl_' + a.id.replace(/\W/g, ''); const div = document.createElement('div'); div.className = 'paper'; div.style.padding = '12px';
   div.innerHTML = `<p class="sub">Attach a photo of the corrected condition (required) and a short note.</p>${pickerHTML(id, 'Photo of the fix')}<span class="sub" id="${id}_n"></span><textarea id="${id}_t" rows="2" placeholder="What was done"></textarea><div class="bar"><button class="btn sm" id="${id}_ok">Close action</button></div><p class="err" id="${id}_e"></p>`;
   cardEl.appendChild(div); S.editing = route();
-  const fi = $('#' + id); fi.onchange = () => { $('#' + id + '_n').textContent = [...fi.files].map(f => f.name).join(', '); };
+  const fi = $('#' + id); fi.onchange = () => { $('#' + id + '_n').textContent = [...fi.files].map(f => f.name).join(', '); if (fi.files.length) $('#' + id + '_e').textContent = ''; };   // a photo chosen clears the earlier refusal
   $('#' + id + '_ok').onclick = async () => { if (!fi.files.length) { $('#' + id + '_e').textContent = 'A photo of the fix is required to close.'; return; }
     const files = await uploadFiles([...fi.files], a.proj, 'actions/' + a.id); if (!files.length) return;
     const x = { ...a, status: 'closed', closedBy: S.me, closedAt: Date.now(), closeNote: $('#' + id + '_t').value.trim(), files: [...(a.files || []), ...files], log: [...(a.log || []), { u: S.me, a: 'Closed', at: Date.now() }] }; delete x.id;
@@ -5145,7 +5145,7 @@ function sentCardHTML(n) { const who = audience(n), ans = S.answers.filter(a => 
        return `<div class="ncard sent" data-ns="${esc(n.id)}"><div class="nh"><span class="tag ${n.kind === 'poll' ? 'pen' : 'adm'}">${n.kind === 'poll' ? 'Poll' : 'Instruction'}</span><b>${esc(n.title)}</b><span class="sub">${noticeOpen(n) ? 'until ' + esc(fmtD(isoDay(n.until))) : 'closed'}</span></div>${noticeFilesHTML(n)}
          <div class="nstat"><div><b>${done.size}</b> of ${who.length} ${n.kind === 'poll' ? 'answered' : 'read'}</div><div class="nprog"><i style="--w:${who.length ? Math.round(done.size * 100 / who.length) : 0}%"></i></div></div>
          ${n.kind === 'poll' ? pollBarsHTML(n, { total: ans.length, counts }) : ''}
-         <details><summary>By project and who has not ${n.kind === 'poll' ? 'answered' : 'read it'} yet (${left.length})</summary><table class="reg"><tbody>${Object.entries(byP).map(([p, [t, d]]) => `<tr><td>${esc(p)}</td><td>${d} / ${t}</td></tr>`).join('')}</tbody></table>
+         <details><summary>By project and who has not ${n.kind === 'poll' ? 'answered' : 'read it'} yet (${left.length})</summary><table class="reg"><tbody>${Object.entries(byP).map(([p, [t, d]]) => `<tr><td>${esc(p)}</td><td>${d} / ${t}</td></tr>`).join('')}</tbody></table>${Object.keys(byP).length > 1 ? '<p class="sub">Someone on several projects is counted on each of them.</p>' : ''}
            <p class="sub">${left.map(id => esc(nm(id))).join(', ') || 'Everyone has.'}</p></details>
          ${n.by === S.me ? `<div class="bar">${left.length && noticeOpen(n) ? `<button class="ghost sm" data-nrem>Remind the ${left.length} who have not</button>` : ''}${noticeOpen(n) ? '<button class="ghost sm danger" data-nend>End now</button>' : ''}</div>` : `<p class="sub">Sent by ${esc(nm(n.by))} — only they can remind or end it.</p>`}</div>`; }
 function viewNotice(v, id) { const n = S.notices.find(x => x.id === id);
