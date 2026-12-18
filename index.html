@@ -557,6 +557,13 @@ details.pgrp{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;bac
 .asstk .br{font:700 14px "Barlow Condensed",sans-serif;letter-spacing:.04em}.asstk .t{font-size:12.5px;line-height:1.2}.asstk .n{font:700 22px "Barlow Condensed",sans-serif;overflow-wrap:anywhere}.asstk .qr{padding:4px;background:#fff;line-height:0}.asstk .qr img,.asstk .qr canvas{width:140px!important;height:140px!important}.asstk .s{font-size:12px;font-weight:700}
 @media print{html.asprint body *{visibility:hidden!important}html.asprint #asstk,html.asprint #asstk *{visibility:visible!important}html.asprint #asstk{position:fixed;left:0;top:0;border-width:1.5px}}
 @media (max-width:760px){#asdlg{align-items:flex-end;padding:0}#asdlg .rtp-card{border-radius:16px 16px 0 0;max-height:92vh}.asset .asstkw{justify-items:start}.asbox{padding:12px}}
+
+/* project admin and the System Lead (25, x961) */
+.patbl{width:auto;min-width:0}.patbl th,.patbl td{padding:6px 8px;text-align:center;white-space:nowrap}.patbl td:first-child,.patbl th:first-child{text-align:start}
+.flag.nolead{background:var(--badb);color:var(--bad);font-weight:600}.pack{justify-content:center}.palead{font-weight:600}.pablk .bar{margin-top:6px}.plc select{max-width:220px}.plc .flag{margin-inline-start:4px}.palacks{display:block;margin-top:2px}
+.pnl{display:flex;flex-direction:column;gap:2px;flex:1 1 180px}.pnl select{width:100%}.paadd .filters select{flex:1 1 160px}
+@media (max-width:700px){.patbl thead{display:none}.patbl tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.patbl td{border:0;padding:2px 0;text-align:start;white-space:normal}.patbl td:first-child,.patbl td[colspan]{grid-column:1/-1}.pack{justify-content:flex-start}}
+@media (min-width:701px){.patbl .only-narrow{display:none}}
 </style></head><body>
 <div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
 <svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -2236,8 +2243,8 @@ async function readFiles(files) {
       out.push(all.sort((a, b) => Object.keys(b.items).length - Object.keys(a.items).length)[0] || parseSheet(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }), file.name)); } catch (e) { out.push({ src: file.name, err: 'Could not read: ' + e.message, items: {}, issues: [] }); } }
   const seen = {}; out.forEach(p => { if (!p.proj) return; if (seen[p.proj]) { const o = out.find(x => x.src === seen[p.proj]); p.dup = seen[p.proj]; p.issues.push((JSON.stringify(o?.items) === JSON.stringify(p.items) ? 'Identical to ' : 'A second report for the same project, with different figures, than ') + seen[p.proj] + ' — will be skipped'); } else seen[p.proj] = p.src; });
   return out; }
-const weekDocs = wk => S.weekly.filter(w => w.week === wk);
-const weeks = () => [...new Set(S.weekly.map(w => w.week))].sort().reverse();
+const weekDocs = wk => wkSeen().filter(w => w.week === wk);   // wkSeen (x961): every report, or the projects this person may read
+const weeks = () => [...new Set(wkSeen().map(w => w.week))].sort().reverse();
 function tot(docs, sn, col = 'w') { let s = 0, any = 0; docs.forEach(d => { const v = d.items?.[sn]?.[col]; /* an empty cumulative stays empty — never the this-year figure in its place (wkGaps lists them) */ if (typeof v === 'number') { s += v; any = 1; } }); return any ? s : null; }
 const wkLabel = wk => { if (!wk) return ''; const [y, m, d] = wk.split('-').map(Number), a = new Date(y, m - 1, d), b = new Date(y, m - 1, d + 6); return `${a.getDate()} ${a.toLocaleString('en-GB', { month: 'short' })} – ${b.getDate()} ${b.toLocaleString('en-GB', { month: 'short', year: 'numeric' })}`; };
 
@@ -2266,8 +2273,8 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('act-') && a.getAttribute('href') === '#actions') || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
   $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs', 'org', 'mysig', 'notices', 'routes', 'assets'].includes(h) || h.startsWith('asset-') || h.startsWith('notice-') || h.startsWith('weekly-') || h.startsWith('route-'));
   renderTop();
-  const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin', org: 'admin' }[h.startsWith('weekly-') ? 'weekly' : h];   // #weekly-<project>: the weekly page on one project (the link of a "weekly report missing" notification)
-  if (need && !(need === 'admin' ? S.admin : can(need)) || subBlocked(h)) {   /* a sub-contractor account has no actions list, announcements or signature page — typing the address does not open them */ v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
+  const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin', org: 'org' }[h.startsWith('weekly-') ? 'weekly' : h];   // #weekly-<project>: the weekly page on one project (the link of a "weekly report missing" notification)
+  if (need && !paGate(need) || subBlocked(h)) {   /* paGate (x961): the company-wide permission, or the project capability (25) */   /* a sub-contractor account has no actions list, announcements or signature page — typing the address does not open them */ v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
   if (h === 'activity') { if (S.curView !== 'activity') { S.curView = 'activity'; viewActivity(v); } return; }
   S.curView = h;
   // don't clobber an open editor on remote updates (phones often have no focused element, so focus is not a safe test)
@@ -2288,9 +2295,9 @@ function renderTop() {
   $('#who').innerHTML = `<span class="me">${esc(S.myName)}</span>${isSub() ? `<span class="act pos">${esc(member().company || 'Sub-contractor')}</span>` : readOnly() ? '<span class="norole">Read-only access</span>' : !roles.length ? (S.admin ? '<span class="act pos">Department head</span>' : '<span class="norole">No role on this account</span>') : isDev() ? `<label class="act">Acting as <select id="acting" data-acting>${roles.map(r => `<option value="${r}" ${r === S.acting ? 'selected' : ''}>${esc(ROLES[r])}</option>`).join('')}</select></label>` : `<span class="act pos">${esc(myPos())}</span>`}`;
   const ps = $('#projsel'); ps.innerHTML = `<option value="">All projects</option>` + S.cfg.projects.filter(p => allProj() || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('');
   $('#mode').hidden = true;
-  const vis = { '#dashboard': can('dashboard'), '#weekly': can('weekly'), '#activity': can('audit'), '#admin': S.admin, '#org': S.admin, '#mysig': !isSub(), '#notices': !isSub(), '#routes': !isSub() && !readOnly(), '#actions': !isSub(), '#subs': canSponsor() };
+  const vis = { '#dashboard': paGate('dashboard'), '#weekly': paGate('weekly'), '#activity': paGate('audit'), '#admin': paGate('admin'), '#org': paGate('org'), '#mysig': !isSub(), '#notices': !isSub(), '#routes': !isSub() && !readOnly(), '#actions': !isSub(), '#subs': canSponsor() };
   $$('#nav a').forEach(a => { const k = a.getAttribute('href'); if (k in vis) a.hidden = !vis[k]; });
-  const reqs = S.admin ? Object.values(S.members).filter(m => m.status === 'pending').length : 0;
+  const reqs = S.admin ? Object.values(S.members).filter(m => m.status === 'pending').length : paReqs().length;   // a project admin: the requests for their project (x961)
   $$('#nav a[href="#admin"] .nb, #more .nb').forEach(b => { b.textContent = reqs; b.hidden = !reqs; });
   $('#who').insertAdjacentHTML('beforeend', '<button class="hbtn" type="button" data-signout>Sign out</button>');
 }
@@ -2307,7 +2314,7 @@ function viewInbox(v) {
   const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : (h.startsWith('Awaiting') ? artHTML(empty) : `<p class="empty">${empty}</p>`)}</section>`;
   v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(isDev() ? (ROLES[S.acting] || '—') : (member().roles || []).map(r => ROLES[r] || r).join(' / ') || '—')}</b>`}${S.proj ? ' on ' + esc(projFull(S.proj)) : ''}.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
-   ${noticesBandHTML()}${appBandHTML()}${remindersHTML()}${sigReqsHTML()}${pfLaneHTML()}${flowLanesHTML()}${asLaneHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
+   ${noticesBandHTML()}${appBandHTML()}${remindersHTML()}${sigReqsHTML()}${pfLaneHTML()}${flowLanesHTML()}${paLaneHTML()}${asLaneHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
    ${readOnly() ? '<div class="band"><p class="sub">You have read-only access: you can view permits, reports and actions on your projects, but not sign or raise forms.</p></div>' : '<div class="band only-wide"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>'}`;
   bindSigReqs(v); bindNotices(v); bindFlowLanes(v);
 }
@@ -2544,7 +2551,7 @@ function viewWeekly(v, proj) {
    ${u ? `<div class="filters"><label>Reporting week starting (Monday) <input type="date" id="uw" value="${esc(wkDef)}"></label><span class="sub">Detected from the files: ${[...new Set(u.list.map(p => p.week).filter(Boolean))].map(wkLabel).join(', ') || '—'}</span></div>
    <div class="scroll"><table class="reg"><thead><tr><th>File</th><th>Project</th><th>Period on form</th><th>Manpower</th><th>Man-hours</th><th>FAC</th><th>NM</th><th>Checks</th></tr></thead><tbody>${u.list.map((p, i) => `<tr class="${p.dup || p.err ? 'skip' : ''}"><td>${esc(p.src)}</td><td><select data-pi="${i}"><option value="">— pick —</option>${S.cfg.projects.map(x => `<option value="${esc(x.code)}" ${x.code === p.proj ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select></td><td>${esc(p.meta?.Week || '')}</td><td>${nf(p.items?.[1]?.w)}</td><td>${nf(p.items?.[2]?.w)}</td><td>${nf(p.items?.[23]?.w)}</td><td>${nf(p.items?.[22]?.w)}</td><td>${p.err ? esc(p.err) : p.issues.length ? `<ul class="issues">${p.issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '✓'}</td></tr>`).join('')}</tbody></table></div>
    ${weeklyReviewHTML(u)}<div class="bar"><button class="btn" id="usave">Save ${u.list.filter(p => !p.dup && !p.err).length} reports to the week</button><button class="ghost" id="uclr">Clear</button></div>` : ''}</div>
-   <div class="band"><h2>2 · Or enter one project’s week online</h2><div class="filters"><label>Project <select id="ep">${S.cfg.projects.filter(p => myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.ep ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></label><label>Week starting <input type="date" id="ew" value="${esc(S.ew || wkDef)}"></label><button class="ghost" id="eload">Open</button></div><div id="entry"></div></div>`;
+   <div class="band"><h2>2 · Or enter one project’s week online</h2><div class="filters"><label>Project <select id="ep">${S.cfg.projects.filter(p => myProjects().includes(p.code) && wkReadable(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.ep ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></label><label>Week starting <input type="date" id="ew" value="${esc(S.ew || wkDef)}"></label><button class="ghost" id="eload">Open</button></div><div id="entry"></div></div>`;
   const fi = $('#fi'), drop = $('#drop'), take = async files => { if (!window.XLSX) return toast('Excel reader still loading — try again in a moment', 1); toast('Reading ' + files.length + ' file(s)…'); const list = await readFiles([...files]), pick = S.wkPick && Date.now() - S.wkPick.at < 120000 ? S.wkPick : null; S.wkPick = null;   // a missing week was picked (wkHolesBind): the file goes to that project and week — the review says so if its period is another week
     if (pick) list.forEach(p => { if (!p.proj) p.proj = pick.proj; });
     S.upl = { list, week: pick?.week || [...list.map(p => p.week).filter(Boolean)].sort((a, b) => list.filter(p => p.week === b).length - list.filter(p => p.week === a).length)[0] }; render(); };
@@ -2618,7 +2625,7 @@ function entry() { const box = $('#entry'); if (!box || !S.ep || !S.ew) return;
 }
 
 /* ---------- admin ---------- */
-const PERMS = { dashboard: 'All-projects HSE dashboard', weekly: 'Upload weekly reports (own projects)', audit: 'Activity log (every change)' };
+const PERMS = { dashboard: 'Dashboard — ALL projects', weekly: 'Upload weekly reports (own projects)', audit: 'Activity log — ALL projects (every person, every change)' };   // company-wide: for ONE project give the project capability instead (x961, 25)
 function viewRequest(v) {
   const u = S.session.user;
   v.innerHTML = `<div class="band head"><div><h1>Request access</h1><p class="lede">Tell the department head who you are and what you need. You can use the system once they approve your request and set your permissions.</p></div></div>
@@ -2653,8 +2660,10 @@ function viewPending(v) {
 }
 async function viewActivity(v) {
   v.innerHTML = `<div class="band head"><div><h1>Activity log</h1><p class="lede">Every change on the system: permits raised and signed, weekly reports, people and permission changes, settings. Newest first.</p></div></div><div class="band"><div class="filters"><input id="aq" type="search" placeholder="Search name, permit no., project…" value="${esc(S.aq || '')}"></div><div id="alist"><p class="empty">Loading…</p></div></div>`;
-  const { data, error } = await S.sb.from('activity').select('*').order('at', { ascending: false }).limit(1000);
+  const { data: all, error } = await S.sb.from('activity').select('*').order('at', { ascending: false }).limit(1000);
   if (error) { $('#alist').innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+  const data = can('audit') ? all : (all || []).filter(paActOk);   // `audit` on a project: that project's rows only (x961; the database's act_read gives the same)
+  if (!can('audit')) { const h1 = $('#v h1'); if (h1) h1.textContent = 'Activity log — my projects'; const l = $('#v .lede'); if (l) l.textContent = 'Every change on ' + pprojects('audit').join(', ') + '. Newest first.'; }
   const what = a => { const s = a.summary || {};
     if (a.tbl === 'records') return `${s.no || 'Draft'} · ${FORM[s.form]?.title || ''} · ${s.proj ? projFull(s.proj) : ''} → ${s.last?.a || a.action}${s.last?.n ? ' — “' + s.last.n + '”' : ''}`;
     if (a.tbl === 'weekly') return `Weekly report ${s.proj ? projFull(s.proj) : ''} · week ${s.week || ''} (${a.action})`;
@@ -2706,7 +2715,7 @@ function bindSignTable(v) { const box = $('#signt', v); if (!box) return; const 
       if (!cur.filter(c => c !== pc).length) { toast('That is their only project — remove the role instead', 1); return; }
       return save(id, x => { x.projects = ((x.projects || []).includes('ALL') ? codes() : (x.projects || [])).filter(c => c !== pc); }, `${m.name} no longer works on ${pc}`); } };
 }
-function viewAdmin(v) {
+function viewAdmin(v) { if (!S.admin) return viewPAdmin(v);   // a project admin: their projects only (x961, 25)
   const ids = Object.keys(S.members).filter(id => S.members[id].kind !== 'sub').sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || ''));   // sub-contractor accounts live under #subs
   const pend = ids.filter(id => S.members[id].status === 'pending'), rest = ids.filter(id => S.members[id].status !== 'pending');
   v.innerHTML = `<div class="band head"><div><h1>Settings</h1><p class="lede">You decide who uses the system, what each person signs, which projects they see and who sees the all-projects dashboard and activity log. The database enforces these rules.</p>
@@ -2727,7 +2736,8 @@ function viewAdmin(v) {
   $$('[data-m] [data-act]', root).forEach(b => b.onclick = async () => { const card = b.closest('[data-m]'), id = card.dataset.m, was = S.members[id] || {}, act = b.dataset.act, val = k => $(`[data-${k}]`, card)?.value.trim().replace(/\s+/g, ' ');
     const roles = $$('[data-role]:checked', card).map(e => e.dataset.role), perms = $$('[data-perm]:checked', card).map(e => e.dataset.perm), admin = $('[data-admin]', card)?.checked || false, manager = $('[data-mgr]', card)?.value || null, projects = pickedProjects(card);
     const name = val('pname'), job = val('pjob'), mobile = val('pmob');
-    if (act !== 'reject') { if (!admin && !projects.length) { toast('Give at least one project (or ALL)', 1); return; } if (name === '') { toast('The name cannot be empty', 1); return; } }   // a new name needs no warning: signatures are found by step (stepSigs), never by the name in the step's label
+    if (act !== 'reject') { if (!admin && !projects.length) { toast('Give at least one project (or ALL)', 1); return; } if (name === '') { toast('The name cannot be empty', 1); return; }
+      if (!paWideConfirm(name || was.name, perms, was.perms, projects, admin)) return; }   // dashboard / activity log are ALL projects: asked when the person is not on all (x961)   // a new name needs no warning: signatures are found by step (stepSigs), never by the name in the step's label
     else { const lines = refLines(id, false); if (lines.length && !confirm(`Remove access for ${was.name || 'this person'}?\n\n${lines.join('\n')}`)) return; }
     // one writer for a person (saveMember: fresh row, same checks) — the who-signs table and the organisation chart use it too
     const m = await saveMember(id, m => { if (act === 'reject') { m.status = 'rejected'; return; }
@@ -2736,7 +2746,7 @@ function viewAdmin(v) {
     if (!m) return;
     S.peopleOpen?.delete(id); toast(act === 'reject' ? 'Access removed for ' + m.name : 'Saved — ' + m.name + ' can use the system' + mgrNote(id, was.manager, m.manager));
     if (act !== 'reject' && m.mobile && act === 'approve') { const t = encodeURIComponent(`Your GCC HSE Hub access is approved. Open: ${location.origin + location.pathname}`); window.open(`https://wa.me/${String(m.mobile).replace(/\D/g, '')}?text=${t}`, '_blank', 'noopener'); } });
-  $$('[data-addp]', root).forEach(b => b.onclick = async () => { b.disabled = true; await addProject(b.dataset.addp, b.dataset.addn); toast(b.dataset.addp + ' added to the project list'); });
+  $$('[data-addp]', root).forEach(b => b.onclick = async () => { b.disabled = true; try { await addProject(b.dataset.addp, b.dataset.addn, $('[data-addl]', b.closest('.note'))?.value); } catch { b.disabled = false; return; } toast(b.dataset.addp + ' added to the project list'); });   // with its System Lead (25)
   $$('[data-purge]', root).forEach(b => b.onclick = () => purgePerson(b.closest('[data-m]').dataset.m, b));   // name kept in config.gone, references cleaned (x920_people_core.js)
   };
   S.bindPerson(v); bindHeadReqs(v); bindInvites(v); bindPeople(v); bindCoverage(v);
@@ -2835,7 +2845,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '50980fdaebfa';
+const BUILD = '6f3a65f88e7f';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -3478,8 +3488,9 @@ function bindProjReq(sel, box) {
       else if ($('#pq_send')) $('#pq_send').disabled = false; };
   });
 }
-async function addProject(code, name) {
-  await saveCfg('projects', ps => (ps || []).some(p => p.code === code) ? undefined : [...(ps || []), { code, name }]);   // one key, on a fresh copy
+async function addProject(code, name, lead) { if (!lead) { toast('Choose the System Lead of ' + code + ' — the person you trust to run it', 1); throw new Error('no lead'); }   // 25: a new project needs its System Lead
+  await saveCfg('projects', ps => (ps || []).some(p => p.code === code) ? undefined : [...(ps || []), { code, name, lead }]);   // one key, on a fresh copy; the database gives the project to the lead
+  paGiveLeads([[lead, code]]);
 }
 // One request = one item for all the heads: every head holds a copy of the notification, but "handled" is written once (config row 'headreq') and read by all,
 // so a request one head has dealt with leaves the others' lists (and their bells — tidyNotes).
@@ -3491,12 +3502,12 @@ function headReqsHTML() {
   const list = headReqs();
   return `<div class="band"><h2>Requests from users <span class="n">${list.length}</span></h2>${list.length ? `<div class="cards">${list.map(n => { const t = n.data.title, isP = t.startsWith(PREQ);
     return `<div class="card rqcard" data-rq="${n.id}"><span class="fno">${isP ? 'New project' : 'Report'} · ${esc(n.sender ? nm(n.sender) : '')} · ${fmtDT(Date.parse(n.at))}</span><b>${esc(isP ? t.slice(PREQ.length).replace(' | ', ' — ') : t.slice(FREQ.length))}</b><span class="sub ro">${esc(n.data.body || '')}</span>
-      <div class="bar">${isP ? '<button class="btn sm" data-rqa="add">Add project</button><button class="ghost sm" data-rqa="done">Dismiss</button>' : '<button class="btn sm" data-rqa="done">Mark as handled</button>'}</div></div>`; }).join('')}</div>` : '<p class="empty">No project requests or reports waiting.</p>'}</div>`;
+      <div class="bar">${isP ? `<label class="pnl"><span class="sub">System Lead<b class="req">*</b></span>${paLeadPickHTML('data-rqlead', n.sender)}</label>` + '<button class="btn sm" data-rqa="add">Add project</button><button class="ghost sm" data-rqa="done">Dismiss</button>' : '<button class="btn sm" data-rqa="done">Mark as handled</button>'}</div></div>`; }).join('')}</div>` : '<p class="empty">No project requests or reports waiting.</p>'}</div>`;
 }
 function bindHeadReqs(root) {
   $$('[data-rq] [data-rqa]', root).forEach(b => b.onclick = async () => { const id = b.closest('[data-rq]').dataset.rq, n = S.notes.find(x => String(x.id) === id); if (!n) return; b.disabled = true;
     if (b.dataset.rqa === 'add') { const [code, ...rest] = n.data.title.slice(PREQ.length).split(' | '), name = rest.join(' | ');
-      try { await addProject(code.trim(), name.trim()); } catch { b.disabled = false; return; }
+      try { await addProject(code.trim(), name.trim(), $('[data-rqlead]', b.closest('[data-rq]'))?.value); } catch { b.disabled = false; return; }
       toast(code + ' added to the project list');
       if (n.sender && n.sender !== S.me) notify([n.sender], { title: 'Project ' + code + ' was added', body: 'You can pick it from the project list now.', href: '#forms' }); }
     n.read = true; renderBell(); await S.sb.from('notifications').update({ read: true }).eq('id', n.id);
@@ -4658,28 +4669,35 @@ function normProj(code, name) { code = String(code || '').toUpperCase().replace(
   if (/^GS/.test(code) && !/^GS\d{3}$/.test(code)) return { err: 'GS codes are GS and 3 digits, as in “Project Number” of the weekly Excel (e.g. GS394).' };
   return { code, name }; }
 const projRowsHTML = () => S.projDraft.map((p, i) => { const u = projUse(p.code), t = useText(u);
-  return `<tr data-pi="${i}"><td><b>${esc(p.code)}</b></td><td><input data-pn value="${esc(p.name)}" aria-label="Name of ${esc(p.code)}" maxlength="80"></td><td class="sub">${t || 'not used yet'}${covFlagHTML(p.code)}</td><td><button type="button" class="ghost sm danger" data-pdel aria-label="Remove ${esc(p.code)}">Remove</button></td></tr>`; }).join('');
+  return `<tr data-pi="${i}"><td><b>${esc(p.code)}</b></td><td><input data-pn value="${esc(p.name)}" aria-label="Name of ${esc(p.code)}" maxlength="80"></td><td class="sub">${t || 'not used yet'}${covFlagHTML(p.code)}</td><td class="plc">${paLeadCellHTML(p)}</td><td><button type="button" class="ghost sm danger" data-pdel aria-label="Remove ${esc(p.code)}">Remove</button></td></tr>`; }).join('');
 function projectsHTML() { S.projDraft = S.cfg.projects.map(p => ({ ...p })); S.projBase = S.cfg.projects.map(p => ({ ...p }));   // base: what the screen started from — only the difference is saved
   return `<div class="band" id="projs"><h2>Projects <span class="n">${S.cfg.projects.length}</span></h2><p class="sub">The code is matched against “Project Number” in the weekly Excel reports and is kept on every form and person, so it cannot be changed once added — only the name can. To fix a wrong code that nothing uses yet, remove it and add it again.</p>
-   <div class="scroll"><table class="reg stack projt"><thead><tr><th>Code</th><th>Name</th><th>Used by</th><th></th></tr></thead><tbody id="pjrows">${projRowsHTML()}</tbody></table></div>
-   <div class="pjadd"><input id="pnc" placeholder="Code, e.g. GS394" maxlength="14" autocapitalize="characters" autocomplete="off" aria-label="New project code"><input id="pnn" placeholder="Project name" maxlength="80" autocomplete="off" aria-label="New project name"><button type="button" class="ghost" id="pna">Add to the list</button></div>
+   <div class="scroll"><table class="reg stack projt"><thead><tr><th>Code</th><th>Name</th><th>Used by</th><th>System Lead</th><th></th></tr></thead><tbody id="pjrows">${projRowsHTML()}</tbody></table></div>
+   <div class="pjadd"><input id="pnc" placeholder="Code, e.g. GS394" maxlength="14" autocapitalize="characters" autocomplete="off" aria-label="New project code"><input id="pnn" placeholder="Project name" maxlength="80" autocomplete="off" aria-label="New project name"><label class="pnl"><span class="sub">System Lead<b class="req">*</b></span>${paNewLeadHTML()}</label><button type="button" class="ghost" id="pna">Add to the list</button></div>
+   <p class="sub">Every project needs a <b>System Lead</b>: the person you trust to run it. They get every permission on that project (people, routes, dashboard, activity log) — never on another one. A lead can be replaced, not removed.</p>
    <p class="err" id="pjerr" role="alert"></p><div class="bar"><button class="btn" id="pjs">Save projects</button></div>${removedProjHTML()}</div>`; }
 function bindProjects(v) { const box = $('#projs', v); if (!box) return; const err = t => { $('#pjerr').textContent = t || ''; }; bindRemovedProj(v);
   const redraw = () => { S.dirty = route(); $('#pjrows').innerHTML = projRowsHTML(); };
   box.addEventListener('input', e => { if (e.target.matches('[data-pn]')) S.projDraft[+e.target.closest('[data-pi]').dataset.pi].name = e.target.value; });
+  box.addEventListener('change', e => { if (!e.target.matches('[data-plead]')) return; const i = +e.target.closest('[data-pi]').dataset.pi; S.projDraft[i].lead = e.target.value || S.projDraft[i].lead; S.dirty = route(); e.target.closest('td').innerHTML = paLeadCellHTML(S.projDraft[i]); });   // the System Lead (25)
   box.addEventListener('click', e => { const b = e.target.closest('[data-pdel]'); if (!b) return; const i = +b.closest('[data-pi]').dataset.pi, p = S.projDraft[i], t = useText(projUse(p.code));
     if (t && !confirm(`${p.code} is used by ${t}. Removing it takes it out of the lists; nothing is deleted, and adding ${p.code} again brings everything back. Its forms stay in the register marked “project removed”${projUse(p.code).ppl ? ', and the people on it keep the code until you take it off them (shown under this table after you save)' : ''}. Remove it?`)) return;
     S.projDraft.splice(i, 1); redraw(); });
   const add = () => { const r = normProj($('#pnc').value, $('#pnn').value); if (r.err) return err(r.err);
     if (S.projDraft.some(p => p.code === r.code)) return err(r.code + ' is already in the list.');
-    S.projDraft.push({ code: r.code, name: r.name }); $('#pnc').value = $('#pnn').value = ''; err(); redraw(); $('#pnc').focus(); };
+    const lead = $('#pnl')?.value; if (!lead) { $('#pnl')?.focus(); return err('Choose the System Lead of ' + r.code + ' — the person you trust to run it. A project cannot be added without one.'); }
+    S.projDraft.push({ code: r.code, name: r.name, lead }); $('#pnc').value = $('#pnn').value = ''; $('#pnl').value = ''; err(); redraw(); $('#pnc').focus(); };
   $('#pna').onclick = add; $('#pnn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
   $('#pjs').onclick = async () => { if ($('#pnc').value.trim() || $('#pnn').value.trim()) { add(); if ($('#pjerr').textContent) return; }
     const bad = S.projDraft.find(p => !String(p.name || '').trim()); if (bad) return err('Give ' + bad.code + ' a name.');
     const projects = S.projDraft.map(p => ({ ...p, name: p.name.trim().replace(/\s+/g, ' ').replace(/\|/g, '/') })); err();
     const base = S.projBase || [], del = base.filter(p => !projects.some(x => x.code === p.code)).map(p => p.code), nameOf = Object.fromEntries(projects.filter(p => { const o = base.find(x => x.code === p.code); return o && o.name !== p.name; }).map(p => [p.code, p.name]));
     // only what was changed on this screen (removed, renamed, added) is applied to the list as it is in the database now — a project another head added meanwhile stays
-    await saveCfg('projects', cur => { const out = (cur || []).filter(p => !del.includes(p.code)).map(p => p.code in nameOf ? { ...p, name: nameOf[p.code] } : p); projects.forEach(p => { if (!base.some(x => x.code === p.code) && !out.some(x => x.code === p.code)) out.push({ code: p.code, name: p.name }); }); return out; }); toast('Projects saved'); };
+    const leadOf = Object.fromEntries(projects.filter(p => p.lead && p.lead !== (base.find(x => x.code === p.code) || {}).lead).map(p => [p.code, p.lead]));   // a new or changed System Lead (25)
+    const give = Object.entries(leadOf).filter(([c, id]) => paLacks(id, c)).map(([c, id]) => [id, c]);
+    if (give.length && !confirm(give.map(([id, c]) => `${nm(id)} is not on ${c} yet: as its System Lead they are given ${c}.`).join('\n') + '\n\nSave?')) return;
+    try { await saveCfg('projects', cur => { const out = (cur || []).filter(p => !del.includes(p.code)).map(p => p.code in nameOf || p.code in leadOf ? { ...p, ...(p.code in nameOf ? { name: nameOf[p.code] } : {}), ...(p.code in leadOf ? { lead: leadOf[p.code] } : {}) } : p); projects.forEach(p => { if (!base.some(x => x.code === p.code) && !out.some(x => x.code === p.code)) out.push({ code: p.code, name: p.name, ...(p.lead ? { lead: p.lead } : {}) }); }); return out; }); } catch (e) { return; }
+    await paGiveLeads(give); toast('Projects saved'); S.dirty = null; render(); };
 }
 
 /* ---------- Settings: people (v28) ----------
@@ -4688,14 +4706,15 @@ function bindProjects(v) { const box = $('#projs', v); if (!box) return; const e
 const projChoice = (m, pend) => (m.projects?.length ? m.projects : (pend && m.reqProject && m.reqProject !== 'HO' ? [m.reqProject] : []));
 function personEditHTML(id, m, ids) { const pend = m.status === 'pending', mine = projChoice(m, pend), all = mine.includes('ALL');
   const ask = pend && m.reqRole ? `<p class="sub">Asked for <b>${esc(ROLES[m.reqRole] || m.reqRole)}</b> on <b>${esc(m.reqProject === 'HO' ? 'head office / several projects' : m.reqProject || '')}</b>${m.note ? ' — “' + esc(m.note) + '”' : ''}</p>` : '';
-  const newp = m.reqProjectNew && !S.cfg.projects.some(p => p.code === m.reqProjectNew.code) ? `<p class="note" style="margin:6px 0">Project not in the list: <b>${esc(m.reqProjectNew.code)}</b> — ${esc(m.reqProjectNew.name)} <button type="button" class="btn sm" data-addp="${esc(m.reqProjectNew.code)}" data-addn="${esc(m.reqProjectNew.name)}">Add project</button></p>` : '';
+  const newp = m.reqProjectNew && !S.cfg.projects.some(p => p.code === m.reqProjectNew.code) ? `<p class="note" style="margin:6px 0">Project not in the list: <b>${esc(m.reqProjectNew.code)}</b> — ${esc(m.reqProjectNew.name)} <span class="sub">System Lead</span> ${paLeadPickHTML('data-addl', '')} <button type="button" class="btn sm" data-addp="${esc(m.reqProjectNew.code)}" data-addn="${esc(m.reqProjectNew.name)}">Add project</button></p>` : '';
   const extra = mine.filter(c => c !== 'ALL' && !S.cfg.projects.some(p => p.code === c));
   return `<div class="pedit">${ask}${newp}
     <div class="pf"><span class="lbl">Name, job title, mobile</span><div class="filters"><input data-pname value="${esc(m.name || '')}" placeholder="Full name" aria-label="Full name" maxlength="80"><input data-pjob value="${esc(m.job || '')}" placeholder="Job title" aria-label="Job title" maxlength="80" list="posnames"><input data-pmob type="tel" value="${esc(m.mobile || '')}" placeholder="Mobile" aria-label="Mobile" maxlength="24"></div><span class="sub">Stored once, on the person: a new name shows on every screen and on the forms they raised or signed.</span></div>
     <div class="pf"><span class="lbl">Roles — what they sign</span><div class="chks">${OPEN_ROLES(m.roles || []).map(r => `<label class="ck"><input type="checkbox" data-role="${r}" ${m.roles?.includes(r) ? 'checked' : ''}><span>${esc(ROLES[r])}${S.cfg.roles?.[r]?.off ? ' <small class="sub">retired</small>' : ''}</span></label>`).join('')}</div><span class="sub">No role = read-only (a consultant or client). <button type="button" class="ghost sm" data-posadd>+ Add a position that is not in the list</button></span></div>
     <div class="pf"><span class="lbl">Projects they see and work on</span><div class="chks"><label class="ck"><input type="checkbox" data-pjall ${all ? 'checked' : ''}><span><b>All projects</b></span></label>${S.cfg.projects.map(p => `<label class="ck" title="${esc(p.name)}"><input type="checkbox" data-pj="${esc(p.code)}" ${mine.includes(p.code) ? 'checked' : ''} ${all ? 'disabled' : ''}><span>${esc(p.code)} <span class="sub">${esc(p.name)}</span></span></label>`).join('')}${extra.map(c => `<label class="ck"><input type="checkbox" data-pj="${esc(c)}" checked><span>${esc(c)} <span class="sub">not in the project list</span></span></label>`).join('')}</div></div>
     <div class="pf"><span class="lbl">Line manager — signs first on everything they raise</span><select data-mgr><option value="">— none —</option>${m.manager && !(ids.includes(m.manager) && liveMember(m.manager)) ? `<option value="${esc(m.manager)}" selected>${esc(nm(m.manager))} — no access now</option>` : ''}${ids.filter(o => o !== id && (S.members[o].admin || S.members[o].status === 'approved')).map(o => `<option value="${esc(o)}" ${m.manager === o ? 'selected' : ''}>${esc(S.members[o].name || 'User')}${S.members[o].job ? ' · ' + esc(S.members[o].job) : ''}</option>`).join('')}</select></div>
-    <div class="pf"><span class="lbl">Extra access</span><div class="chks">${Object.entries(PERMS).map(([k, l]) => `<label class="ck"><input type="checkbox" data-perm="${k}" ${m.perms?.includes(k) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}<label class="ck"><input type="checkbox" data-admin ${m.admin ? 'checked' : ''}><span>Department head — full control, signs any step</span></label></div></div>
+    <div class="pf"><span class="lbl">Extra access</span><div class="chks">${Object.entries(PERMS).map(([k, l]) => `<label class="ck"><input type="checkbox" data-perm="${k}" ${m.perms?.includes(k) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}<label class="ck"><input type="checkbox" data-admin ${m.admin ? 'checked' : ''}><span>Department head — full control, signs any step</span></label></div><span class="sub">Dashboard and activity log here are for ALL projects. For one project, use Project admin below.</span></div>
+    ${paBlockHTML(id, m)}
     <div class="bar">${m.status !== 'approved' || m.admin ? `<button class="btn sm" data-act="approve">${pend ? 'Approve with these permissions' : m.status === 'rejected' ? 'Give access with these permissions' : 'Save changes'}</button>` : '<button class="btn sm" data-act="save">Save changes</button>'}${m.status === 'rejected' && !m.admin ? '<button class="ghost sm danger" data-purge>Delete completely</button>' : ''}${m.status !== 'rejected' ? `<button class="ghost sm danger" data-act="reject">${m.status === 'approved' || m.admin ? 'Revoke access' : 'Reject'}</button>` : ''}</div></div>`; }
 function personFlags(id, m) { const f = [], live = m.admin || m.status === 'approved';
   if (!live) { if (m.status === 'rejected') { const r = memberRefs(id); if (r.staff.length) f.push(['warn', 'Still line manager of ' + plur(r.staff.length, 'person', 'people')]); if (r.subs.length) f.push(['warn', 'Engineer of ' + plur(r.subs.length, 'sub-contractor account')]); if (r.pins) f.push(['info', plur(r.pins, 'open form') + ' given to them by name — open to the role']); } return f; }
@@ -4710,7 +4729,7 @@ function personRowHTML(id, m, ids) { const st = m.admin ? ['Department head', 'a
   const pj = (m.projects || []).includes('ALL') || m.admin ? 'All projects' : (m.projects || []).join(', '), fl = personFlags(id, m), open = S.peopleOpen?.has(id) || m.status === 'pending', me = m.admin && id === S.me;
   return `<div class="prow${open ? ' open' : ''}" data-m="${esc(id)}" data-q="${esc([m.name, m.job, m.email, m.mobile].join(' ').toLowerCase())}" data-st="${st[1]}" data-roles="${esc((m.roles || []).join(' '))}" data-pjs="${esc(m.admin || (m.projects || []).includes('ALL') ? 'ALL' : (m.projects || []).join(' '))}">
    <div class="ph"><div class="pn"><b>${esc(m.name || '—')}</b><span class="sub">${[m.job, m.email, m.mobile].filter(Boolean).map(esc).join(' · ')}</span></div>
-    <div class="pw"><span class="tag ${st[1]}">${st[0]}</span>${(m.roles || []).map(r => `<span class="rp" title="${esc(ROLES[r] || r)}">${esc(rShort(r))}</span>`).join('')}${m.status === 'rejected' ? '' : `<span class="pp">${esc(pj || 'no project')}</span>`}${m.manager ? `<span class="sub">reports to ${esc(nm(m.manager))}</span>` : ''}${(m.perms || []).length && !m.admin ? `<span class="sub">+ ${esc(m.perms.map(k => ({ dashboard: 'dashboard', weekly: 'weekly upload', audit: 'activity log' })[k] || k).join(', '))}</span>` : ''}
+    <div class="pw"><span class="tag ${st[1]}">${st[0]}</span>${(m.roles || []).map(r => `<span class="rp" title="${esc(ROLES[r] || r)}">${esc(rShort(r))}</span>`).join('')}${m.status === 'rejected' ? '' : `<span class="pp">${esc(pj || 'no project')}</span>`}${m.manager ? `<span class="sub">reports to ${esc(nm(m.manager))}</span>` : ''}${(m.perms || []).length && !m.admin ? `<span class="sub">+ ${esc(m.perms.map(k => ({ dashboard: 'dashboard — ALL projects', weekly: 'weekly upload', audit: 'activity log — ALL projects' })[k] || k).join(', '))}</span>` : ''}
      ${m.status === 'rejected' && m.reqRole ? `<span class="sub">asked for ${esc(ROLES[m.reqRole] || m.reqRole)} on ${esc(m.reqProject === 'HO' ? 'head office / several' : m.reqProject || '')}</span>` : ''}${fl.map(([k, t]) => `<span class="flag ${k}">${esc(t)}</span>`).join('')}</div>
     <div class="pa">${me ? '<span class="sub">you</span>' : `<button type="button" class="ghost sm" data-pedit aria-expanded="${open ? 'true' : 'false'}">${open ? 'Close' : 'Edit'}</button>`}</div></div>
    ${open && !me ? personEditHTML(id, m, ids) : ''}</div>`; }
@@ -4857,8 +4876,8 @@ function deptOf(m) { if (m?.dept && DEPT_NAME[m.dept]) return m.dept; const j = 
   if (r.includes('HSE')) return 'HSE'; if (r.includes('QC')) return 'QC'; if (r.some(x => ['CM', 'PM', 'ENG', 'SUP', 'LS', 'ELE'].includes(x))) return 'CON'; if (r.includes('LOG')) return 'LOG'; if (r.includes('SEC')) return 'SEC';
   return 'OTH'; }
 function orgNodes() { const N = {}, byEmail = {}, live = id => { const m = S.members[id]; return m && m.kind !== 'sub' && (m.admin || m.status === 'approved'); };
-  Object.entries(S.members).forEach(([id, m]) => { if (live(id)) { N[id] = { id, m, kind: 'member' }; if (m.email) byEmail[m.email.toLowerCase()] = id; } });
-  (S.invites || []).filter(i => i.status !== 'active' && i.kind !== 'sub').forEach(i => { N['inv:' + i.id] = { id: 'inv:' + i.id, m: i, kind: 'invite' }; byEmail[i.id] = byEmail[i.id] || 'inv:' + i.id; });
+  Object.entries(S.members).forEach(([id, m]) => { if (live(id) && paOrgKeep(m, 'member')) { N[id] = { id, m, kind: 'member' }; if (m.email) byEmail[m.email.toLowerCase()] = id; } });
+  (S.invites || []).filter(i => i.status !== 'active' && i.kind !== 'sub' && paOrgKeep(i, 'invite')).forEach(i => { N['inv:' + i.id] = { id: 'inv:' + i.id, m: i, kind: 'invite' }; byEmail[i.id] = byEmail[i.id] || 'inv:' + i.id; });
   Object.values(N).forEach(n => { n.dept = deptOf(n.m); });
   Object.values(N).forEach(n => { const p = n.kind === 'member' ? n.m.manager : byEmail[(n.m.managerEmail || '').toLowerCase()]; const ok = p && N[p] && p !== n.id ? p : null;
     n.parent = ok && N[ok].dept === n.dept ? ok : null; n.crossMgr = ok && N[ok].dept !== n.dept ? ok : null;
@@ -4968,7 +4987,7 @@ document.addEventListener('keydown', e => { if (route() !== 'org' || !OG.delWire
   if (e.key === 'Escape') { OG.closeMenu?.(); OG.selWire?.(null); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && S.orgWire) { e.preventDefault(); OG.delWire(S.orgWire); } });
 function viewOrg(v) {
-  if (!S.admin) { v.innerHTML = '<div class="band head"><div><h1>No access</h1></div></div>'; return; }
+  if (!paGate('org')) { v.innerHTML = '<div class="band head"><div><h1>No access</h1></div></div>'; return; }   // a project admin with People: the people of those projects (x961)
   if (S.invites == null) { loadInvites().then(() => { if (route() === 'org') paint(); }); }
   orgPosAdopt(); const N = orgNodes(); S.orgN = N; const E = orgEdges(N), bands = (document.documentElement.clientWidth || innerWidth) < 900, P = orgPlace(N, bands);
   if (S.orgWire && !E.some(e => e.id === S.orgWire)) S.orgWire = null;
@@ -5122,6 +5141,7 @@ function viewOrg(v) {
         managerEmail: n.kind === 'invite' ? n.m.id : (n.m.email || '').toLowerCase() || null, by: S.me,   /* no department is stored: it follows the job title and roles until the head picks one in the panel */ at: Date.now(), status: 'waiting', tries: 0 };
       if (!d.name || !/^\S+@\S+\.\S+$/.test(email) || d.mobile.replace(/\D/g, '').length < 7 || !d.job) return err('Name, email, mobile and job title are needed.');
       if (!d.projects.length) return err('Pick at least one project.');
+      if (!S.admin) { delete d.perms; const pe = paInviteErr(null, d); if (pe) return err(pe); }   // a project admin: People on every project of it (25, x961)
       if (Object.values(S.members).some(m => (m.email || '').toLowerCase() === email)) return err('This email already has an account — move that person on the chart instead.');
       b.disabled = true; const { error } = await S.sb.from('invites').insert({ id: email, data: d, updated_at: new Date().toISOString() }); b.disabled = false;
       if (error) return err(/duplicate/i.test(error.message) ? 'An account is already prepared for this email.' : error.message);
@@ -5428,7 +5448,8 @@ async function loadInvites() { const { data } = await S.sb.from('invites').selec
 /* A prepared account is the source only until the person activates it. After that the person's own row (members) is the one source: the list shows the
    live person and "used", never the copy that was prepared (it stays in the table only so the email cannot be prepared twice). */
 function invitesHTML() {
-  if (!S.admin) return '';
+  if (!S.admin && !paHas('people')) return '';   // a project admin with People prepares accounts for those projects only (25, x961)
+  const ipj = S.admin ? S.cfg.projects : S.cfg.projects.filter(p => pcan(p.code, 'people'));
   if (S.invites == null) { loadInvites().then(() => { if (location.hash === '#admin') paint(); }); return '<div class="band" id="invband"><h2>Prepared accounts</h2><p class="sub">Loading…</p></div>'; }
   const st = i => i.status === 'locked' ? ['Locked — wrong mobile 5 times', 'st-bad'] : ['Waiting for first sign-in', 'st-rev'];
   const staff = S.invites.filter(i => i.kind !== 'sub'), wait = staff.filter(i => i.status !== 'active'), used = staff.filter(i => i.status === 'active'), nsub = S.invites.length - staff.length;   // sub-contractor accounts are prepared and listed under #subs
@@ -5454,7 +5475,7 @@ function invitesHTML() {
      <div class="fld"><label>Mobile (they confirm it at first sign-in)<b class="req">*</b></label><input data-if="mobile" type="tel"></div><div class="fld"><label>Job title</label><input data-if="job"></div>
      <div class="fld"><label>Department</label><select data-if="dept"><option value="">From the job title and roles</option>${DEPTS.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select></div>
      <div class="fld"><label>Line manager</label><select data-if="managerEmail"><option value="">— none —</option>${mgrOpts}</select></div>
-     <div class="fld wide"><label>Projects<b class="req">*</b></label><div class="chks"><label class="ck"><input type="checkbox" data-ipall><span><b>All projects</b></span></label>${S.cfg.projects.map(p => `<label class="ck" title="${esc(p.name)}"><input type="checkbox" data-ipj="${esc(p.code)}"><span>${esc(p.code)} <span class="sub">${esc(p.name)}</span></span></label>`).join('')}</div></div>
+     <div class="fld wide"><label>Projects<b class="req">*</b></label><div class="chks">${S.admin ? '<label class="ck"><input type="checkbox" data-ipall><span><b>All projects</b></span></label>' : ''}${ipj.map(p => `<label class="ck" title="${esc(p.name)}"><input type="checkbox" data-ipj="${esc(p.code)}"><span>${esc(p.code)} <span class="sub">${esc(p.name)}</span></span></label>`).join('')}</div></div>
      <div class="fld wide"><label>Roles</label><div class="chks">${roleBoxes}</div></div></div>
      <div class="bar"><button class="btn" id="invadd">Prepare account</button></div></details></div>`;
 }
@@ -5463,15 +5484,16 @@ function bindInvites(v) {
   band.addEventListener('change', e => { if (e.target.matches('[data-ipall]')) $$('[data-ipj]', band).forEach(x => { x.disabled = e.target.checked; }); });
   $$('[data-iact]', band).forEach(b => b.onclick = async () => { const tr = b.closest('[data-inv]'), id = tr.dataset.inv, i = S.invites.find(x => x.id === id); if (!i) return;
     if (b.dataset.iact === 'open') { const uid = tr.dataset.used; (S.peopleOpen = S.peopleOpen || new Set()).add(uid); S.pFilt = {}; S.dirty = null; render(); setTimeout(() => $(`#people [data-m="${CSS.escape(uid)}"]`)?.scrollIntoView({ block: 'center' }), 60); return; }
-    if (b.dataset.iact === 'del') { if (!confirm(i.status === 'active' ? `Remove the used entry for ${id}? The email can then be prepared again.` : `Remove the prepared account for ${i.name || id}? They will not be able to activate it.`)) return; await S.sb.from('invites').delete().eq('id', id); await loadInvites(); }
+    if (b.dataset.iact === 'del') { const pe = paInviteErr(i, null); if (pe) { toast(pe, 1); return; } if (!confirm(i.status === 'active' ? `Remove the used entry for ${id}? The email can then be prepared again.` : `Remove the prepared account for ${i.name || id}? They will not be able to activate it.`)) return; await S.sb.from('invites').delete().eq('id', id); await loadInvites(); }
     else if (!await saveInvite(id, d => { d.status = 'waiting'; d.tries = 0; })) return;   // unlock: only these two fields, on the row as it is now
     S.dirty = null; paint(); toast('Saved'); });
   const add = $('#invadd', band); if (add) add.onclick = async () => { const g = k => ($(`[data-if="${k}"]`, band)?.value || '').trim();
     const email = g('email').toLowerCase(), d = { name: g('name').replace(/\s+/g, ' '), mobile: g('mobile'), job: g('job'), managerEmail: g('managerEmail') || null,
-      projects: $('[data-ipall]', band).checked ? ['ALL'] : $$('[data-ipj]:checked', band).map(e => e.dataset.ipj), roles: $$('[data-irole]:checked', band).map(e => e.dataset.irole), perms: [], by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
+      projects: $('[data-ipall]', band)?.checked ? ['ALL'] : $$('[data-ipj]:checked', band).map(e => e.dataset.ipj), roles: $$('[data-irole]:checked', band).map(e => e.dataset.irole), ...(S.admin ? { perms: [] } : {}), by: S.me, at: Date.now(), status: 'waiting', tries: 0 };
     if (g('dept')) d.dept = g('dept');   // kept on the account; the person starts in this department when they activate
     if (!d.name || !/^\S+@\S+\.\S+$/.test(email) || d.mobile.replace(/\D/g, '').length < 7 || !d.projects.length) { toast('Name, email, mobile and at least one project are needed', 1); return; }
     if (Object.values(S.members).some(m => (m.email || '').toLowerCase() === email)) { toast('This email already has an account — set it under People', 1); return; }
+    const pe = paInviteErr(null, d); if (pe) { toast(pe, 1); return; }
     add.disabled = true; try { const { error } = await S.sb.from('invites').insert({ id: email, data: d, updated_at: new Date().toISOString() });
       if (error) { toast(/duplicate|already exists/i.test(error.message) ? 'An account is already prepared for this email' : 'Not saved: ' + error.message, 1); return; }
       await loadInvites(); S.dirty = null; paint(); toast('Account prepared for ' + d.name + ' — send them the link'); } finally { add.disabled = false; } };
@@ -6161,8 +6183,8 @@ const wkOwes = (proj, wk) => { const P = S.cfg.projects.find(p => p.code === pro
 const wkSeeAll = () => can('dashboard');                                                // the ONE test for "sees every project's numbers" (can() already lets the department head through)
 function wkProjects(kind = 'all', arg) {
   const all = S.cfg.projects.map(p => p.code), order = [...new Set([...(S.cfg.wk65 || []).filter(c => all.includes(c)), ...all])];
-  if (kind === 'mine') { const mine = myProjects(); return wkSeeAll() ? order : order.filter(c => mine.includes(c)); }
-  if (kind === 'expected') return order.filter(c => wkOwes(c, arg));
+  if (kind === 'mine') return wkSeeAll() ? order : order.filter(c => wkReadable(c));   // wkReadable (x961): my projects with the weekly permission / HSE role, or `dash` on them (25)
+  if (kind === 'expected') return order.filter(c => wkOwes(c, arg) && wkReadable(c));
   if (kind === 'docs') { const has = new Set((arg || []).map(d => d.proj)); return [...new Set([...order, ...(arg || []).map(d => d.proj)])].filter(c => has.has(c)); }
   return order;
 }
@@ -6329,6 +6351,7 @@ async function saveMember(id, fn) {
   normMember(m, id);
   const unk = (m.projects || []).filter(c => !knownProj(c) && !had.includes(c));   // a code that is not in the project list is never given; one they already hold may stay (flagged)
   if (unk.length) { toast(unk.join(', ') + (unk.length > 1 ? ' are' : ' is') + ' not in the project list — check the code, or add the project under Projects first', 1); return null; }
+  const pe = paMemberErr(id, row || S.members[id] || {}, m); if (pe) { toast(pe, 1); return null; }   // a project admin (25): only what their capabilities allow — x961; the database checks again
   await Store.put('members', id, m); S.members[id] = { ...m, id };
   return m;
 }
@@ -6336,6 +6359,7 @@ async function saveInvite(id, fn) {
   const row = await freshRow('invites', id);
   if (!row) { toast(row === null ? 'This prepared account is no longer there' : 'Not saved: no connection', 1); if (typeof loadInvites === 'function') await loadInvites(); return null; }
   const d = { ...row }; delete d.id; if (fn(d) === false) return null;
+  const pe = paInviteErr(row, d); if (pe) { toast(pe, 1); return null; }   // a project admin: People on every project of the account (25, x961)
   const { error } = await S.sb.from('invites').update({ data: d, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) { toast('Not saved: ' + error.message, 1); return null; }
   await loadInvites(); return d;
@@ -6366,10 +6390,11 @@ async function purgePerson(id, btn) { const m = S.members[id]; if (!m) return; c
   const lines = refLines(id, true);
   if (!confirm(`Delete ${m.name || 'this person'} completely? They can then send a new access request with the same email.${n ? ` The ${n} form${n > 1 ? 's' : ''} they raised keep${n > 1 ? '' : 's'} their name.` : ''}${lines.length ? '\n\n' + lines.join('\n') : ''}`)) return;
   if (btn) btn.disabled = true;
-  try { await saveCfg('gone', g => ({ ...(g || {}), [id]: m.name || 'User' }));
-    for (const x of r.staff) await saveMember(x, o => { if (o.manager === id) o.manager = null; });
-    for (const x of r.works) await saveMember(x, o => { o.works = (o.works || []).filter(w => w !== id); });
-    for (const x of memberRefs(id).inv) await saveInvite(x, d => { d.managerEmail = null; });
+  try { await saveCfg('gone', () => m.name || 'User', id);   // one entry: a project admin who may delete this account may write only that (25)
+    if (S.admin) {   // a project admin leaves the clean-up to the database (members_gone does the same when the row goes; 25 refuses these writes to them)
+      for (const x of r.staff) await saveMember(x, o => { if (o.manager === id) o.manager = null; });
+      for (const x of r.works) await saveMember(x, o => { o.works = (o.works || []).filter(w => w !== id); });
+      for (const x of memberRefs(id).inv) await saveInvite(x, d => { d.managerEmail = null; }); }
     await Store.del('members', id); toast((m.name || 'The person') + ' deleted — they can send a new request');
   } catch (e) { if (btn) btn.disabled = false; }
 }
@@ -6385,10 +6410,11 @@ function removedProjects() { const out = {}, add = (c, k) => { if (!projGone(c))
   return Object.values(out).sort((a, b) => a.code.localeCompare(b.code)); }
 function removedProjHTML() { const l = removedProjects(); if (!l.length) return '';
   return `<div class="gaps" id="pjgone"><b>Removed from the list, still in use</b> — their forms stay in the register marked “project removed” (department heads and their own people still see them). People who keep the code still have access to those forms until you take it off them.<ul>${l.map(o => `<li data-pg="${esc(o.code)}"><b>${esc(o.code)}</b>: ${esc([o.rec && plur(o.rec, 'form'), o.wk && plur(o.wk, 'weekly report'), o.ppl.length && plur(o.ppl.length, 'person', 'people') + ' (' + o.ppl.slice(0, 4).map(nm).join(', ') + (o.ppl.length > 4 ? '…' : '') + ')'].filter(Boolean).join(', '))}
-     <button type="button" class="ghost sm" data-pgback>Put ${esc(o.code)} back in the list</button>${o.ppl.length ? ` <button type="button" class="ghost sm danger" data-pgoff>Take it off ${plur(o.ppl.length, 'person', 'people')}</button>` : ''}</li>`).join('')}</ul></div>`; }
+     <span class="sub">System Lead</span> ${paLeadPickHTML('data-pglead', pLeadRaw(o.code) || '')} <button type="button" class="ghost sm" data-pgback>Put ${esc(o.code)} back in the list</button>${o.ppl.length ? ` <button type="button" class="ghost sm danger" data-pgoff>Take it off ${plur(o.ppl.length, 'person', 'people')}</button>` : ''}</li>`).join('')}</ul></div>`; }
 function bindRemovedProj(v) { const box = $('#pjgone', v); if (!box) return;
   box.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const code = b.closest('[data-pg]').dataset.pg, o = removedProjects().find(x => x.code === code); if (!o) return;
-    if (b.matches('[data-pgback]')) { b.disabled = true; await saveCfg('projects', ps => (ps || []).some(p => p.code === code) ? undefined : [...(ps || []), { code, name: code }]); toast(code + ' is back in the list — give it its name under Projects'); render(); return; }
+    if (b.matches('[data-pgback]')) { const lead = $('[data-pglead]', b.closest('[data-pg]'))?.value; if (!lead) { toast('Choose the System Lead of ' + code + ' — a project in the list needs one', 1); return; }   // 25
+      b.disabled = true; try { await saveCfg('projects', ps => (ps || []).some(p => p.code === code) ? undefined : [...(ps || []), { code, name: code, lead }]); } catch (e) { b.disabled = false; return; } paGiveLeads([[lead, code]]); toast(code + ' is back in the list — give it its name under Projects'); render(); return; }
     const last = o.ppl.filter(id => !S.members[id].admin && (S.members[id].projects || []).length === 1);
     if (!confirm(`Take ${code} off ${plur(o.ppl.length, 'person', 'people')}? They no longer see or sign its forms.${last.length ? `\n\n${last.map(nm).join(', ')} ${last.length === 1 ? 'has' : 'have'} no other project and will see nothing until you give one.` : ''}`)) return;
     b.disabled = true; for (const id of o.ppl) await saveMember(id, m => { m.projects = (m.projects || []).filter(c => c !== code); }); toast(code + ' taken off ' + plur(o.ppl.length, 'person', 'people')); render(); };
@@ -6480,6 +6506,7 @@ function noteStale(n) { const t = n.data?.title || '', h = n.data?.href || '', a
     const fl = flowOf(FORM[r.form], r); return !canSign(r.status === 'review' ? fl.steps[r.step] : fl.close?.[r.cstep], r); }
   if (t.startsWith('Access request') && h === '#admin') return after('members') && !!n.sender && S.members[n.sender]?.status !== 'pending';
   if (isHeadReq(n)) return after('config') && headReqDone(n);
+  if (t.startsWith('Project without a System Lead: ')) return after('config') && !!pLead(t.slice(31).trim());   // a lead was appointed (25, x961)
   if (/^#route-/.test(h) && /^Route request/.test(t)) { if (S.flowReqK == null) return false; const q = (S.flowReqs || []).find(x => x.id === h.slice(7)); return !!q && !pfCanDecide(q); }   // a route request someone already decided, or that was withdrawn
   return false; }
 function tidyNotes() { if (!S.sb || !S.me || !(S.notes || []).length || !navigator.onLine) return; const now = Date.now(), stale = [];
@@ -6711,7 +6738,8 @@ const pfOwn = (proj, fid) => { const o = proj && pfMap()[proj]?.[fid]; return o 
 const pfProjects = fid => Object.keys(pfMap()).filter(p => pfOwn(p, fid)).sort();
 const routeOf = (f, proj) => { const b = baseFlow(f, proj); return { steps: b.steps.map(s => s.r), close: b.close ? b.close.map(s => s.r) : null, cc: ccUniq(proj && pfOwn(proj, f.id)?.cc) }; };   // what a new form follows (no project: the company's chain); cc = the project's own copied people (23 — the company's are added to them)
 const routeText = (f, c) => (c.steps.map(rShort).join(' → ') || 'no approval') + (f.flow.close ? ' · close-out ' + ((c.close || []).map(rShort).join(' → ') || 'none') : '');
-const pfCanPropose = proj => !S.admin && !isSub() && approved() && (member().roles || []).length > 0 && (!proj || onProj(proj));
+const pfAdm = proj => S.admin || (!!proj && pcan(proj, 'routes'));   // writes the route of proj directly: a department head, or `routes` on proj (25, x961)
+const pfCanPropose = proj => !S.admin && !(proj && pcan(proj, 'routes')) && !isSub() && approved() && (member().roles || []).length > 0 && (!proj || onProj(proj));
 const pfMyProjects = () => S.cfg.projects.filter(p => S.admin || myProjects().includes(p.code));
 const pfGaps = (c, proj) => [...new Set([...(c.steps || []), ...(c.close || [])])].filter(r => SIGN_ROLES().includes(r) && !signers(r, proj).length);
 // what is wrong with a route for this form on this project — the same checks the database makes (hse_route_check), and who is missing
@@ -6729,7 +6757,7 @@ const pfNotesHTML = notes => notes.map(([k, t]) => `<p class="cn ${k}">${esc(t)}
 
 /* ---- writing ---- */
 // a department head sets (route) or removes (null) the route of one form on one project. A route equal to the company's chain is no route of its own.
-async function pfSave(proj, fid, route) { const f = FORM[fid]; if (!f || !S.admin) return false;
+async function pfSave(proj, fid, route) { const f = FORM[fid]; if (!f || !pfAdm(proj)) return false;
   await saveCfg('pflows', cur => { const m = { ...(cur || {}) }; if (route && !sameChain(route, routeOf(f))) m[fid] = { steps: route.steps, close: f.flow.close ? route.close || [] : null, ...(ccUniq(route.cc).length ? { cc: ccUniq(route.cc) } : {}) }; else delete m[fid]; return Object.keys(m).length ? m : null; }, proj);
   return true; }
 const pfHeads = () => Object.entries(S.members).filter(([id, m]) => m.admin && id !== S.me).map(([id]) => id);
@@ -6737,15 +6765,15 @@ async function pfPropose(proj, fid, route, why) { const f = FORM[fid], id = 'fq'
   const { error } = await S.sb.from('flow_requests').insert({ id, data: { proj, form: fid, steps: route.steps, close: f.flow.close ? route.close || [] : null, ...(ccUniq(route.cc).length ? { cc: ccUniq(route.cc) } : {}), why, by: S.me }, updated_at: new Date().toISOString() });
   if (error) { toast('Not sent: ' + error.message, 1); return null; }
   await pfLoad(); const q = S.flowReqs.find(x => x.id === id) || { mgr: null };
-  await notify(q.mgr ? [q.mgr] : pfHeads(), { title: `Route request: ${f.title} on ${proj}`, body: `${S.myName} proposes ${routeText(f, route)} — “${why}”`, href: '#route-' + id }, 'fq|' + id + '|new');
+  await notify(q.mgr ? [q.mgr] : [...pfHeads(), ...paHolders(proj, 'routes')], { title: `Route request: ${f.title} on ${proj}`, body: `${S.myName} proposes ${routeText(f, route)} — “${why}”`, href: '#route-' + id }, 'fq|' + id + '|new');
   return id; }
 async function pfDecide(id, ok, note) { const q = S.flowReqs.find(x => x.id === id), f = q && FORM[q.form]; if (!q || !f) return false; let force = false;
   if (!ok && !String(note || '').trim()) { toast('Write a note saying why it is rejected', 1); return false; }
-  if (ok && S.admin) { const g = pfGaps(q, q.proj); if (g.length) { if (!confirm(`Nobody holds ${roleList(g)} on ${projFull(q.proj)} yet.\n\nA form sent there will stop at that step until someone is given the position. Approve the route anyway?`)) return false; force = true; } }
+  if (ok && pfAdm(q.proj)) { const g = pfGaps(q, q.proj); if (g.length) { if (!confirm(`Nobody holds ${roleList(g)} on ${projFull(q.proj)} yet.\n\nA form sent there will stop at that step until someone is given the position. Approve the route anyway?`)) return false; force = true; } }
   const { data, error } = await S.sb.rpc('flow_request_decide', { rid: id, ok, note: String(note || '').trim(), force });
   if (error) { toast(error.message, 1); await pfLoad(); return false; }
   const st = data?.status, what = `${f.title} on ${q.proj}`, href = '#route-' + id, n = String(note || '').trim();
-  if (st === 'head') { await notify(pfHeads(), { title: `Route request to decide: ${what}`, body: `${nm(q.by)} proposes ${routeText(f, q)} — approved by ${S.myName} (line manager)`, href }, 'fq|' + id + '|head');
+  if (st === 'head') { await notify([...pfHeads(), ...paHolders(q.proj, 'routes')], { title: `Route request to decide: ${what}`, body: `${nm(q.by)} proposes ${routeText(f, q)} — approved by ${S.myName} (line manager)`, href }, 'fq|' + id + '|head');
     await notify([q.by], { title: `Your route request passed your line manager: ${what}`, body: 'It is now with the department head.', href }, 'fq|' + id + '|mgrok'); }
   else if (st === 'approved') await notify([q.by, ...(q.mgr && q.mgr !== S.me ? [q.mgr] : [])], { title: `Route approved: ${what}`, body: `New forms follow ${routeText(f, q)}.${n ? ' — “' + n + '”' : ''}`, href }, 'fq|' + id + '|ok');
   else if (st === 'rejected') await notify([q.by], { title: `Route request rejected: ${what}`, body: `${S.myName}: “${n}”`, href }, 'fq|' + id + '|no');
@@ -6770,7 +6798,7 @@ function pfBoot() { let t; const again = () => { clearTimeout(t); t = setTimeout
 
 /* ---- who decides what ---- */
 const pfIsOpen = q => PF_OPEN.includes(q.status);
-const pfCanDecide = q => pfIsOpen(q) && q.by !== S.me && (S.admin || (q.status === 'manager' && q.mgr === S.me));
+const pfCanDecide = q => pfIsOpen(q) && q.by !== S.me && (pfAdm(q.proj) || (q.status === 'manager' && q.mgr === S.me));   // `routes` on the project counts as a department head for its requests (25)
 // "My actions": what waits on me — as the line manager named on it, or as a department head once the line manager is through (or gone)
 const pfToDecide = () => (S.flowReqs || []).filter(q => pfCanDecide(q) && (q.mgr === S.me || q.status === 'head' || !liveMember(q.mgr)) && FORM[q.form]).sort((a, b) => (a.at || 0) - (b.at || 0));
 const pfState = q => q.status === 'manager' ? [q.mgr === S.me ? 'Waiting for you (line manager)' : 'Waiting for ' + nm(q.mgr) + ' (line manager)', 'pen'] : q.status === 'head' ? ['Waiting for a department head', 'pen'] : q.status === 'approved' ? ['Approved', 'ok'] : q.status === 'rejected' ? ['Rejected', 'rej'] : ['Withdrawn', 'chg'];
@@ -6780,16 +6808,16 @@ const pfLast = q => (q.log || []).at(-1) || {};
 // the proposed route next to the one it replaces, drawn as the chains editor draws a route
 function pfCompareHTML(f, q) { const open = pfIsOpen(q), now = open ? routeOf(f, q.proj) : (q.cur || routeOf(f)), prop = { steps: q.steps || [], close: q.close || null, cc: q.cc || [] };
   return `<div class="pfcmp"><div class="chl"><span class="lbl">${open ? 'Route now' : 'Route before'}</span>${flowView(f, now)}</div><div class="chl new"><span class="lbl">${q.status === 'approved' ? 'Approved route' : 'Proposed route'}</span>${flowView(f, prop)}</div></div>`; }
-function pfReqHTML(q, full) { const f = FORM[q.form]; if (!f) return ''; const [st, sc] = pfState(q), dec = pfCanDecide(q), mine = q.by === S.me, last = pfLast(q), early = dec && S.admin && q.status === 'manager' && q.mgr !== S.me && liveMember(q.mgr);
+function pfReqHTML(q, full) { const f = FORM[q.form]; if (!f) return ''; const [st, sc] = pfState(q), dec = pfCanDecide(q), mine = q.by === S.me, last = pfLast(q), early = dec && pfAdm(q.proj) && q.status === 'manager' && q.mgr !== S.me && liveMember(q.mgr);
   const notes = pfIsOpen(q) ? pfNotes(f, { steps: q.steps || [], close: q.close || null }, q.proj, routeOf(f, q.proj)).filter(n => n[0] !== 'info') : [];
   return `<div class="pfq" data-pfq="${esc(q.id)}"><div class="pfqh"><div><b>${esc(f.title)}</b><span class="sub">${esc(projFull(q.proj))} · asked by ${esc(nm(q.by))} · ${esc(fmtDT(q.at))}</span></div><span class="tag ${sc}">${esc(st)}</span></div>
     <p class="pfwhy">“${esc(q.why || '')}”</p>${pfCompareHTML(f, q)}${pfNotesHTML(notes)}
     ${!pfIsOpen(q) && last.a ? `<p class="sub">${esc(last.a)} — ${esc(nm(last.u))}, ${esc(fmtDT(last.at))}${last.n ? ' — “' + esc(last.n) + '”' : ''}</p>` : ''}
-    ${dec ? `${early ? `<p class="sub">${esc(nm(q.mgr))} (line manager) has not answered yet — as a department head you can decide without waiting.</p>` : ''}<div class="pfdec"><input data-pfnote maxlength="300" placeholder="Note — needed when you reject" aria-label="Note"><button type="button" class="btn sm" data-pfok>${S.admin ? (early ? 'Approve without the line manager' : 'Approve') : 'Approve — send to the department head'}</button><button type="button" class="ghost sm danger" data-pfno>Reject</button></div>` : ''}
+    ${dec ? `${early ? `<p class="sub">${esc(nm(q.mgr))} (line manager) has not answered yet — as a department head you can decide without waiting.</p>` : ''}<div class="pfdec"><input data-pfnote maxlength="300" placeholder="Note — needed when you reject" aria-label="Note"><button type="button" class="btn sm" data-pfok>${pfAdm(q.proj) ? (early ? 'Approve without the line manager' : 'Approve') : 'Approve — send to the department head'}</button><button type="button" class="ghost sm danger" data-pfno>Reject</button></div>` : ''}
     <div class="bar">${full ? '' : `<a class="ghost sm" href="#route-${esc(q.id)}">Open the request</a>`}${mine && pfIsOpen(q) ? '<button type="button" class="ghost sm danger" data-pfwd>Withdraw the request</button>' : ''}</div></div>`; }
 // on "My actions"
 function pfLaneHTML() { if (isSub() || readOnly()) return ''; const list = pfToDecide(); if (!list.length) return '';
-  return `<div class="band" id="pflane"><h2>Project route requests <span class="n">${list.length}</span></h2><p class="sub">${S.admin ? 'A route that differs from the company’s on one project. Your approval puts it in force for new forms of that project.' : 'Someone you manage asks for a different route on their project. After you it goes to the department head.'}</p>${list.map(q => pfReqHTML(q)).join('')}</div>`; }
+  return `<div class="band" id="pflane"><h2>Project route requests <span class="n">${list.length}</span></h2><p class="sub">${S.admin || paHas('routes') ? 'A route that differs from the company’s on one project. Your approval puts it in force for new forms of that project.' : 'Someone you manage asks for a different route on their project. After you it goes to the department head.'}</p>${list.map(q => pfReqHTML(q)).join('')}</div>`; }
 function viewRouteReq(v, id) { const q = (S.flowReqs || []).find(x => x.id === id), f = q && FORM[q.form];
   if (!q || !f) { v.innerHTML = `<div class="band head"><div><h1>Route request</h1><p class="lede">${S.flowReqK == null ? 'Loading…' : 'This request is not in your list — it may have been withdrawn, or it is not yours to see.'}</p></div></div><div class="band"><a class="ghost" href="#routes">Project routes</a></div>`; return; }
   v.innerHTML = `<div class="band head"><div><span class="fno">${esc(f.no)} · ${esc(projFull(q.proj))}</span><h1>Route request</h1><p class="lede">A different route for <b>${esc(f.title)}</b> on this project only. Forms already sent keep the route they were sent with.</p></div></div>
@@ -6798,7 +6826,7 @@ function viewRouteReq(v, id) { const q = (S.flowReqs || []).find(x => x.id === i
    <div class="bar"><a class="ghost" href="#routes">All project routes</a><a class="ghost" href="#inbox">My actions</a></div></div>`; }
 // the editor: project, form, the steps as chips. A department head saves; everyone else sends it for approval.
 function pfEdStart(proj, fid) { const f = FORM[fid], r = f && proj ? routeOf(f, proj) : null; S.pfEd = { proj: proj || '', form: fid || '', steps: r ? [...r.steps] : [], close: r?.close ? [...r.close] : (f?.flow.close ? [] : null), cc: r ? [...r.cc] : [], why: '' }; }
-function pfEditorHTML() { const e = S.pfEd; if (!e) return ''; const f = FORM[e.form], projs = pfMyProjects(), cats = [...new Set(FORMS.map(x => x.cat || 'Other'))], adm = S.admin;
+function pfEditorHTML() { const e = S.pfEd; if (!e) return ''; const f = FORM[e.form], projs = pfMyProjects(), cats = [...new Set(FORMS.map(x => x.cat || 'Other'))], adm = S.admin || (e.proj ? pfAdm(e.proj) : paHas('routes'));
   const own = f && pfOwn(e.proj, e.form), now = f && e.proj ? routeOf(f, e.proj) : null, c = { steps: e.steps, close: e.close, cc: e.cc || [] }, notes = f && e.proj ? pfNotes(f, c, e.proj, now) : [];
   const open = f && e.proj && (S.flowReqs || []).find(q => q.proj === e.proj && q.form === e.form && pfIsOpen(q)), same = now && sameChain(c, now);
   return `<div class="band paper" id="pfed"><h2>${adm ? 'The route of a form on one project' : 'Propose a route for my project'}</h2>
@@ -6820,16 +6848,16 @@ function pfDrawEd() { const b = $('#pfed'); if (b) b.outerHTML = pfEditorHTML() 
 const pfRowHTML = (p, fid, edit) => { const f = FORM[fid], c = pfOwn(p, fid); if (!f || !c) return ''; const r = { steps: c.steps || [], close: f.flow.close ? c.close || [] : null, cc: c.cc || [] }, g = pfGaps(r, p);
   return `<div class="pfr" data-pfr="${esc(p)}|${fid}"><div class="pfrn"><b>${esc(f.title)}</b><span class="sub">${esc(projFull(p))}</span></div>${flowView(f, r)}<div class="cht">${g.length ? `<span class="tag warn" title="Nobody holds ${esc(roleList(g))} on ${esc(p)}">nobody: ${esc(g.map(rShort).join(', '))}</span>` : ''}${edit ? `<button type="button" class="ghost sm" data-pfedit="${esc(p)}|${fid}">Edit</button><button type="button" class="ghost sm" data-pfdel="${esc(p)}|${fid}">Back to the company route</button>` : ''}</div></div>`; };
 function viewRoutes(v) { if (isSub() || readOnly()) { v.innerHTML = '<div class="band head"><div><h1>Project routes</h1><p class="lede">Routes are proposed by staff who hold a position on a project.</p></div></div>'; return; }
-  const adm = S.admin, mine = myProjects(), all = (S.flowReqs || []).filter(q => FORM[q.form]).sort((a, b) => (b.at || 0) - (a.at || 0)), todo = pfToDecide(), todoIds = new Set(todo.map(q => q.id));
-  const my = all.filter(q => q.by === S.me), others = all.filter(q => q.by !== S.me && !todoIds.has(q.id)), inUse = Object.keys(pfMap()).filter(p => adm || mine.includes(p)).sort().flatMap(p => Object.keys(pfMap()[p] || {}).sort().map(fid => [p, fid])).filter(([p, fid]) => FORM[fid] && pfOwn(p, fid));
+  const adm = S.admin || paHas('routes'), mine = myProjects(), all = (S.flowReqs || []).filter(q => FORM[q.form]).sort((a, b) => (b.at || 0) - (a.at || 0)), todo = pfToDecide(), todoIds = new Set(todo.map(q => q.id));
+  const my = all.filter(q => q.by === S.me), others = all.filter(q => q.by !== S.me && !todoIds.has(q.id)), inUse = Object.keys(pfMap()).filter(p => S.admin || mine.includes(p)).sort().flatMap(p => Object.keys(pfMap()[p] || {}).sort().map(fid => [p, fid])).filter(([p, fid]) => FORM[fid] && pfOwn(p, fid));
   v.innerHTML = `<div class="band head"><div><h1>Project routes</h1><p class="lede">Every form has one route for all projects. Where a project really signs a form differently, it gets its own route for that form${adm ? ' — set it here, or decide what the sites propose.' : ' — propose it here: your line manager, then the department head approve it.'}</p></div>
      <div class="stats"><div><b>${inUse.length}</b><span>Project routes in use</span></div><div class="${todo.length ? 'warn' : ''}"><b>${todo.length}</b><span>Waiting for you</span></div></div></div>
    ${todo.length ? `<div class="band" id="pftodo"><h2>Requests to decide <span class="n">${todo.length}</span></h2>${todo.map(q => pfReqHTML(q)).join('')}</div>` : ''}
    <div id="pfedslot">${pfEditorHTML()}</div>
    ${S.pfEd ? '' : (adm || pfCanPropose()) ? `<div class="band"><div class="bar"><button type="button" class="btn" data-pfnew>${adm ? '+ Add a route for a project' : '+ Propose a route for my project'}</button></div></div>` : ''}
-   ${adm ? '' : `<div class="band" id="pfmine"><h2>My requests <span class="n">${my.length}</span></h2>${my.length ? my.map(q => pfReqHTML(q)).join('') : '<p class="empty">You have not proposed a route.</p>'}</div>`}
-   <div class="band" id="pfuse"><h2>Routes in use${adm ? '' : ' on my projects'} <span class="n">${inUse.length}</span></h2>${inUse.length ? inUse.map(([p, fid]) => pfRowHTML(p, fid, adm)).join('') : '<p class="empty">No project has a route of its own — every form follows the company chain.</p>'}</div>
-   ${others.length ? `<div class="band" id="pfall"><h2>${adm ? 'All requests' : 'Requests of people I manage'} <span class="n">${others.length}</span></h2>${others.map(q => pfReqHTML(q)).join('')}</div>` : ''}`; }
+   ${S.admin ? '' : `<div class="band" id="pfmine"><h2>My requests <span class="n">${my.length}</span></h2>${my.length ? my.map(q => pfReqHTML(q)).join('') : '<p class="empty">You have not proposed a route.</p>'}</div>`}
+   <div class="band" id="pfuse"><h2>Routes in use${adm ? '' : ' on my projects'} <span class="n">${inUse.length}</span></h2>${inUse.length ? inUse.map(([p, fid]) => pfRowHTML(p, fid, pfAdm(p))).join('') : '<p class="empty">No project has a route of its own — every form follows the company chain.</p>'}</div>
+   ${others.length ? `<div class="band" id="pfall"><h2>${S.admin ? 'All requests' : 'Requests of people I manage'} <span class="n">${others.length}</span></h2>${others.map(q => pfReqHTML(q)).join('')}</div>` : ''}`; }
 
 /* ---- one listener for every key of these screens (they are redrawn often; nothing to re-bind) ---- */
 document.addEventListener('click', async e => { const b = e.target.closest('button, a'); if (!b) return; const pair = k => (b.dataset[k] || '').split('|');
@@ -6858,10 +6886,10 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
   if (b.id === 'pf_back') { if (!confirm(`Put ${f.title} on ${projFull(E.proj)} back on the company route?`)) return; try { await pfSave(E.proj, E.form, null); toast(`${f.title} on ${E.proj} follows the company route again`); S.pfEd = null; S.dirty = null; } catch {} render(); return; }
   if (b.id === 'pf_go') { const err = t => { $('#pf_err').textContent = t; }, c = { steps: E.steps, close: f.flow.close ? E.close || [] : null, cc: ccUniq(E.cc) }, now = routeOf(f, E.proj), notes = pfNotes(f, c, E.proj, now), bad = notes.find(n => n[0] === 'bad'); E.why = ($('#pf_why')?.value || '').trim();
     if (bad) return err(bad[1]); if (sameChain(c, now)) return err('This is the route ' + E.proj + ' already follows for this form — change a step first.');
-    if (!S.admin && E.why.length < 3) { $('#pf_why')?.focus(); return err('Say why this project needs its own route.'); }
-    const gap = notes.find(n => n[0] === 'gap'); if (S.admin && gap && !confirm(gap[1] + '\n\nSave the route anyway?')) return;
+    if (!pfAdm(E.proj) && E.why.length < 3) { $('#pf_why')?.focus(); return err('Say why this project needs its own route.'); }
+    const gap = notes.find(n => n[0] === 'gap'); if (pfAdm(E.proj) && gap && !confirm(gap[1] + '\n\nSave the route anyway?')) return;
     b.disabled = true;
-    if (S.admin) { try { await pfSave(E.proj, E.form, c); } catch { b.disabled = false; return; } toast(sameChain(c, routeOf(f)) ? `${f.title} on ${E.proj} follows the company route again` : `Saved — new ${f.title} forms on ${E.proj} follow this route`); S.pfEd = null; S.dirty = null; render(); return; }
+    if (pfAdm(E.proj)) { try { await pfSave(E.proj, E.form, c); } catch { b.disabled = false; return; } toast(sameChain(c, routeOf(f)) ? `${f.title} on ${E.proj} follows the company route again` : `Saved — new ${f.title} forms on ${E.proj} follow this route`); S.pfEd = null; S.dirty = null; render(); return; }
     const id = await pfPropose(E.proj, E.form, c, E.why); if (!id) { b.disabled = false; return; }
     S.pfEd = null; S.dirty = null; const q = S.flowReqs.find(x => x.id === id); toast('Sent — ' + (q?.mgr ? nm(q.mgr) + ' (your line manager) approves first, then the department head' : 'the department head decides')); location.hash = 'route-' + id; return; }
   if (b.dataset.ccx != null) { E.cc = ccUniq(E.cc); E.cc.splice(+b.dataset.ccx, 1); E.why = $('#pf_why')?.value || E.why; S.dirty = route(); return pfDrawEd(); }   // 23
@@ -6885,11 +6913,11 @@ function pfEditorSync(f, d) { const box = $('#rt_box'); if (!box) return; const 
   const lede = $('#ed_signs'); if (lede) lede.innerHTML = `Signs off: ${fl.steps.map(s => esc(ROLES[s.r])).join(' → ') || 'recorded on submit'}${fl.close ? '. Close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}`;
   const to = $('#ed_to'); if (to) to.innerHTML = fl.steps.length ? '&nbsp;to ' + esc(ROLES[fl.steps[0].r]) : '';
   const may = !!d.proj && pfCanPropose(d.proj); let rb = $('.rtbox', box);
-  if (!rb && d.proj && (own || may || S.admin) && !isSub()) { box.innerHTML = '<div class="rtbox paper"><h3>Who signs this</h3><p class="sub">Nobody — it is recorded when you send it.</p></div>'; rb = $('.rtbox', box); }
+  if (!rb && d.proj && (own || may || pfAdm(d.proj)) && !isSub()) { box.innerHTML = '<div class="rtbox paper"><h3>Who signs this</h3><p class="sub">Nobody — it is recorded when you send it.</p></div>'; rb = $('.rtbox', box); }
   if (!rb) return;
   if (own) { $('h3', rb).insertAdjacentHTML('beforeend', ' <span class="tag prj" id="pf_tag">Project route</span>');
     $('h3', rb).insertAdjacentHTML('afterend', `<p class="sub" id="pf_note">${esc(projFull(d.proj))} has its own route for this form. The company route is: ${esc(routeText(f, routeOf(f)))}.</p>`); }
-  if (d.proj && !isSub() && (may || S.admin)) rb.insertAdjacentHTML('beforeend', `<p class="sub pfprop"><a href="#routes" data-pfprop="${esc(d.proj)}|${f.id}">${S.admin ? 'Change the route of this form on ' + esc(d.proj) : 'Propose a route for my project'}</a>${S.admin ? '' : ' — if this site signs this form differently. Your form is kept while you do.'}</p>`); }
+  if (d.proj && !isSub() && (may || pfAdm(d.proj))) rb.insertAdjacentHTML('beforeend', `<p class="sub pfprop"><a href="#routes" data-pfprop="${esc(d.proj)}|${f.id}">${pfAdm(d.proj) ? 'Change the route of this form on ' + esc(d.proj) : 'Propose a route for my project'}</a>${pfAdm(d.proj) ? '' : ' — if this site signs this form differently. Your form is kept while you do.'}</p>`); }
 // on the form picker and its help card
 const pfPickNoteHTML = () => isSub() || readOnly() || !(S.admin || pfCanPropose()) ? '' : `<p class="legend" id="pf_pick">Does your project sign a form differently? <a href="#routes">${S.admin ? 'Project routes' : 'Propose a route for my project'}</a>.</p>`;
 const pfHelpLineHTML = id => isSub() || readOnly() || !(S.admin || pfCanPropose()) ? '' : `<p class="fh-pf"><a href="#routes" data-pfprop="|${esc(id)}">${S.admin ? 'Set a route for one project' : 'Propose a route for my project'}</a></p>`;
@@ -7628,6 +7656,284 @@ asWordsAdd(I18N.hi, { 'Edit details': 'विवरण बदलें', 'Save t
   RX.ar.push([/^Colour this quarter: (Red|Yellow|Blue|Green)$/, m => 'لون هذا الربع: ' + QA[m[1]]], [/^Colour code due — tag it (Red|Yellow|Blue|Green) by (.+) \(form 030\)$/, m => 'ترميز اللون مستحق — علّمها باللون ' + QA[m[1]] + ' قبل ' + m[2] + ' (نموذج 030)']);
   RX.hi.push([/^Colour this quarter: (Red|Yellow|Blue|Green)$/, m => 'इस तिमाही का रंग: ' + QH[m[1]]], [/^Colour code due — tag it (Red|Yellow|Blue|Green) by (.+) \(form 030\)$/, m => 'रंग कोड बाकी — ' + m[2] + ' तक ' + QH[m[1]] + ' टैग लगाएँ (फ़ॉर्म 030)']); }
 window.__as2 = { asColour, asQBandHTML, asEditSave };
+
+/* ===== Project admin: the ONE table of capabilities (spec: docs/PADMIN_SPEC.md) =====
+   Pure data. Screens: x961_padmin.js.. The SQL copy hse_padmin_caps() in supabase/25_project_admin.sql is GENERATED from it
+   by tools/make_padmin_sql.py (check_sync.py compares). A project's System Lead (config.projects[i].lead) holds every one of them on that project. */
+const PADMIN_CAPS = {
+  people: { name: 'People', ar: 'الأفراد', hi: 'लोग', what: 'Approve access requests, prepare accounts, give roles and line managers — on this project only' },
+  remove: { name: 'Remove people', ar: 'إزالة الأفراد', hi: 'लोग हटाना', what: 'Reject requests and take this project off an account' },
+  routes: { name: 'Approval routes', ar: 'مسارات الموافقة', hi: 'मंज़ूरी के रास्ते', what: 'Edit this project’s approval routes and decide its route requests' },
+  dash:   { name: 'Dashboard & reports', ar: 'لوحة المتابعة والتقارير', hi: 'डैशबोर्ड और रिपोर्ट', what: 'Weekly reports and the 065 / 070 / 092 workbooks of this project' },
+  audit:  { name: 'Activity log', ar: 'سجل النشاط', hi: 'गतिविधि लॉग', what: 'Every change made on this project' },
+};
+const PADMIN_KEYS = Object.keys(PADMIN_CAPS);
+if (typeof module !== 'undefined') module.exports = { PADMIN_CAPS, PADMIN_KEYS };
+
+/* =====================================================================
+   Project admin and the System Lead (25) — screens. Spec: docs/PADMIN_SPEC.md §4. The table of capabilities: x960_padmin_caps.js (PADMIN_CAPS).
+   Owner, 2026-12-18: "admin permissions on his site only, and split: the workflow but not deleting people, or people without the workflow, or all of it"
+   and "a System Lead on every site is MANDATORY for the department head — the person he trusts to run it, with the full permissions there".
+   - pcan(proj, cap)   the ONE test, mirror of hse_padmin(proj, cap): a department head everywhere; the System Lead of proj (while approved staff on it)
+                       every capability there; else members.data.padmin[proj] includes cap — approved staff on that project only.
+   - pprojects(cap)    the projects where I hold cap. Company-wide things stay S.admin.
+   - paMemberErr()     what the database lets a project admin change on a person (§3), checked before saveMember writes — the database checks again.
+   A database without 25: no padmin, no lead → pcan is false for everyone but the heads = the app of before; the heads see the "no System Lead" lane.
+   ===================================================================== */
+
+/* ---------- who is the System Lead, who may do what ---------- */
+function pLeadRaw(code) { return (S.cfg.projects.find(p => p.code === code) || {}).lead || null; }
+// the stored lead, while still approved staff on that project (hse_project_lead): rejected, deleted, project taken off, a sub-contractor = no lead
+function pLead(code) { const id = pLeadRaw(code), m = id && S.members[id]; if (!m || m.kind === 'sub' || !(m.admin || m.status === 'approved')) return null;
+  return m.admin || (m.projects || []).some(x => x === 'ALL' || x === code) ? id : null; }
+function pcan(proj, cap) { if (S.admin) return true; const m = member();
+  if (!proj || !S.me || m.kind === 'sub' || m.status !== 'approved' || !onProj(proj) || !PADMIN_CAPS[cap]) return false;
+  return pLead(proj) === S.me || (m.padmin?.[proj] || []).includes(cap); }
+function pprojects(cap) { return S.cfg.projects.map(p => p.code).filter(c => pcan(c, cap)); }
+// someone else's capability (for whom to tell): the same rule, read from their row
+function paHolds(id, code, cap) { const m = S.members[id]; if (!m || m.kind === 'sub' || !(m.admin || m.status === 'approved')) return false; if (m.admin) return true;
+  return (m.projects || []).some(x => x === 'ALL' || x === code) && (pLead(code) === id || (m.padmin?.[code] || []).includes(cap)); }
+function paHolders(code, cap) { return Object.keys(S.members).filter(id => id !== S.me && !S.members[id].admin && paHolds(id, code, cap)); }
+function paHas(cap) { return pprojects(cap).length > 0; }                                     // for screens: holds cap on at least one project
+function paProjects() { return S.admin ? [] : S.cfg.projects.map(p => p.code).filter(c => PADMIN_KEYS.some(k => pcan(c, k))); }   // a project admin's own projects (not the heads)
+function paAny() { return !S.admin && paProjects().length > 0; }
+function paLeadOf() { return S.cfg.projects.map(p => p.code).filter(c => pLead(c) === S.me); }
+function paCapsOf(code, id) { const m = S.members[id] || {}; if (pLead(code) === id) return PADMIN_KEYS.slice(); return (m.padmin?.[code] || []).filter(k => PADMIN_CAPS[k]); }
+const paCapName = k => PADMIN_CAPS[k]?.name || k;
+// weekly reports: every project (perm dashboard), a project of mine with the weekly permission / HSE role, or `dash` on it (§1)
+function wkReadable(p) { return wkSeeAll() || (can('weekly') && myProjects().includes(p)) || pcan(p, 'dash'); }
+function wkSeen() { return wkSeeAll() ? S.weekly : S.weekly.filter(d => wkReadable(d.proj)); }
+// one row of the activity log: on a project where I hold `audit` (the database's act_read does the same)
+function paActOk(a) { const mine = pprojects('audit'), ps = [...(Array.isArray(a.proj) ? a.proj : []), a.summary?.proj].filter(Boolean); return ps.some(p => mine.includes(p)); }
+// the route gate of render(): company-wide perms OR the project capability (app.js)
+function paGate(need) {
+  if (need === 'admin') return S.admin || paAny();
+  if (need === 'org') return S.admin || paHas('people');
+  if (need === 'dashboard') return can('dashboard') || paHas('dash');
+  if (need === 'weekly') return can('weekly') || paHas('dash');
+  if (need === 'audit') return can('audit') || paHas('audit');
+  return can(need); }
+// a person's projects as codes (ALL = every project in the list)
+const paCodes = m => (m.projects || []).includes('ALL') ? S.cfg.projects.map(p => p.code) : (m.projects || []);
+// roles, line manager, job, department, works-with: People on EVERY project of the person, and not a department head (§3)
+const paLeadIn = id => S.cfg.projects.map(p => p.code).filter(c => pLead(c) === id);   // the projects this person leads — only a head changes a lead's account (25)
+function paEditable(id) { const m = S.members[id]; if (!m || S.admin) return !!m; if (m.admin || m.kind === 'sub' || id === S.me || paLeadIn(id).length) return false; const ps = paCodes(m); return ps.length > 0 && ps.every(c => pcan(c, 'people')); }
+// the project an access request is for (the one being approved / rejected)
+const paReqProj = m => m.reqProject && m.reqProject !== 'HO' ? m.reqProject : '';
+function paReqs(cap) { return Object.entries(S.members).filter(([, m]) => m.status === 'pending' && m.kind !== 'sub' && paReqProj(m) && (cap ? pcan(paReqProj(m), cap) : (pcan(paReqProj(m), 'people') || pcan(paReqProj(m), 'remove')))).map(([id]) => id); }
+
+/* What a project admin may change on a person — the members rule of 25, field by field. '' = allowed. The database is the judge; this only says it first, in words. */
+function paMemberErr(id, a, b) { if (S.admin) return '';
+  a = a || {}; b = b || {}; const E = v => v == null || v === '' || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+  const same = k => (E(a[k]) && E(b[k])) || JSON.stringify(Array.isArray(a[k]) ? [...a[k]].sort() : a[k] ?? null) === JSON.stringify(Array.isArray(b[k]) ? [...b[k]].sort() : b[k] ?? null);
+  const ch = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => k !== 'approvedAt' && k !== 'approvedBy' && !same(k));   // who approved and when: stamped by the database
+  if (!ch.length) return ''; const head = k => `Only a department head changes this person's ${k}`, who = b.name || a.name || 'this person';
+  if (a.kind === 'sub' || b.kind === 'sub') return 'Sub-contractor accounts are changed under Sub-contractors';
+  if (a.admin) return 'A department head\'s account is changed by a department head only';
+  if (id === S.me) return 'You cannot change your own access — a department head does that';
+  const led = S.cfg.projects.map(p => p.code).filter(c => pLead(c) === id);
+  const pa = a.projects || [], pb = b.projects || [], add = pb.filter(c => !pa.includes(c)), del = pa.filter(c => !pb.includes(c));
+  for (const k of ch) {
+    if (led.length && k !== 'padmin') return `${who} is the System Lead of ${led.join(', ')} — only a department head changes their account`;
+    if (k === 'status') { const os = a.status || 'pending', ns = b.status || 'pending';
+      if (os === 'pending' && ns === 'approved') { if (!pb.length) return 'Give this person a project of yours to approve them'; const x = pb.find(c => !pcan(c, 'people')); if (x) return `People on ${x} is needed to approve access there`; continue; }
+      if (os === 'pending' && ns === 'rejected') { const P = paReqProj(a); if (!P || !pcan(P, 'remove')) return `Remove people on ${P || 'the project asked for'} is needed to reject this request`; continue; }
+      return `Only a department head changes the status of this account`; }
+    if (k === 'projects') { if (pa.includes('ALL') || pb.includes('ALL')) return 'Only a department head gives or takes ALL projects';
+      const x = add.find(c => !pcan(c, 'people')); if (x) return `People on ${x} is needed to add ${x} to an account`;
+      const y = del.find(c => !pcan(c, 'remove')); if (y) return `Remove people on ${y} is needed to take ${y} off an account`; continue; }
+    if (['roles', 'manager', 'job', 'dept', 'works'].includes(k)) { const ps = [...new Set([...pa, ...pb])]; if (!ps.length) return 'Give this person a project of yours first';
+      const x = ps.filter(c => !pcan(c, 'people')); if (x.length) return `${who} is also on ${x.join(', ')} — People is needed on every project of theirs to change roles, line manager or job`; continue; }
+    if (k === 'padmin') { const ps = [...new Set([...Object.keys(a.padmin || {}), ...Object.keys(b.padmin || {})])].filter(P => JSON.stringify([...(a.padmin?.[P] || [])].sort()) !== JSON.stringify([...(b.padmin?.[P] || [])].sort()));
+      for (const P of ps) { if (pLead(P) !== S.me) return `Only the System Lead of ${P} or a department head gives project-admin permissions there`;
+        if ((b.padmin?.[P] || []).length && !(pb.includes(P) || pb.includes('ALL'))) return `Give ${P} to ${who} first — project-admin permissions are for their own projects`; } continue; }
+    if (k === 'admin') return 'Only a department head makes someone a department head';
+    if (k === 'perms') return 'Only a department head gives company-wide permissions (dashboard, weekly reports, activity log of ALL projects)';
+    return head(k); }
+  return ''; }
+// a prepared account (invites): People on every project of it, before and after; never admin / perms / padmin
+function paInviteErr(a, b) { if (S.admin) return ''; const ps = [...new Set([...(a?.projects || []), ...(b?.projects || [])])];
+  if (!ps.length || ps.includes('ALL') || ps.some(c => !pcan(c, 'people'))) return 'People is needed on every project of this prepared account';
+  if (b && (b.admin || (b.perms || []).length || b.padmin)) return 'Only a department head can give that';
+  return ''; }
+
+/* ---------- the "ALL projects" warning (the owner's case: dashboard + activity log given for one site) ---------- */
+function paWideConfirm(name, perms, was, projects, admin) { const wide = perms.filter(k => (k === 'dashboard' || k === 'audit') && !(was || []).includes(k));
+  if (!wide.length || admin || (projects || []).includes('ALL')) return true;
+  return confirm(`${wide.map(k => PERMS[k]).join(' and ')}: ${name || 'this person'} would see ${wide.includes('audit') ? 'every change by every person on ' : ''}EVERY project, not only ${(projects || []).join(', ') || 'theirs'}.\n\nFor one project, give "${paCapName(wide.includes('audit') ? 'audit' : 'dash')}" under Project admin instead. Give it on ALL projects anyway?`); }
+
+/* ---------- the System Lead in Settings → Projects (department heads) ---------- */
+const paStaff = () => Object.entries(S.members).filter(([, m]) => m.kind !== 'sub' && (m.admin || m.status === 'approved')).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''));
+// base: the lead stored now — shown "no access" when it no longer qualifies; a person just picked on this screen only needs to be live staff (the project comes with saving)
+function paLeadOptsHTML(sel, code, base) { const m = sel && S.members[sel], live = !!m && m.kind !== 'sub' && (m.admin || m.status === 'approved'), ok = live && !(sel === base && pLead(code) !== sel);
+  return `${sel ? '' : '<option value="">— choose —</option>'}${sel && !ok ? `<option value="${esc(sel)}" selected>${esc(nm(sel))} — no access to it now</option>` : ''}${paStaff().map(([id, m]) => `<option value="${esc(id)}" ${ok && id === sel ? 'selected' : ''}>${esc(m.name || 'User')}${m.job ? ' · ' + esc(m.job) : ''}</option>`).join('')}`; }
+// lacks: the person picked does not have the project yet — saving gives it to them
+const paLacks = (id, code) => { const m = S.members[id]; return !!m && !m.admin && !paCodes(m).includes(code); };
+function paLeadCellHTML(p) { const stored = p.lead || null, base = (S.projBase || []).find(x => x.code === p.code)?.lead || null, live = base && pLead(p.code) === base;
+  return `<select data-plead aria-label="System Lead of ${esc(p.code)}">${paLeadOptsHTML(stored, p.code, base)}</select>${!stored || (stored === base && !live) ? ` <span class="flag nolead" data-nolead>No System Lead</span>` : ''}${stored && stored !== base && paLacks(stored, p.code) ? `<span class="sub palacks">${esc(nm(stored))} is not on ${esc(p.code)} — saving gives it to them</span>` : ''}`; }
+const paNewLeadHTML = () => `<select id="pnl" aria-label="System Lead of the new project">${paLeadOptsHTML('', '')}</select>`;
+// after Settings → Projects saved: the DATABASE (25) gives the project to a lead who lacks it, in the same write — the app only reads the people again
+// (twice: a reload that started before the write may land after it)
+function paGiveLeads(list) { if (!list.length) return; loaders.members?.(); setTimeout(() => loaders.members?.(), 700); }
+// a project added from a request (a user asked for it, a sign-up named it, a removed code put back) takes its System Lead in the same step
+function paLeadPickHTML(attr, pre) { const ok = !!pre && paStaff().some(([id]) => id === pre);
+  return `<select ${attr} aria-label="System Lead of the project"><option value="">— choose —</option>${paStaff().map(([id, m]) => `<option value="${esc(id)}" ${ok && id === pre ? 'selected' : ''}>${esc(m.name || 'User')}${m.job ? ' · ' + esc(m.job) : ''}</option>`).join('')}</select>`; }
+
+/* ---------- "Project admin" block on a person: one row per project, a tick per capability ---------- */
+const paEdBy = (code, id) => !S.members[id]?.admin && (S.admin || (pLead(code) === S.me && id !== S.me));   // heads: all; a lead: their own project, never themself, never a head
+function paBlockHTML(id, m) { if (!m || m.kind === 'sub' || m.status === 'rejected') return '';
+  if (m.admin) return `<div class="pf pablk"><span class="lbl">Project admin</span><span class="sub">A department head holds every permission on every project.</span></div>`;
+  const ps = paCodes(m).filter(c => S.admin || pcan(c, 'people') || pLead(c) === S.me); if (!ps.length) return '';
+  const any = ps.some(c => paEdBy(c, id) && pLead(c) !== id);
+  return `<div class="pf pablk" data-pam="${esc(id)}"><span class="lbl">Project admin <span class="sub">— permissions on one project only</span></span>
+    <div class="scroll"><table class="reg patbl"><thead><tr><th>Project</th>${PADMIN_KEYS.map(k => `<th title="${esc(PADMIN_CAPS[k].what)}">${esc(paCapName(k))}</th>`).join('')}</tr></thead><tbody>
+    ${ps.map(c => { const lead = pLead(c) === id, ed = paEdBy(c, id) && !lead, has = paCapsOf(c, id);
+      return `<tr data-pap="${esc(c)}"><td><b>${esc(c)}</b> <span class="sub">${esc(projName(c))}</span></td>${lead ? `<td colspan="${PADMIN_KEYS.length}"><span class="tag adm">System Lead</span> <span class="palead">all permissions</span></td>`
+        : PADMIN_KEYS.map(k => `<td><label class="ck pack" title="${esc(PADMIN_CAPS[k].what)}"><input type="checkbox" data-pacap="${k}" ${has.includes(k) ? 'checked' : ''} ${ed ? '' : 'disabled'} aria-label="${esc(paCapName(k))} on ${esc(c)}"><span class="only-narrow">${esc(paCapName(k))}</span></label></td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+    ${any ? `<div class="bar"><button type="button" class="ghost sm" data-pasave>Save project admin</button></div>` : ''}</div>`; }
+async function paSaveBlock(box) { const id = box.dataset.pam, rows = $$('[data-pap]', box).filter(r => $('[data-pacap]:not([disabled])', r));
+  const pick = Object.fromEntries(rows.map(r => [r.dataset.pap, $$('[data-pacap]:checked', r).map(x => x.dataset.pacap)]));
+  let saved; try { saved = await saveMember(id, m => { const pa = { ...(m.padmin || {}) }; Object.entries(pick).forEach(([c, l]) => { if (!paEdBy(c, id)) return; if (l.length) pa[c] = l; else delete pa[c]; });
+    if (Object.keys(pa).length) m.padmin = pa; else delete m.padmin; }); } catch (e) { return; }
+  if (saved) { toast('Project admin saved — ' + (saved.name || '')); S.dirty = null; render(); } }
+
+/* ---------- Settings for a project admin (not a department head): only their projects, only what their capabilities allow ---------- */
+function paMyProjectsHTML() { const ps = paProjects();
+  return `<div class="band" id="pamine"><h2>My projects <span class="n">${ps.length}</span></h2><div class="scroll"><table class="reg stack"><thead><tr><th>Project</th><th>System Lead</th><th>What I can do there</th></tr></thead><tbody>
+   ${ps.map(c => { const l = pLead(c), mine = l === S.me; return `<tr data-pamp="${esc(c)}"><td><b>${esc(c)}</b> <span class="sub">${esc(projName(c))}</span></td><td>${l ? esc(nm(l)) : '<span class="flag nolead">No System Lead</span>'}</td>
+     <td>${mine ? '<span class="tag adm">System Lead</span> <span class="palead">all permissions</span>' : PADMIN_KEYS.filter(k => pcan(c, k)).map(k => `<span class="chip" title="${esc(PADMIN_CAPS[k].what)}">${esc(paCapName(k))}</span>`).join(' ')}</td></tr>`; }).join('')}</tbody></table></div>
+   <p class="sub">Your permissions hold on these projects only. Company-wide settings, department heads and permissions on ALL projects stay with the department heads.</p></div>`; }
+function paReqCardHTML(id) { const m = S.members[id], P = paReqProj(m), roles = OPEN_ROLES(), want = m.reqRole && roles.includes(m.reqRole) ? [m.reqRole] : [];
+  return `<div class="prow open pareq" data-par="${esc(id)}"><div class="ph"><div class="pn"><b>${esc(m.name || '—')}</b><span class="sub">${[m.job, m.email, m.mobile].filter(Boolean).map(esc).join(' · ')}</span></div>
+    <div class="pw"><span class="tag pen">Waiting</span><span class="pp">${esc(P)}</span>${m.reqRole ? `<span class="sub">asked for ${esc(ROLES[m.reqRole] || m.reqRole)}</span>` : ''}</div></div>
+    <div class="pedit">${m.note ? `<p class="sub">“${esc(m.note)}”</p>` : ''}${pcan(P, 'people') ? `<div class="pf"><span class="lbl">Roles — what they sign on ${esc(P)}</span><div class="chks">${roles.map(r => `<label class="ck"><input type="checkbox" data-parole="${r}" ${want.includes(r) ? 'checked' : ''}><span>${esc(ROLES[r])}</span></label>`).join('')}</div></div>` : ''}
+    <div class="bar">${pcan(P, 'people') ? `<button type="button" class="btn sm" data-paok>Approve on ${esc(P)}</button>` : ''}${pcan(P, 'remove') ? '<button type="button" class="ghost sm danger" data-pano>Reject</button>' : ''}</div></div></div>`; }
+async function paDecide(id, ok, roles) { const m0 = S.members[id]; if (!m0 || m0.status !== 'pending') return; const P = paReqProj(m0);
+  if (!ok && !confirm(`Reject the request of ${m0.name || 'this person'}?`)) return;
+  let saved; try { saved = await saveMember(id, m => { if (m.status !== 'pending') { toast('Already decided', 1); return false; } if (!ok) { m.status = 'rejected'; return; }
+    m.status = 'approved'; m.projects = [P]; m.roles = roles || []; if (S.admin) { m.approvedAt = Date.now(); m.approvedBy = S.me; } }); } catch (e) { return; }
+  if (!saved) return; toast(ok ? `${saved.name} can use the system on ${P}` : `Request of ${saved.name} rejected`); S.dirty = null; render(); }
+// the people a project admin sees: staff on a project where they hold People or Remove people (rejected ones too, for deleting)
+function paPeopleIds() { const ps = [...new Set([...pprojects('people'), ...pprojects('remove')])];
+  return Object.keys(S.members).filter(id => { const m = S.members[id]; return m.kind !== 'sub' && !m.admin && m.status !== 'pending' && (m.projects || []).some(c => c === 'ALL' || ps.includes(c)); })
+    .concat(Object.keys(S.members).filter(id => { const m = S.members[id]; return m.status === 'rejected' && !m.admin && m.kind !== 'sub' && !(m.projects || []).length && ps.includes(paReqProj(m)); }))
+    .sort((a, b) => (S.members[a].name || '').localeCompare(S.members[b].name || '')); }
+function paPersonHTML(id) { const m = S.members[id], open = S.paOpen === id, ed = paEditable(id) && id !== S.me, P = [...new Set([...pprojects('people'), ...pprojects('remove')])], codes = paCodes(m), all = (m.projects || []).includes('ALL');
+  const st = m.status === 'approved' ? ['Active', 'ok'] : ['Rejected', 'rej'], one = (m.projects || []).length ? m.projects : paReqProj(m) ? [paReqProj(m)] : [], dropOk = m.status === 'rejected' && one.length === 1 && pcan(one[0], 'remove'), led = paLeadIn(id), live = m.status === 'approved';
+  return `<div class="prow${open ? ' open' : ''}" data-pa="${esc(id)}"><div class="ph"><div class="pn"><b>${esc(m.name || '—')}</b><span class="sub">${[m.job, m.email].filter(Boolean).map(esc).join(' · ')}</span></div>
+    <div class="pw"><span class="tag ${st[1]}">${st[0]}</span>${(m.roles || []).map(r => `<span class="rp" title="${esc(ROLES[r] || r)}">${esc(rShort(r))}</span>`).join('')}<span class="pp">${esc(all ? 'All projects' : codes.join(', ') || 'no project')}</span>${m.manager ? `<span class="sub">reports to ${esc(nm(m.manager))}</span>` : ''}
+     ${codes.filter(c => pLead(c) === id).map(c => `<span class="tag adm">System Lead ${esc(c)}</span>`).join('')}</div>
+    <div class="pa">${id === S.me ? '<span class="sub">you</span>' : `<button type="button" class="ghost sm" data-paedit aria-expanded="${open}">${open ? 'Close' : 'Edit'}</button>`}</div></div>
+   ${open && id !== S.me ? `<div class="pedit">
+    ${led.length ? `<p class="note">${esc(m.name || '')} is the System Lead of ${esc(led.join(', '))} — only a department head changes their account.</p>` : ''}
+    ${m.status === 'approved' && !led.length ? `<div class="pf"><span class="lbl">Projects</span><div class="chks">${P.map(c => { const has = all || codes.includes(c), dis = all || (has ? !pcan(c, 'remove') || pLead(c) === id : !pcan(c, 'people'));
+        return `<label class="ck"><input type="checkbox" data-papj="${esc(c)}" ${has ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${esc(c)} <span class="sub">${esc(projName(c))}</span></span></label>`; }).join('')}</div>
+      ${codes.some(c => !P.includes(c)) && !all ? `<span class="sub">Also on ${esc(codes.filter(c => !P.includes(c)).join(', '))} — not yours to change.</span>` : ''}${codes.some(c => pLead(c) === id) ? '<span class="sub">A System Lead keeps their project — a department head can appoint another lead.</span>' : ''}</div>
+    ${!live ? '' : ed ? `<div class="pf"><span class="lbl">Job title</span><input data-pajob value="${esc(m.job || '')}" maxlength="80" list="posnames"></div>
+     <div class="pf"><span class="lbl">Roles — what they sign</span><div class="chks">${OPEN_ROLES(m.roles || []).map(r => `<label class="ck"><input type="checkbox" data-parole="${r}" ${(m.roles || []).includes(r) ? 'checked' : ''}><span>${esc(ROLES[r])}</span></label>`).join('')}</div></div>
+     <div class="pf"><span class="lbl">Line manager — signs first on everything they raise</span><select data-pamgr><option value="">— none —</option>${paStaff().filter(([o]) => o !== id).map(([o, x]) => `<option value="${esc(o)}" ${m.manager === o ? 'selected' : ''}>${esc(x.name || 'User')}${x.job ? ' · ' + esc(x.job) : ''}</option>`).join('')}</select></div>`
+      : led.length ? '' : '<p class="sub">Roles and line manager: People is needed on every project of theirs — a department head changes them.</p>'}
+    ${paBlockHTML(id, m)}
+    ${led.length || !live ? '' : '<div class="bar"><button type="button" class="btn sm" data-pasv>Save changes</button></div>'}` : ''}
+    ${dropOk ? '<div class="bar"><button type="button" class="ghost sm danger" data-padel>Delete completely</button></div>' : ''}</div>` : ''}</div>`; }
+async function paSavePerson(row) { const id = row.dataset.pa, m0 = S.members[id]; if (!m0) return; const ed = paEditable(id);
+  const tick = $$('[data-papj]', row), on = tick.filter(x => x.checked).map(x => x.dataset.papj), off = tick.filter(x => !x.checked).map(x => x.dataset.papj);
+  const roles = $$('[data-parole]:checked', row).map(x => x.dataset.parole), mgr = $('[data-pamgr]', row)?.value || null, job = ($('[data-pajob]', row)?.value || '').trim().replace(/\s+/g, ' ');
+  const gone = (m0.projects || []).filter(c => off.includes(c));
+  if (gone.length) { const lines = refLines(id, false); if (!confirm(`Take ${gone.join(', ')} off ${m0.name || 'this person'}? They no longer see or sign its forms.${(m0.projects || []).length === gone.length ? '\n\nIt is their only project: they will see nothing until a project is given.' : ''}${lines.length && (m0.projects || []).length === gone.length ? '\n\n' + lines.join('\n') : ''}`)) return; }
+  let saved; try { saved = await saveMember(id, m => { if (m0.status === 'approved' && tick.length && !(m.projects || []).includes('ALL')) m.projects = [...(m.projects || []).filter(c => !off.includes(c)), ...on.filter(c => !(m.projects || []).includes(c))];
+    if (ed) { m.roles = roles; m.manager = mgr; if (job) m.job = job; } }); } catch (e) { return; }
+  if (!saved) return; const blk = $('.pablk[data-pam]', row); if (blk && $('[data-pacap]:not([disabled])', blk)) await paSaveBlock(blk);
+  toast('Saved — ' + saved.name); S.paOpen = null; S.dirty = null; render(); }
+async function paDelete(id, btn) { const m = S.members[id]; if (!m) return; const r = memberRefs(id);
+  if (r.staff.length || r.subs.length || r.works.length || r.inv.length) { toast(`${m.name || 'This person'} is still linked to others (line manager, works with, engineer of a sub-contractor) — a department head deletes them`, 1); return; }
+  if (!confirm(`Delete ${m.name || 'this person'} completely? They can then send a new access request with the same email.`)) return;
+  btn.disabled = true; try { await Store.del('members', id); toast((m.name || 'The person') + ' deleted'); S.paOpen = null; render(); } catch (e) { btn.disabled = false; } }
+// add someone already in the system to one of my People projects
+function paAddHTML() { const ps = pprojects('people'); if (!ps.length) return '';
+  return `<div class="pf paadd"><span class="lbl">Add someone already in the system to a project</span><div class="filters"><select id="paadp" aria-label="Project">${ps.map(c => `<option value="${esc(c)}">${esc(c)} · ${esc(projName(c))}</option>`).join('')}</select>
+    <select id="paadw" aria-label="Person"><option value="">— person —</option>${paStaff().filter(([id, m]) => !m.admin && id !== S.me && !(m.projects || []).includes('ALL')).map(([id, m]) => `<option value="${esc(id)}">${esc(m.name || 'User')}${m.job ? ' · ' + esc(m.job) : ''} (${esc(paCodes(m).join(', ') || 'no project')})</option>`).join('')}</select><button type="button" class="ghost sm" id="paadd">Add to the project</button></div></div>`; }
+function viewPAdmin(v) { const reqs = paReqs(), ids = paPeopleIds(), q = (S.paQ || '').toLowerCase(), list = ids.filter(id => !q || [S.members[id].name, S.members[id].job, S.members[id].email].join(' ').toLowerCase().includes(q));
+  v.innerHTML = `<div class="band head"><div><h1>Project admin</h1><p class="lede">You manage the projects below. What you can do on each is shown beside it — the department heads gave it, on that project only.</p></div>
+     <div class="stats"><div class="${reqs.length ? 'warn' : ''}"><b>${reqs.length}</b><span>Requests waiting</span></div><div><b>${ids.length}</b><span>People on my projects</span></div></div></div>
+   ${paMyProjectsHTML()}
+   ${reqs.length || paHas('people') || paHas('remove') ? `<div class="band" id="pareqs"><h2>Access requests <span class="n">${reqs.length}</span></h2>${reqs.length ? `<div class="preqs">${reqs.map(paReqCardHTML).join('')}</div>` : '<p class="empty">No requests waiting.</p>'}</div>` : ''}
+   ${paHas('people') ? invitesHTML() : ''}
+   ${paHas('people') || paHas('remove') ? `<div class="band" id="papeople"><h2>People on my projects <span class="n">${ids.length}</span></h2>${paAddHTML()}<div class="filters"><input type="search" id="paq" placeholder="Find a person — name, job, email" value="${esc(S.paQ || '')}"></div>
+     ${list.map(paPersonHTML).join('') || '<p class="empty">Nobody matches.</p>'}</div>` : ''}${posDatalistHTML()}`;
+  bindInvites(v); }
+// one listener for every key of these screens (redrawn often — nothing to re-bind)
+document.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.matches('[data-pasave]')) { b.disabled = true; await paSaveBlock(b.closest('[data-pam]')); b.disabled = false; return; }
+  const rq = b.closest('[data-par]'); if (rq && (b.matches('[data-paok]') || b.matches('[data-pano]'))) { b.disabled = true; await paDecide(rq.dataset.par, b.matches('[data-paok]'), $$('[data-parole]:checked', rq).map(x => x.dataset.parole)); b.disabled = false; return; }
+  const row = b.closest('[data-pa]');
+  if (row && b.matches('[data-paedit]')) { S.paOpen = S.paOpen === row.dataset.pa ? null : row.dataset.pa; S.dirty = null; render(); return; }
+  if (row && b.matches('[data-pasv]')) { b.disabled = true; await paSavePerson(row); b.disabled = false; return; }
+  if (row && b.matches('[data-padel]')) return paDelete(row.dataset.pa, b);
+  if (b.id === 'paadd') { const c = $('#paadp')?.value, id = $('#paadw')?.value; if (!c || !id) { toast('Choose a person', 1); return; } b.disabled = true;
+    try { const s = await saveMember(id, m => { if ((m.projects || []).includes(c) || (m.projects || []).includes('ALL')) return false; m.projects = [...(m.projects || []), c]; }); if (s) { toast(`${s.name} now works on ${c}`); S.dirty = null; render(); } } catch (er) { } b.disabled = false; return; }
+  if (b.matches('[data-nlgo]')) { location.hash = 'admin'; setTimeout(() => { const r = $(`#projs [data-pi] [data-plead]`); $('#projs')?.scrollIntoView({ block: 'start' }); r?.focus(); }, 120); } });
+document.addEventListener('input', e => { if (e.target.id === 'paq') { S.paQ = e.target.value; clearTimeout(S.paQT); S.paQT = setTimeout(() => { const at = e.target.selectionStart; S.dirty = null; render(); const i = $('#paq'); if (i) { i.focus(); try { i.setSelectionRange(at, at); } catch (er) { } } }, 250); } });
+
+/* ---------- "My actions" ---------- */
+function paNoLead() { return S.cfgLoaded ? S.cfg.projects.filter(p => !pLead(p.code)) : []; }
+// one notification per head per project, sent once: each head's own app tells that head (key + a mark kept on the device + the notices already there)
+function paNoLeadNotify(list) { if (!S.admin || !S.sb || !S.loaded?.rec || !list.length) return; let mark = {}; const k = 'gcc-nolead-' + S.me; try { mark = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { }
+  const have = new Set((S.notes || []).map(n => n.data?.title || '')); let ch = 0;
+  list.forEach(p => { const t = 'Project without a System Lead: ' + p.code; if (mark[p.code] || have.has(t)) { if (!mark[p.code]) { mark[p.code] = Date.now(); ch = 1; } return; } mark[p.code] = Date.now(); ch = 1;
+    notify([S.me], { title: t, body: `${projFull(p.code)} has no System Lead. Appoint the person you trust to run it — they get every permission on it. Settings → Projects.`, href: '#admin' }, 'nolead|' + p.code); });
+  if (ch) try { localStorage.setItem(k, JSON.stringify(mark)); } catch (e) { } }
+function paLaneHTML() { if (isSub() || readOnly() && !paAny()) return ''; const out = [];
+  if (S.admin) { const nl = paNoLead(); paNoLeadNotify(nl);
+    if (nl.length) out.push(`<section class="lane" id="ln_nolead"><h3>Projects without a System Lead — appoint one <span class="n">${nl.length}</span></h3><div class="cards">${nl.map(p => { const was = pLeadRaw(p.code);
+      return `<a class="card ic" data-st="ret" href="#admin" data-nl="${esc(p.code)}"><div class="cardh"><span class="fno">${esc(p.code)}</span><span class="pill st-ret">No System Lead</span></div><b>${esc(p.name || p.code)}</b><span class="meta">${was ? esc(nm(was)) + ' — no access to it now' : 'The person you trust to run this site; they get every permission on it.'}</span></a>`; }).join('')}</div></section>`); }
+  else { const rq = paReqs(); if (rq.length) out.push(`<section class="lane" id="ln_pareq"><h3>Access requests for my project <span class="n">${rq.length}</span></h3><div class="preqs">${rq.map(paReqCardHTML).join('')}</div></section>`); }
+  return out.length ? `<div class="band lanes" id="palanes">${out.join('')}</div>` : ''; }
+
+/* ---------- the organisation chart for a project admin: the people of their People projects ---------- */
+function paOrgKeep(m, kind) { if (S.admin) return true; const ps = pprojects('people'); if (kind === 'member' && m.admin) return false; return (m.projects || []).some(c => ps.includes(c)); }
+
+/* ---------- words ---------- */
+const paWords = (lang, o) => Object.entries(o).forEach(([k, v]) => { if (!(k in I18N[lang])) I18N[lang][k] = v; });   // never over an existing phrase
+paWords('ar', { 'Project admin': 'إدارة المشروع', 'System Lead': 'قائد النظام', 'all permissions': 'كل الصلاحيات', 'System Lead — all permissions': 'قائد النظام — كل الصلاحيات', 'No System Lead': 'لا يوجد قائد نظام',
+  'People': 'الأفراد', 'Remove people': 'إزالة الأفراد', 'Approval routes': 'مسارات الموافقة', 'Dashboard & reports': 'لوحة المتابعة والتقارير', 'Activity log': 'سجل النشاط',
+  '— permissions on one project only': '— صلاحيات على مشروع واحد فقط', 'A department head holds every permission on every project.': 'رئيس القسم يملك كل الصلاحيات على كل المشاريع.', 'Save project admin': 'احفظ صلاحيات المشروع',
+  'My projects': 'مشاريعي', 'What I can do there': 'ما يمكنني فعله هناك', 'Requests waiting': 'طلبات منتظرة', 'People on my projects': 'الأفراد في مشاريعي', 'Access requests': 'طلبات الدخول', 'No requests waiting.': 'لا توجد طلبات منتظرة.',
+  'You manage the projects below. What you can do on each is shown beside it — the department heads gave it, on that project only.': 'أنت تدير المشاريع التالية. ما يمكنك فعله في كل مشروع مبيّن بجانبه — منحه رئيس القسم، على ذلك المشروع فقط.',
+  'Your permissions hold on these projects only. Company-wide settings, department heads and permissions on ALL projects stay with the department heads.': 'صلاحياتك على هذه المشاريع فقط. إعدادات الشركة ورؤساء الأقسام وصلاحيات كل المشاريع تبقى مع رؤساء الأقسام.',
+  'Reject': 'رفض', 'Waiting': 'في الانتظار', 'Active': 'نشط', 'Rejected': 'مرفوض', 'Edit': 'تعديل', 'Close': 'إغلاق', 'Save changes': 'احفظ التغييرات', 'Delete completely': 'احذف نهائياً', 'Projects': 'المشاريع', 'Job title': 'المسمى الوظيفي',
+  'Roles — what they sign': 'الأدوار — ما يوقّعون عليه', 'Line manager — signs first on everything they raise': 'المدير المباشر — يوقّع أولاً على كل ما يرفعونه', '— none —': '— لا أحد —', '— person —': '— شخص —', '— choose —': '— اختر —',
+  'Add someone already in the system to a project': 'أضف شخصاً موجوداً في النظام إلى مشروع', 'Add to the project': 'أضف إلى المشروع', 'Find a person — name, job, email': 'ابحث عن شخص — الاسم، الوظيفة، البريد', 'Nobody matches.': 'لا أحد مطابق.',
+  'Roles and line manager: People is needed on every project of theirs — a department head changes them.': 'الأدوار والمدير المباشر: يلزم صلاحية «الأفراد» على كل مشاريعه — يغيّرها رئيس القسم.',
+  'A System Lead keeps their project — a department head can appoint another lead.': 'قائد النظام يبقى على مشروعه — يمكن لرئيس القسم تعيين قائد آخر.', 'not yours to change.': 'ليس من صلاحيتك تغييره.',
+  'Projects without a System Lead — appoint one': 'مشاريع بلا قائد نظام — عيّن واحداً', 'The person you trust to run this site; they get every permission on it.': 'الشخص الذي تثق به لإدارة هذا الموقع؛ يحصل على كل الصلاحيات فيه.',
+  'Access requests for my project': 'طلبات الدخول لمشروعي', 'Project without a System Lead': 'مشروع بلا قائد نظام', 'no access to it now': 'لا يملك وصولاً إليه الآن', 'saving gives it to them': 'الحفظ يضيفه له',
+  'Dashboard — ALL projects': 'لوحة المتابعة — كل المشاريع', 'Activity log — ALL projects (every person, every change)': 'سجل النشاط — كل المشاريع (كل شخص، كل تغيير)', 'Upload weekly reports (own projects)': 'رفع التقارير الأسبوعية (مشاريعه)',
+  'Approve access requests, prepare accounts, give roles and line managers — on this project only': 'اعتماد طلبات الدخول وتجهيز الحسابات ومنح الأدوار والمديرين — في هذا المشروع فقط', 'Reject requests and take this project off an account': 'رفض الطلبات وإزالة هذا المشروع من حساب',
+  'Edit this project’s approval routes and decide its route requests': 'تعديل مسارات الموافقة لهذا المشروع والبت في طلباتها', 'Weekly reports and the 065 / 070 / 092 workbooks of this project': 'التقارير الأسبوعية وملفات 065 / 070 / 092 لهذا المشروع', 'Every change made on this project': 'كل تغيير تم في هذا المشروع',
+  'Choose the System Lead of the new project': 'اختر قائد النظام للمشروع الجديد', 'Activity log — my projects': 'سجل النشاط — مشاريعي' });
+paWords('hi', { 'Project admin': 'प्रोजेक्ट एडमिन', 'System Lead': 'सिस्टम लीड', 'all permissions': 'सभी अनुमतियाँ', 'System Lead — all permissions': 'सिस्टम लीड — सभी अनुमतियाँ', 'No System Lead': 'कोई सिस्टम लीड नहीं',
+  'People': 'लोग', 'Remove people': 'लोग हटाना', 'Approval routes': 'मंज़ूरी के रास्ते', 'Dashboard & reports': 'डैशबोर्ड और रिपोर्ट', 'Activity log': 'गतिविधि लॉग',
+  '— permissions on one project only': '— केवल एक प्रोजेक्ट पर अनुमतियाँ', 'A department head holds every permission on every project.': 'विभाग प्रमुख के पास हर प्रोजेक्ट पर हर अनुमति है।', 'Save project admin': 'प्रोजेक्ट एडमिन सहेजें',
+  'My projects': 'मेरे प्रोजेक्ट', 'What I can do there': 'मैं वहाँ क्या कर सकता हूँ', 'Requests waiting': 'प्रतीक्षा में अनुरोध', 'People on my projects': 'मेरे प्रोजेक्ट के लोग', 'Access requests': 'एक्सेस अनुरोध', 'No requests waiting.': 'कोई अनुरोध प्रतीक्षा में नहीं।',
+  'You manage the projects below. What you can do on each is shown beside it — the department heads gave it, on that project only.': 'आप नीचे दिए प्रोजेक्ट संभालते हैं। हर प्रोजेक्ट पर आप क्या कर सकते हैं, वह उसके साथ दिखाया गया है — विभाग प्रमुख ने दिया है, केवल उसी प्रोजेक्ट पर।',
+  'Your permissions hold on these projects only. Company-wide settings, department heads and permissions on ALL projects stay with the department heads.': 'आपकी अनुमतियाँ केवल इन प्रोजेक्ट पर हैं। कंपनी की सेटिंग, विभाग प्रमुख और सभी प्रोजेक्ट की अनुमतियाँ विभाग प्रमुखों के पास रहती हैं।',
+  'Reject': 'अस्वीकार करें', 'Waiting': 'प्रतीक्षा में', 'Active': 'सक्रिय', 'Rejected': 'अस्वीकृत', 'Edit': 'बदलें', 'Close': 'बंद करें', 'Save changes': 'बदलाव सहेजें', 'Delete completely': 'पूरी तरह हटाएँ', 'Projects': 'प्रोजेक्ट', 'Job title': 'पद का नाम',
+  'Roles — what they sign': 'भूमिकाएँ — वे क्या हस्ताक्षर करते हैं', 'Line manager — signs first on everything they raise': 'लाइन मैनेजर — उनके हर फ़ॉर्म पर पहले हस्ताक्षर', '— none —': '— कोई नहीं —', '— person —': '— व्यक्ति —', '— choose —': '— चुनें —',
+  'Add someone already in the system to a project': 'सिस्टम में पहले से मौजूद किसी को प्रोजेक्ट में जोड़ें', 'Add to the project': 'प्रोजेक्ट में जोड़ें', 'Find a person — name, job, email': 'व्यक्ति खोजें — नाम, पद, ईमेल', 'Nobody matches.': 'कोई मेल नहीं।',
+  'Roles and line manager: People is needed on every project of theirs — a department head changes them.': 'भूमिकाएँ और लाइन मैनेजर: उनके हर प्रोजेक्ट पर «लोग» अनुमति चाहिए — विभाग प्रमुख इन्हें बदलते हैं।',
+  'A System Lead keeps their project — a department head can appoint another lead.': 'सिस्टम लीड अपना प्रोजेक्ट रखता है — विभाग प्रमुख दूसरा लीड नियुक्त कर सकते हैं।', 'not yours to change.': 'आपके बदलने के लिए नहीं।',
+  'Projects without a System Lead — appoint one': 'बिना सिस्टम लीड के प्रोजेक्ट — एक नियुक्त करें', 'The person you trust to run this site; they get every permission on it.': 'वह व्यक्ति जिस पर आप इस साइट को चलाने का भरोसा करते हैं; उसे इस पर हर अनुमति मिलती है।',
+  'Access requests for my project': 'मेरे प्रोजेक्ट के एक्सेस अनुरोध', 'Project without a System Lead': 'बिना सिस्टम लीड का प्रोजेक्ट', 'no access to it now': 'अब इस तक पहुँच नहीं', 'saving gives it to them': 'सहेजने पर उन्हें मिल जाएगा',
+  'Dashboard — ALL projects': 'डैशबोर्ड — सभी प्रोजेक्ट', 'Activity log — ALL projects (every person, every change)': 'गतिविधि लॉग — सभी प्रोजेक्ट (हर व्यक्ति, हर बदलाव)', 'Upload weekly reports (own projects)': 'साप्ताहिक रिपोर्ट अपलोड करें (अपने प्रोजेक्ट)',
+  'Approve access requests, prepare accounts, give roles and line managers — on this project only': 'एक्सेस अनुरोध स्वीकृत करें, खाते तैयार करें, भूमिकाएँ और लाइन मैनेजर दें — केवल इस प्रोजेक्ट पर', 'Reject requests and take this project off an account': 'अनुरोध अस्वीकार करें और किसी खाते से यह प्रोजेक्ट हटाएँ',
+  'Edit this project’s approval routes and decide its route requests': 'इस प्रोजेक्ट के मंज़ूरी रास्ते बदलें और इसके रूट अनुरोधों पर निर्णय लें', 'Weekly reports and the 065 / 070 / 092 workbooks of this project': 'इस प्रोजेक्ट की साप्ताहिक रिपोर्ट और 065 / 070 / 092 वर्कबुक', 'Every change made on this project': 'इस प्रोजेक्ट पर हुआ हर बदलाव',
+  'Choose the System Lead of the new project': 'नए प्रोजेक्ट का सिस्टम लीड चुनें', 'Activity log — my projects': 'गतिविधि लॉग — मेरे प्रोजेक्ट' });
+// sentences built around a name / a code
+(RX.ar = RX.ar || []).push([/^Approve on (\S+)$/, m => 'اعتماد على ' + m[1]], [/^System Lead (\S+)$/, m => 'قائد النظام ' + m[1]], [/^asked for (.+)$/, (m, T) => 'طلب ' + T(m[1])]);
+(RX.hi = RX.hi || []).push([/^Approve on (\S+)$/, m => m[1] + ' पर स्वीकृत करें'], [/^System Lead (\S+)$/, m => 'सिस्टम लीड ' + m[1]], [/^asked for (.+)$/, (m, T) => T(m[1]) + ' माँगा']);
+
+window.__pa = { pcan, pprojects, pLead, paMemberErr, paInviteErr, paAny, paProjects, paGate, wkReadable };   // for tests/test_padmin.py
 
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
