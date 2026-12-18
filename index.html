@@ -543,6 +543,7 @@ details.pgrp{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;bac
 .aspick{display:grid;gap:8px}.aspick input[type=search]{width:100%}.asits{display:grid;gap:6px;max-height:360px;overflow:auto;overscroll-behavior:contain}
 .asit{display:grid;gap:3px;text-align:start;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
 .asit:hover:not(:disabled){border-color:var(--ink)}.asit.no{opacity:.6;cursor:not-allowed;background:var(--dnb)}.asit .why{color:var(--bad);font-size:13px;font-weight:600}.asit .why.warn{color:var(--rv)}
+.asq{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;border:1px solid rgba(0,0,0,.25)}.asq-red{background:#e00}.asq-yellow{background:#ffe600}.asq-blue{background:#00aeef}.asq-green{background:#00a651}
 .asd{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:5px;white-space:nowrap}.asd.ok{background:var(--okb);color:var(--ok)}.asd.warn{background:var(--rvb);color:var(--rv)}.asd.bad{background:var(--badb);color:var(--bad)}
 .asds{display:flex;flex-wrap:wrap;gap:4px}.ascard b{overflow-wrap:anywhere}.asinsp.bad{color:var(--bad);font-weight:600}
 #asdlg{position:fixed;inset:0;z-index:86;background:rgb(10 12 14/.55);display:flex;align-items:center;justify-content:center;padding:16px}#asdlg .rtp-card{display:grid;gap:10px;max-width:760px}
@@ -2834,7 +2835,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'ddd66788a836';
+const BUILD = '50980fdaebfa';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -6992,6 +6993,16 @@ const ASSET_REG = {
   F032:  [ { grid: 'lad', types: ['LAD'], cols: { no: 'no' } } ],
 };
 
+/* ---- colour coding of lifting tackle (form 030): one colour per quarter, in the order of the paper's four columns.
+   The paper prints Red · Yellow · Blue · Green and no months; the columns are read as the quarters of the year
+   (the usual site practice). A colour column of F030 holds that quarter's result (OK / NA / TD / C / a defect code). ---- */
+const QCOLOURS = [ { k: 'red', n: 'Red', m: 'Jan – Mar' }, { k: 'yellow', n: 'Yellow', m: 'Apr – Jun' }, { k: 'blue', n: 'Blue', m: 'Jul – Sep' }, { k: 'green', n: 'Green', m: 'Oct – Dec' } ];
+const QDATE = { red: 'dRed', yellow: 'dYellow', blue: 'dBlue', green: 'dGreen' }, QWHO = { red: 'iRed', yellow: 'iYellow', blue: 'iBlue', green: 'iGreen' };
+const qOf = iso => Math.floor((+String(iso).slice(5, 7) - 1) / 3);                                  // 0..3
+const qKey = iso => String(iso).slice(0, 4) + '-Q' + (qOf(iso) + 1);                                 // "2027-Q1"
+const qEnd = iso => { const y = +String(iso).slice(0, 4), q = qOf(iso); return new Date(Date.UTC(y, q * 3 + 3, 0)).toISOString().slice(0, 10); };
+const asNorm = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');                         // = hse_norm in 24
+
 /* ---- the rule (mirrored by hse_asset_problems in 24; test_sql compares the two on the same cases) ---- */
 // The current certificate of a type = the non-void one with the latest end date.
 const certNow = (a, t) => (a?.certs || []).filter(c => c.t === t && !c.void).sort((x, y) => String(y.to || '').localeCompare(String(x.to || '')))[0] || null;
@@ -7035,7 +7046,7 @@ function assetRule(form, proj, data, get, today) {
   }
   return { bad, warn };
 }
-if (typeof module !== 'undefined') module.exports = { EQ_TYPES, CERT_TYPES, PC_TYPES, ASSET_LINK, ASSET_REG, certNow, workEnd, addDays, daysBetween, assetRule };
+if (typeof module !== 'undefined') module.exports = { QCOLOURS, qOf, qKey, qEnd, asNorm, EQ_TYPES, CERT_TYPES, PC_TYPES, ASSET_LINK, ASSET_REG, certNow, workEnd, addDays, daysBetween, assetRule };
 
 /* ===== Equipment, people's competences and certificates — the screens (spec: docs/ASSETS_SPEC.md §5, database: supabase/24_assets.sql) =====
    Owner (2026-12-18): "the first time, the user uploads the certificate; after that it stays in the system and the SYSTEM follows it".
@@ -7207,7 +7218,7 @@ function asEditorHTML(f, d) { const slots = ASSET_LINK[f.id] || [], reg = ASSET_
       ${S.asUI.open === s.slot ? asPickerHTML(f, d, s) : ''}
       ${bad.map(p => `<p class="cn bad">${esc(asWord(p, end))}${asFixHTML(p)}</p>`).join('')}${warn.map(p => `<p class="cn warn">${esc(asWord(p, end))}${p.code === 'soon' ? '' : asFixHTML(p)}</p>`).join('')}</div>`; };
   return `<div class="paper asbox" id="asbox"><h3>Equipment &amp; people from the register</h3>${slots.length ? '<p class="sub">Pick them here — the form’s own fields fill themselves, and every certificate is checked against the day the work ends.</p>' : ''}
-    ${slots.map(one).join('')}${reg ? `<div class="bar"><button type="button" class="ghost" data-asfill>Fill from the register</button><span class="sub">${esc(reg.map(g => g.types.map(t => EQ_TYPES[t]?.name || t).join(', ')).join(' · '))} registered on the project</span></div>` : ''}</div>`; }
+    ${asQBandHTML(f, d)}${slots.map(one).join('')}${reg ? `<div class="bar"><button type="button" class="ghost" data-asfill>Fill from the register</button><span class="sub">${esc(reg.map(g => g.types.map(t => EQ_TYPES[t]?.name || t).join(', ')).join(' · '))} registered on the project</span></div>` : ''}</div>`; }
 // called by viewEdit after it draws the form; the box redraws itself (never the form) when the register or the dates change
 function asEditorMount(f, d) { const box = $('#as_box'); if (!box) return; box.innerHTML = asEditorHTML(f, d); const ed = $('#ed'); if (!ed || ed.dataset.asb) return; ed.dataset.asb = 1;
   ed.addEventListener('change', e => { const k = e.target?.dataset?.k; if (e.target?.id === 'f_proj' || ['date', 'dateTo', 'vdate', 'ddate'].includes(k)) { try { S.grab?.(); } catch {} asBoxRefresh(); } }); }
@@ -7236,6 +7247,8 @@ function asFillReg() { const d = S.draft, f = d && FORM[d.form], regs = f && ASS
       if (i < 0) { i = rows.findIndex(r => !Object.entries(r || {}).some(([k, v]) => k !== 'cat' && String(v ?? '').trim())); if (i < 0) { rows.push({}); i = rows.length - 1; } add++; }
       for (const [c, w] of Object.entries(g.cols)) if (!String(rows[i][c] ?? '').trim()) rows[i][c] = assetFill(a, w); }
     if (items.length) d.data[g.grid] = rows; }
+  if (f.id === 'F030' && n) { const day = /^\d{4}-\d{2}-\d{2}$/.test(d.data.date || '') ? d.data.date : asToday(), c = QCOLOURS[qOf(day)].k;
+    if (!d.data[QDATE[c]]) d.data[QDATE[c]] = day; if (!d.data[QWHO[c]]) d.data[QWHO[c]] = S.myName || ''; }   // this quarter's colour column
   if (!n) { toast('Nothing of this kind is registered on ' + d.proj + ' yet', 1); return; }
   asRedraw(); toast(add ? add + ' item(s) of the register added — check them before saving' : 'Every item of the register is already on the form'); }
 
@@ -7370,12 +7383,13 @@ function viewAsset(v, id) { const a = asGet(id);
      ${a.status === 'stopped' ? `<p class="note bad" id="as_stopnote"><b>Stopped</b> — ${esc(a.stop?.why || '')}${src ? ` · <a href="#rec-${esc(src.id)}">${esc(src.no || 'the inspection')}</a>${srcOpen ? ' — its findings are still open: it goes back in service once they are closed' : ''}` : ''}${a.stop?.by ? ' · ' + esc(nm(a.stop.by)) + ', ' + esc(fmtDT(a.stop.at)) : ''}</p>` : ''}
      ${['expired', 'missing', 'soon'].includes(st.k) ? `<p class="note ${st.k !== 'soon' ? 'bad' : ''}">${st.why.map(esc).join(' · ')}</p>` : ''}</div>
      <div class="asstkw"><div id="asstk" class="asstk"><b class="br">GCC HSE</b><span class="t">${esc(asTypeName(a))}</span><span class="n">${esc(eq ? a.no : a.name)}</span><div id="as_qr" class="qr"></div><span class="s">Scan to check</span></div><button type="button" class="ghost sm" id="as_print">Print sticker</button></div></div>
+   ${canE && S.asEdit === id ? asEditHTML(a) : canE ? '<div class="band" id="as_editk"><button type="button" class="ghost" data-asedit>Edit details</button></div>' : ''}
    <div class="band"><h2>${eq ? 'Certificates now' : 'Competences now'}</h2>${cur.length ? `<div class="ascurs">${cur.map(({ t, c: k, need }) => { const n = asDays(k?.to);
        return `<div class="ascur ${k ? asDaysCls(n) : 'bad'}"><div><b>${esc(certName(t))}</b>${need ? ' <span class="tag">needed to use it</span>' : ''}<span class="sub">${k ? esc([k.no && 'No. ' + k.no, k.issuer, (k.from ? fmtD(k.from) + ' – ' : 'to ') + fmtD(k.to)].filter(Boolean).join(' · ')) : 'No certificate'}</span></div><span class="asd ${k ? asDaysCls(n) : 'bad'}">${k ? esc(asDaysTxt(n)) : 'missing'}</span>${k ? `<div class="asfl">${files(k)}</div>` : ''}${canE && a.status !== 'out' ? `<button type="button" class="${!k || n <= 30 ? 'btn' : 'ghost'} sm" data-asrenew="${esc(a.id)}" data-t="${esc(t)}">${k ? 'Renew' : 'Add it'}</button>` : ''}</div>`; }).join('')}</div>` : '<p class="empty">No certificate on file.</p>'}
      ${canE && a.status !== 'out' ? `<div class="bar"><button type="button" class="ghost" data-asrenew="${esc(a.id)}" data-t="">${eq ? '+ Add another certificate' : '+ Add a competence'}</button></div>` : ''}</div>
    <div class="band"><h2>Certificate history <span class="n">${hist.length}</span></h2><table class="log ashist"><tbody>${hist.map(k => `<tr class="${k.void ? 'void' : ''}"><td><b>${esc(certName(k.t))}</b> ${esc(k.no || '')}<br><span class="sub">${esc(k.issuer || '')}${k.from ? ' · ' + esc(fmtD(k.from)) : ''} → ${esc(fmtD(k.to))}</span>${k.void ? `<br><span class="flag bad">Voided — ${esc(k.void.why || '')} · ${esc(nm(k.void.by))}</span>` : ''}</td><td>${files(k)}</td><td class="nowrap">${esc(nm(k.by))}<br><span class="sub">${esc(fmtDT(k.at))}</span></td>
        <td>${!k.void && boss ? (S.asVoid === k.id ? `<span class="asvoid"><input id="as_vwhy" placeholder="Why is it wrong?" maxlength="200"><button type="button" class="btn sm danger" data-asvoidok="${esc(k.id)}">Void</button><button type="button" class="ghost sm" data-asvoidno>Cancel</button></span>` : `<button type="button" class="ghost sm danger" data-asvoid="${esc(k.id)}">Void</button>`) : ''}</td></tr>`).join('') || '<tr><td>None.</td></tr>'}</tbody></table></div>
-   ${eq ? `<div class="band"><h2>Inspections</h2>${ins ? `<p class="${ins.due ? 'note bad' : 'note'}" id="as_insp">${esc(FORM[ins.form]?.title || ins.form)} every ${ins.days} day${ins.days > 1 ? 's' : ''} — ${ins.last ? 'last on ' + esc(fmtD(asRecDate(ins.last))) : 'none yet'}${ins.due ? ` — overdue by ${-ins.left} day${ins.left === -1 ? '' : 's'}` : ` — next due in ${ins.left} day${ins.left === 1 ? '' : 's'}`}. ${!isSub() && (S.admin || FORM[ins.form]?.flow.by.some(hasRole)) ? `<a href="#new-${esc(ins.form)}">Start one</a>` : ''}</p>` : ''}
+   ${eq ? `<div class="band"><h2>Inspections</h2>${asColourHTML(a)}${ins ? `<p class="${ins.due ? 'note bad' : 'note'}" id="as_insp">${esc(FORM[ins.form]?.title || ins.form)} every ${ins.days} day${ins.days > 1 ? 's' : ''} — ${ins.last ? 'last on ' + esc(fmtD(asRecDate(ins.last))) : 'none yet'}${ins.due ? ` — overdue by ${-ins.left} day${ins.left === -1 ? '' : 's'}` : ` — next due in ${ins.left} day${ins.left === 1 ? '' : 's'}`}. ${!isSub() && (S.admin || FORM[ins.form]?.flow.by.some(hasRole)) ? `<a href="#new-${esc(ins.form)}">Start one</a>` : ''}</p>` : ''}
      ${(r => r.length ? `<div class="cards">${r.slice(0, 30).map(card).join('')}</div>` : '<p class="empty">No inspection links it yet.</p>')(recs.filter(r => !isPermit(FORM[r.form])))}</div>` : ''}
    <div class="band"><h2>Permits that used it</h2>${(r => r.length ? `<div class="cards">${r.slice(0, 30).map(card).join('')}</div>` : '<p class="empty">None yet.</p>')(recs.filter(r => isPermit(FORM[r.form])))}</div>
    ${(canE || boss || asStaffOn(a.proj)) && a.status !== 'out' ? `<div class="band actions" id="as_act"><h3>Actions</h3><textarea id="as_note" rows="2" placeholder="Reason / note — needed to stop it or put it back in service"></textarea>
@@ -7445,6 +7459,7 @@ function asAttention() { const out = [];
     if (st.k === 'stopped') out.push({ a, k: 'stopped', w: 'Stopped: ' + (a.stop?.why || '') });
     else if (st.k === 'expired' || st.k === 'missing') out.push({ a, k: 'expired', w: st.why.join(' · ') });
     else if (st.k === 'soon') out.push({ a, k: 'soon', w: st.why.join(' · ') });
+    const col = a.status === 'in' && asColour(a); if (col && !col.done && col.left <= 30) out.push({ a, k: 'insp', w: `Colour code due — tag it ${col.cur.n} by ${fmtD(col.end)} (form 030)` });
     if (ins?.due && a.status === 'in') out.push({ a, k: 'insp', w: `Inspection due — ${FORM[ins.form]?.title || ins.form}${ins.last ? ', last ' + fmtD(asRecDate(ins.last)) : ''}` }); }
   const o = { stopped: 0, expired: 1, insp: 2, soon: 3 }; return out.sort((x, y) => o[x.k] - o[y.k]); }
 function asLaneHTML() { if (isSub() || readOnly()) return ''; const list = asAttention(); if (!list.length) return '';
@@ -7466,6 +7481,48 @@ function asBoot() { asCertWatch(); }
 // new data from the table: an open editor redraws only its register box (never the form); everything else repaints as usual
 function asOnData() { if (S.editing && $('#as_box')) asBoxRefresh(); }
 
+/* ================= colour coding of lifting tackle (form 030): the colour of the quarter (x950 QCOLOURS) ================= */
+// the last form 030 of the project whose table names this item (by its number), and whether it was colour-coded this quarter
+function asColour(a) { if (a?.kind !== 'eq' || a.type !== 'LAC' || a.status === 'out') return null; const n = asNorm(a.no), today = asToday(); if (!n) return null;
+  const hits = S.records.filter(r => r.form === 'F030' && r.proj === a.proj && realRec(r) && /^\d{4}-\d{2}-\d{2}$/.test(r.data?.date || ''))
+    .map(r => { const row = (r.data.gear || []).find(g => g && asNorm(g.id) === n); return row ? { r, row, date: r.data.date, q: qOf(r.data.date), key: qKey(r.data.date) } : null; })
+    .filter(Boolean).sort((x, y) => y.date.localeCompare(x.date));
+  const last = hits[0] || null, cur = QCOLOURS[qOf(today)];
+  return { cur, end: qEnd(today), left: daysBetween(today, qEnd(today)), last, lastCol: last ? QCOLOURS[last.q] : null,
+           val: last ? String(last.row[QCOLOURS[last.q].k] || '').trim() : '', done: !!last && last.key === qKey(today) }; }
+const asSwatch = c => `<span class="asq asq-${c.k}" aria-hidden="true"></span>`;
+function asColourHTML(a) { const c = asColour(a); if (!c) return '';
+  const last = c.last ? `last colour-coded <b>${esc(c.lastCol.n)}</b> on ${esc(fmtD(c.last.date))}${c.val ? ' — ' + esc(c.val) : ''} (<a href="#rec-${esc(c.last.r.id)}">${esc(c.last.r.no || 'form 030')}</a>)` : 'not on any form 030 yet';
+  return `<p class="note ${c.done ? '' : c.left <= 30 ? 'bad' : ''}" id="as_colour">${asSwatch(c.cur)} <b>Colour this quarter: ${esc(c.cur.n)}</b> (${esc(c.cur.m)}) — ${c.done ? 'done, ' : ''}${last}.${c.done ? '' : ` Inspect it on form 030 and tag it ${esc(c.cur.n)} by ${esc(fmtD(c.end))}.`}</p>`; }
+// the form 030 being filled in: which colour column this inspection goes in
+function asQBandHTML(f, d) { if (f.id !== 'F030') return ''; const day = /^\d{4}-\d{2}-\d{2}$/.test(d.data?.date || '') ? d.data.date : asToday(), c = QCOLOURS[qOf(day)];
+  return `<p class="note" id="as_qband">${asSwatch(c)} This quarter’s colour is <b>${esc(c.n)}</b> (${esc(c.m)}): write this inspection’s results (OK / NA / TD / C or a defect code) in the ${esc(c.n)} column, and tag each item ${esc(c.n)}. “Fill from the register” also puts the date and your name under ${esc(c.n)}.</p>`; }
+
+/* ================= edit an item's details (number, make / model, SWL, owner, company; a person's name, employee no., trade, account) ================= */
+// a stopped item keeps who / what it is (the database refuses: its old number would come free) — those fields are read-only while it is stopped
+function asEditHTML(a) { const eq = a.kind === 'eq', lock = a.status === 'stopped' || !!a.stop, sub = isSub();
+  const fld = (k, l, v, o = {}) => `<div class="fld"><label for="ase_${k}">${l}</label><input id="ase_${k}" data-ek="${k}" value="${esc(v || '')}" maxlength="${o.max || 80}" ${o.ro ? 'readonly' : ''} autocomplete="off"></div>`;
+  const staff = !eq && !sub ? Object.entries(S.members).filter(([, m]) => m.kind !== 'sub' && (m.admin || m.status === 'approved') && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === a.proj))).sort((x, y) => (x[1].name || '').localeCompare(y[1].name || '')) : [];
+  return `<div class="band" id="as_edit"><h2>Edit details</h2>${lock ? `<p class="note">It is stopped: its ${eq ? 'number and make / model' : 'name and employee no.'} and its company stay as they are until it is back in service.</p>` : ''}<div class="flds">
+    ${eq ? fld('no', 'Plant / registration / serial no.', a.no, { max: 40, ro: lock }) + fld('name', 'Make / model', a.name, { ro: lock }) + fld('swl', 'SWL', a.swl, { max: 30 })
+         : fld('name', 'Full name', a.name, { ro: lock }) + fld('empNo', 'Employee no.', a.empNo, { max: 30, ro: lock }) + fld('trade', 'Trade', a.trade, { max: 60 })
+           + (sub ? '' : `<div class="fld"><label for="ase_uid">Account in the system</label><select id="ase_uid" data-ek="uid"><option value="">— none —</option>${staff.map(([id, m]) => `<option value="${esc(id)}" ${id === a.uid ? 'selected' : ''}>${esc(m.name || 'User')}${m.job ? ' · ' + esc(m.job) : ''}</option>`).join('')}</select></div>`)}
+    ${sub || lock ? '' : `<div class="fld"><label for="ase_owner">${eq ? 'Owned by' : 'Employed by'}</label><select id="ase_owner" data-ek="owner">${[['GCC', 'GCC'], ['hired', eq ? 'Hired' : 'Hired / agency'], ['sub', 'Sub-contractor']].map(([k, l]) => `<option value="${k}" ${a.owner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`}
+    ${fld('company', 'Company', a.company, { ro: lock || sub })}</div>
+    <div class="bar"><button type="button" class="btn" data-aseditok>Save the changes</button><button type="button" class="ghost" data-aseditno>Cancel</button></div><p id="ase_err" class="err" role="alert"></p></div>`; }
+async function asEditSave(id) { const a = asGet(id), box = $('#as_edit'); if (!a || !box) return; const err = t => { const e = $('#ase_err'); if (e) e.textContent = t; };
+  const v = {}; $$('[data-ek]', box).forEach(e => { if (!e.readOnly) v[e.dataset.ek] = e.value.trim(); });
+  if (a.kind === 'eq' && 'no' in v && !v.no) return err('Give the equipment its plant / registration / serial number.');
+  if (a.kind === 'person' && 'name' in v && !v.name) return err('Give the person’s full name.');
+  const own = v.owner ?? a.owner; if (own === 'GCC' && 'company' in v) v.company = ''; if (own !== 'GCC' && !(('company' in v ? v.company : a.company) || '').trim()) return err('Give the company it belongs to.');
+  const L = { no: 'No.', name: a.kind === 'eq' ? 'Make / model' : 'Name', swl: 'SWL', empNo: 'Employee no.', trade: 'Trade', owner: 'Owner', company: 'Company', uid: 'Account' };
+  const show = (k, x) => k === 'uid' ? (x ? nm(x) : '—') : (x || '—');
+  const ch = Object.keys(v).filter(k => String(a[k] ?? '') !== v[k]);
+  if (!ch.length) { S.asEdit = null; S.dirty = null; render(); return; }
+  const note = ch.map(k => `${L[k]}: ${show(k, a[k])} → ${show(k, v[k])}`).join('; ').slice(0, 480);
+  const sv = await asWrite(id, x => { ch.forEach(k => { if (v[k] === '' && k !== 'company') delete x[k]; else x[k] = v[k]; }); x.log.push({ u: S.me, a: 'Edited', at: Date.now(), n: note }); });
+  if (sv) { S.asEdit = null; S.dirty = null; toast('Saved'); render(); } else err('Not saved — see the reason above.'); }
+
 /* ---- one listener for the keys of these screens (they are redrawn often; nothing to re-bind) ---- */
 document.addEventListener('click', e => { const b = e.target.closest('button, a'); if (!b || b.closest('#asdlg')) return;
   if (b.dataset.asopen) { try { S.grab?.(); } catch {} S.asUI = { open: b.dataset.asopen, q: '' }; asBoxRefresh(); $(`[data-asq="${b.dataset.asopen}"]`)?.focus(); return; }
@@ -7480,6 +7537,9 @@ document.addEventListener('click', e => { const b = e.target.closest('button, a'
   if (b.dataset.asreg) { asOpenDlg({ mode: 'new', kind: b.dataset.asreg, proj: S.proj, done: id => { location.hash = 'asset-' + id; } }); return; }
   const pg = route().startsWith('asset-') ? route().slice(6) : null; if (!pg) return;
   if (b.id === 'as_print') { asPrintSticker(); return; }
+  if (b.matches('[data-asedit]')) { S.asEdit = pg; S.dirty = null; render(); $('#as_edit input:not([readonly])')?.focus(); return; }
+  if (b.matches('[data-aseditno]')) { S.asEdit = null; S.dirty = null; render(); return; }
+  if (b.matches('[data-aseditok]')) { b.disabled = true; asEditSave(pg).finally(() => { if (b.isConnected) b.disabled = false; }); return; }
   if (b.dataset.asx) { b.disabled = true; asAct(pg, b.dataset.asx).finally(() => { if (b.isConnected) b.disabled = false; }); return; }
   if (b.dataset.asvoid) { S.asVoid = b.dataset.asvoid; S.dirty = null; render(); $('#as_vwhy')?.focus(); return; }
   if (b.matches('[data-asvoidno]')) { S.asVoid = null; S.dirty = null; render(); return; }
@@ -7559,6 +7619,15 @@ RX.hi.push([/^Inspection due \((.+)\)$/, m => 'निरीक्षण बा�
 // the tables and the rule of x950 as page globals: tests/mock_supa.js (the database on the test bench) runs the same rule (public data, nothing of the company's)
 Object.assign(window, { EQ_TYPES, CERT_TYPES, PC_TYPES, ASSET_LINK, ASSET_REG, assetRule, certNow, workEnd });
 window.__as = { asExpiryProblems, asGet, asState, asInsp, asAttention, assetFill, asApplyFill, asWord, asProblems, asSubmitHTML, asCerts, asOpenDlg, asUUID };   // for tests/test_assets.py
+// colour of the quarter (030) and editing an item — words
+asWordsAdd(I18N.ar, { 'Edit details': 'تعديل البيانات', 'Save the changes': 'حفظ التعديلات', 'Trade': 'المهنة', 'Company': 'الشركة', 'Owned by': 'المالك', 'Employed by': 'جهة العمل', 'Hired': 'مستأجرة', 'Hired / agency': 'مستأجر / وكالة', 'Sub-contractor': 'مقاول باطن', '— none —': '— لا يوجد —',
+  'Give the equipment its plant / registration / serial number.': 'اكتب رقم المعدة / التسجيل / التسلسلي.', 'Give the person’s full name.': 'اكتب الاسم الكامل.', 'Give the company it belongs to.': 'اكتب الشركة التابعة لها.', 'Saved': 'تم الحفظ', 'Not saved — see the reason above.': 'لم يُحفظ — انظر السبب أعلاه.' });
+asWordsAdd(I18N.hi, { 'Edit details': 'विवरण बदलें', 'Save the changes': 'बदलाव सेव करें', 'Trade': 'काम', 'Company': 'कंपनी', 'Owned by': 'मालिक', 'Employed by': 'नियोक्ता', 'Hired': 'किराए पर', 'Hired / agency': 'किराए / एजेंसी', 'Sub-contractor': 'सब-कॉन्ट्रैक्टर', '— none —': '— कोई नहीं —',
+  'Give the equipment its plant / registration / serial number.': 'उपकरण का प्लांट / रजिस्ट्रेशन / सीरियल नंबर लिखें।', 'Give the person’s full name.': 'पूरा नाम लिखें।', 'Give the company it belongs to.': 'कंपनी का नाम लिखें।', 'Saved': 'सेव हो गया', 'Not saved — see the reason above.': 'सेव नहीं हुआ — ऊपर कारण देखें।' });
+{ const QA = { Red: 'الأحمر', Yellow: 'الأصفر', Blue: 'الأزرق', Green: 'الأخضر' }, QH = { Red: 'लाल', Yellow: 'पीला', Blue: 'नीला', Green: 'हरा' };
+  RX.ar.push([/^Colour this quarter: (Red|Yellow|Blue|Green)$/, m => 'لون هذا الربع: ' + QA[m[1]]], [/^Colour code due — tag it (Red|Yellow|Blue|Green) by (.+) \(form 030\)$/, m => 'ترميز اللون مستحق — علّمها باللون ' + QA[m[1]] + ' قبل ' + m[2] + ' (نموذج 030)']);
+  RX.hi.push([/^Colour this quarter: (Red|Yellow|Blue|Green)$/, m => 'इस तिमाही का रंग: ' + QH[m[1]]], [/^Colour code due — tag it (Red|Yellow|Blue|Green) by (.+) \(form 030\)$/, m => 'रंग कोड बाकी — ' + m[2] + ' तक ' + QH[m[1]] + ' टैग लगाएँ (फ़ॉर्म 030)']); }
+window.__as2 = { asColour, asQBandHTML, asEditSave };
 
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
