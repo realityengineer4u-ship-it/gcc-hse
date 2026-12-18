@@ -15,11 +15,20 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { d = { title: 'GCC HSE Hub', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'GCC HSE Hub', { body: d.body || '', tag: d.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { href: d.href || '#inbox' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'GCC HSE Hub', { body: d.body || '', tag: d.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { href: d.href || '#inbox', nid: d.tag } }));
 });
+// a tap opens the same precise link as the list ('#<page>~<anchor>', 28): an open window is focused and told (it marks the notification read, shows
+// "From the notification" and goes there without reloading); a window that does not answer is navigated; none open → a new one with ?nid=<id>.
 self.addEventListener('notificationclick', e => {
-  e.notification.close(); const url = new URL('./' + (e.notification.data?.href || '#inbox'), self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { for (const w of ws) { if (w.url.startsWith(self.registration.scope)) { w.navigate(url); return w.focus(); } } return self.clients.openWindow(url); }));
+  e.notification.close(); const d = e.notification.data || {}, href = /^#[\w-]*(~[\w-]+)?$/.test(d.href || '') ? d.href : '#inbox', nid = /^\d+$/.test(String(d.nid || '')) ? String(d.nid) : '';
+  const url = new URL('./' + (nid ? '?nid=' + nid : '') + href, self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async ws => {
+    const w = ws.find(x => x.url.startsWith(self.registration.scope)); if (!w) return self.clients.openWindow(url);
+    try { await w.focus(); } catch {}
+    const told = await new Promise(res => { try { const ch = new MessageChannel(), t = setTimeout(() => res(false), 1500); ch.port1.onmessage = () => { clearTimeout(t); res(true); };
+      w.postMessage({ type: 'open-note', href, nid, title: e.notification.title || '' }, [ch.port2]); } catch { res(false); } });
+    if (!told) { try { await w.navigate(url); } catch { return self.clients.openWindow(url); } }
+  }));
 });
 // the browser renewed the push subscription: subscribe again with the same key and tell the open app to save it (it has the user's session)
 self.addEventListener('pushsubscriptionchange', e => {
