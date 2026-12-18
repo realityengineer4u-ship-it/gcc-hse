@@ -534,6 +534,28 @@ details.pgrp{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;bac
 .pa{display:flex;justify-content:flex-end}
 .pedit{margin-top:12px;display:grid;gap:12px}.pf .lbl{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:6px}.pedit .chks .sub{font-size:12px}
 @media (max-width:760px){.ph{grid-template-columns:1fr}.pa{justify-content:flex-start}}
+/* equipment & competences (x951_assets.js) */
+.asbox{padding:14px 16px;margin:0 0 16px;display:grid;gap:10px}.asbox h3{margin:0}
+.asslot{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}.ash{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.aspks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aspk{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 12px;border-radius:999px;background:var(--okb);color:var(--ok);font-weight:600;font-size:14px;max-width:100%}.aspk a{color:inherit}.aspk .sub{font-weight:400}.aspk.bad{background:var(--badb);color:var(--bad)}
+.asx{border:0;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;min-width:34px;min-height:34px;border-radius:999px}
+.aspick{display:grid;gap:8px}.aspick input[type=search]{width:100%}.asits{display:grid;gap:6px;max-height:360px;overflow:auto;overscroll-behavior:contain}
+.asit{display:grid;gap:3px;text-align:start;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
+.asit:hover:not(:disabled){border-color:var(--ink)}.asit.no{opacity:.6;cursor:not-allowed;background:var(--dnb)}.asit .why{color:var(--bad);font-size:13px;font-weight:600}.asit .why.warn{color:var(--rv)}
+.asd{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:5px;white-space:nowrap}.asd.ok{background:var(--okb);color:var(--ok)}.asd.warn{background:var(--rvb);color:var(--rv)}.asd.bad{background:var(--badb);color:var(--bad)}
+.asds{display:flex;flex-wrap:wrap;gap:4px}.ascard b{overflow-wrap:anywhere}.asinsp.bad{color:var(--bad);font-weight:600}
+#asdlg{position:fixed;inset:0;z-index:86;background:rgb(10 12 14/.55);display:flex;align-items:center;justify-content:center;padding:16px}#asdlg .rtp-card{display:grid;gap:10px;max-width:760px}
+.ascr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:10px}.asct{display:block;padding:8px 0}.ash4{margin:6px 0 0}
+.asfiles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.asfn{font-size:13px;font-weight:600;color:var(--ok)}.asfn.no{color:var(--bad)}
+.ascurs{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}.ascur{border:1px solid var(--line);border-inline-start:5px solid var(--ok);border-radius:10px;padding:10px 12px;display:grid;gap:6px;align-content:start}
+.ascur.warn{border-inline-start-color:var(--y)}.ascur.bad{border-inline-start-color:var(--bad)}.ascur .sub{display:block}.ascur .asd{justify-self:start}.asfl{display:flex;flex-wrap:wrap;gap:6px}
+.ashist tr.void td:first-child>b,.ashist tr.void td:first-child>.sub:first-of-type{text-decoration:line-through;opacity:.7}.asvoid{display:flex;gap:6px;flex-wrap:wrap}.asvoid input{min-width:0;flex:1 1 160px}
+.asmove{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.asfile{text-decoration:none}
+.asstkw{display:grid;gap:8px;justify-items:center}.asstk{display:grid;justify-items:center;gap:2px;width:190px;padding:10px 8px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;text-align:center}
+.asstk .br{font:700 14px "Barlow Condensed",sans-serif;letter-spacing:.04em}.asstk .t{font-size:12.5px;line-height:1.2}.asstk .n{font:700 22px "Barlow Condensed",sans-serif;overflow-wrap:anywhere}.asstk .qr{padding:4px;background:#fff;line-height:0}.asstk .qr img,.asstk .qr canvas{width:140px!important;height:140px!important}.asstk .s{font-size:12px;font-weight:700}
+@media print{html.asprint body *{visibility:hidden!important}html.asprint #asstk,html.asprint #asstk *{visibility:visible!important}html.asprint #asstk{position:fixed;left:0;top:0;border-width:1.5px}}
+@media (max-width:760px){#asdlg{align-items:flex-end;padding:0}#asdlg .rtp-card{border-radius:16px 16px 0 0;max-height:92vh}.asset .asstkw{justify-items:start}.asbox{padding:12px}}
 </style></head><body>
 <div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
 <svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -544,7 +566,7 @@ details.pgrp{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;bac
 <path class="tick" pathLength="1" d="M122 200l19 19 38-41" stroke="#1c2126" stroke-width="14"/></g></g></svg>
 <h1><span>Safety</span><span>First</span></h1><p class="ar" dir="rtl">السلامة أولاً</p><p class="br">GCC HSE Hub</p></div>
 <script>(function(){var s=document.getElementById('splash'),skip=false;try{skip=!!sessionStorage.getItem('gcc-splash');sessionStorage.setItem('gcc-splash','1')}catch(e){}
-if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('type=recovery')>0||matchMedia('(prefers-reduced-motion: reduce)').matches)s.remove();else setTimeout(function(){s.remove()},4100)})()</script>
+if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('#asset-')===0||location.hash.indexOf('type=recovery')>0||matchMedia('(prefers-reduced-motion: reduce)').matches)s.remove();else setTimeout(function(){s.remove()},4100)})()</script>
 <header><div class="hb">
 <button id="back" class="ib" type="button" aria-label="Back" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <a class="brand" href="#inbox"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>GCC HSE</a>
@@ -564,6 +586,7 @@ if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('type=reco
 <a href="#org" class="sec" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Organisation chart</span></a>
 <a href="#notices" class="sec" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span>Announcements</span></a>
 <a href="#mysig" class="sec" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-1 4-7 6-7s1 6 3 6 2-4 4-4 2 3 5 3"/><path d="M3 21h18"/></svg><span>My signature</span></a>
+<a href="#assets" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M9.5 13.5l2 2 3.5-4"/></svg><span>Equipment &amp; competences</span></a>
 <a href="#routes" class="sec" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 6H14a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h6.8"/></svg><span>Project routes</span></a>
 <a href="#admin" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Settings</span><b class="nb" hidden></b></a>
 <a href="#report" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 8v3.5M12 14v.2"/></svg><span>Report a problem</span></a>
@@ -1857,7 +1880,8 @@ const Store = {
     let last; const give = docs => { const sig = JSON.stringify(docs); if (sig === last) return; last = sig; cb(docs); };   // unchanged data: no redraw
     const load = async () => { let all = [], from = 0; const t0 = Date.now();   // loadAt: when the copy on screen was asked for (stale alerts are judged against it)
       for (;;) { const { data, error } = await S.sb.from(coll).select('id,data').order('id').range(from, from + 999);
-        if (error) { const snap = Offline.snap(coll); if (snap) { give(snap); return; } if (navigator.onLine) toast('Could not load ' + coll + ': ' + error.message, 1); return; }
+        if (error) { const snap = Offline.snap(coll); if (snap) { give(snap); return; } const noTbl = coll === 'assets' && /42P01|PGRST20[25]|does not exist|Could not find the table/i.test((error.code || '') + ' ' + (error.message || '')); if (noTbl) S.assetsNone = true;   // a database without 24: the register is simply not there (forms are not held back)
+          if (navigator.onLine && !noTbl) toast('Could not load ' + coll + ': ' + error.message, 1); return; }   // assets: a database without 24 has no such table
         all = all.concat(data); if (data.length < 1000) break; from += 1000; }
       // settings are read by approved staff only (21): a sign-up waiting for approval and a sub-contractor account get what their screens need from config_public().
       // A database without 21 has no such function — and there everyone signed in reads the row itself, as before.
@@ -1875,7 +1899,8 @@ const Store = {
   // the row itself, straight to the database. Returns { data } as the database stored it (it may renumber a record), or { error, net } — net: no connection, worth trying again
   async write(coll, id, data, opt = {}) { const now = new Date().toISOString(); let hit, error;
     try { if (!opt.insertOnly) ({ data: hit, error } = await S.sb.from(coll).update({ data, updated_at: now }).eq('id', id).select('id,data'));
-      if (!error && !(hit || []).length) { const q = S.sb.from(coll).insert({ id, data, updated_at: now }); ({ data: hit, error } = coll === 'records' ? await q.select('id,data') : await q); }
+      if (!error && !(hit || []).length && opt.updateOnly) error = { code: '42501', message: 'you cannot change this item (no access, or it is no longer there)' };   // assets: an update the rules refuse is never retried as an insert (its "duplicate key" would hide the reason)
+      if (!error && !(hit || []).length && !opt.updateOnly) { const q = S.sb.from(coll).insert({ id, data, updated_at: now }); ({ data: hit, error } = coll === 'records' || coll === 'assets' ? await q.select('id,data') : await q); }
     } catch (e) { error = e; }
     return error ? { error, net: !/^[0-9A-Z]{5}$/.test(error.code || '') && /fetch|network|Failed|Load failed/i.test(error.message || String(error)) } : { data: hit?.[0]?.data || data }; },
   // opt.fu = what must follow once the row is really saved (notifications, corrective actions): done at once when online, kept with the queued row when not
@@ -1892,7 +1917,7 @@ const Store = {
 /* ================= offline: last snapshot for reading, queue for writing ================= */
 const Offline = {
   key: c => 'gcc-snap-' + (S.me || 'x') + '-' + c,
-  save(c, docs) { if (!['records', 'actions', 'config', 'members'].includes(c)) return; try { localStorage.setItem(this.key(c), JSON.stringify(docs)); } catch {} },
+  save(c, docs) { if (!['records', 'actions', 'config', 'members', 'assets'].includes(c)) return; try { localStorage.setItem(this.key(c), JSON.stringify(docs)); } catch {} },
   snap(c) { try { const d = JSON.parse(localStorage.getItem(this.key(c)) || 'null'); return d ? this.overlay(c, d) : null; } catch { return null; } },
   queueable: c => ['records', 'actions'].includes(c),
   q() { try { return JSON.parse(localStorage.getItem('gcc-queue-' + S.me) || '[]'); } catch { return []; } },
@@ -2218,9 +2243,9 @@ const wkLabel = wk => { if (!wk) return ''; const [y, m, d] = wk.split('-').map(
 /* ================= views ================= */
 const VIEWS = ['inbox', 'forms', 'register', 'dashboard', 'weekly', 'admin'];
 function route() { const h = location.hash.slice(1) || 'inbox'; return h; }
-function chrome(h, inApp) { const b = document.body.classList, detail = inApp && /^(rec|new|edit|print)-/.test(h), rec = detail && S.records.find(x => x.id === h.replace(/^\w+-/, ''));
+function chrome(h, inApp) { const b = document.body.classList, detail = inApp && /^(rec|new|edit|print|asset)-/.test(h), rec = detail && S.records.find(x => x.id === h.replace(/^\w+-/, ''));
   b.toggle('detail', detail); b.toggle('editing', inApp && /^(new|edit)-/.test(h)); $('#back').hidden = !detail;
-  $('#ttl').textContent = !detail ? '' : h.startsWith('new-') ? (FORM[h.slice(4)]?.no || '') : h.startsWith('print-') ? 'Print' : rec ? (rec.no || FORM[rec.form].no) : '';
+  $('#ttl').textContent = !detail ? '' : h.startsWith('new-') ? (FORM[h.slice(4)]?.no || '') : h.startsWith('print-') ? 'Print' : h.startsWith('asset-') ? asLabel(asGet(h.slice(6))) : rec ? (rec.no || FORM[rec.form].no) : '';
   if (!h.startsWith('rec-')) S.recKey = null; }
 // Background refreshes (new data, the minute timer, a notification) go through paint(). If the person has typed or ticked something on this
 // screen and not saved it yet, the redraw waits: it used to wipe the access-request form, Settings, weekly entry and others mid-typing.
@@ -2228,16 +2253,17 @@ function paint() { if (!S.ready) return; const h = route(); if (S.dirty && S.dir
 document.addEventListener('input', markDirty); document.addEventListener('change', markDirty);
 function markDirty(e) { const t = e.target; if (!t.closest || !t.closest('#v') || t.closest('.filters') || t.type === 'search' || t.matches('[data-acting]')) return; S.dirty = route(); S.dirtyBody = !!t.closest('#body'); }
 function render() { const h = route(), v = $('#v'); if (!v) return;
-  document.body.classList.toggle('auth', (!S.session || !!S.recovery) && !h.startsWith('verify-'));
+  document.body.classList.toggle('auth', (!S.session || !!S.recovery) && !h.startsWith('verify-') && !(!S.session && h.startsWith('asset-')));
   if (h.startsWith('verify-')) { document.body.classList.add('out'); chrome(h, false); return S.sb ? viewVerify(v, h.slice(7)) : null; } S.verifyShown = null;
   const gated = !S.session || !!S.recovery || !S.ready || (S.loadedMe && (!S.members[S.me] || !approved())); document.body.classList.toggle('out', gated); chrome(h, !gated);
+  if (!S.session && h.startsWith('asset-')) { document.body.classList.add('out'); chrome(h, false); return S.sb ? viewVerifyAsset(v, h.slice(6)) : null; }   // the QR on an equipment sticker, scanned by anyone: the public card (x951)
   if (!S.session) return viewLogin(v);
   if (S.recovery) return viewNewPw(v);
   if (!S.ready) return;   // first open: keep the loading screen until all the data is in, then draw once (it used to redraw after every table)
   if (S.loadedMe && !S.members[S.me]) return viewRequest(v);
   if (S.loadedMe && !approved()) return viewPending(v);
   $$('#nav a:not(.nbrand)').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('act-') && a.getAttribute('href') === '#actions') || ((h.startsWith('rec-') || h.startsWith('print-')) && a.getAttribute('href') === '#register') || ((h.startsWith('new-') || h.startsWith('edit-')) && a.getAttribute('href') === '#forms')));
-  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs', 'org', 'mysig', 'notices', 'routes'].includes(h) || h.startsWith('notice-') || h.startsWith('weekly-') || h.startsWith('route-'));
+  $('#more').classList.toggle('on', ['more', 'report', 'dashboard', 'weekly', 'activity', 'admin', 'subs', 'org', 'mysig', 'notices', 'routes', 'assets'].includes(h) || h.startsWith('asset-') || h.startsWith('notice-') || h.startsWith('weekly-') || h.startsWith('route-'));
   renderTop();
   const need = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', admin: 'admin', org: 'admin' }[h.startsWith('weekly-') ? 'weekly' : h];   // #weekly-<project>: the weekly page on one project (the link of a "weekly report missing" notification)
   if (need && !(need === 'admin' ? S.admin : can(need)) || subBlocked(h)) {   /* a sub-contractor account has no actions list, announcements or signature page — typing the address does not open them */ v.innerHTML = '<div class="band head"><div><h1>No access</h1><p class="lede">This page needs a permission from the department head.</p></div></div>'; return; }
@@ -2252,7 +2278,8 @@ function render() { const h = route(), v = $('#v'); if (!v) return;
   if (h.startsWith('act-')) return viewAction(v, h.slice(4));
   if (h.startsWith('weekly-')) return viewWeekly(v, h.slice(7));
   if (h.startsWith('route-')) return viewRouteReq(v, h.slice(6));
-  ({ notes: viewNotes, unsent: viewUnsent, more: viewMore, report: viewReport, actions: viewActions, inbox: isSub() ? viewSubHome : viewInbox, subs: viewSubs, org: viewOrg, mysig: viewMySig, notices: viewNotices, routes: viewRoutes, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewNotFound)(v);   // a mistyped address says so and offers the way back; it used to show My actions as if nothing was wrong
+  if (h.startsWith('asset-')) return viewAsset(v, h.slice(6));   // one item of the equipment & competences register (x951)
+  ({ notes: viewNotes, unsent: viewUnsent, more: viewMore, report: viewReport, actions: viewActions, inbox: isSub() ? viewSubHome : viewInbox, subs: viewSubs, org: viewOrg, mysig: viewMySig, notices: viewNotices, routes: viewRoutes, assets: viewAssets, forms: viewForms, register: viewReg, dashboard: viewDash, weekly: viewWeekly, admin: viewAdmin }[h] || viewNotFound)(v);   // a mistyped address says so and offers the way back; it used to show My actions as if nothing was wrong
 }
 function renderTop() {
   const roles = isDev() ? Object.keys(ROLES).filter(r => r !== 'MGR') : (member().roles || []);
@@ -2279,7 +2306,7 @@ function viewInbox(v) {
   const sec = (h, list, empty) => `<section class="lane"><h3>${h} <span class="n">${list.length}</span></h3>${list.length ? `<div class="cards">${list.sort((a, b) => b.upd - a.upd).map(card).join('')}</div>` : (h.startsWith('Awaiting') ? artHTML(empty) : `<p class="empty">${empty}</p>`)}</section>`;
   v.innerHTML = `<div class="band head"><div><h1>My actions</h1><p class="lede">${readOnly() ? 'Permits and forms on your projects' : `Waiting on you as <b>${esc(isDev() ? (ROLES[S.acting] || '—') : (member().roles || []).map(r => ROLES[r] || r).join(' / ') || '—')}</b>`}${S.proj ? ' on ' + esc(projFull(S.proj)) : ''}.</p></div>
    <div class="stats"><div><b>${live.length}</b><span>Live permits on site</span></div><div><b>${rs.filter(r => r.status === 'review' || r.status === 'closing').length}</b><span>In review</span></div><div class="${exp.length ? 'warn' : ''}"><b>${exp.length}</b><span>Expired, not closed</span></div></div></div>
-   ${noticesBandHTML()}${appBandHTML()}${remindersHTML()}${sigReqsHTML()}${pfLaneHTML()}${flowLanesHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
+   ${noticesBandHTML()}${appBandHTML()}${remindersHTML()}${sigReqsHTML()}${pfLaneHTML()}${flowLanesHTML()}${asLaneHTML()}<div class="band lanes">${sec('Awaiting my sign-off', wait, 'Nothing waiting for your signature.')}${sec('Returned / drafts', ret, 'No returned or draft forms.')}${sec('My active permits — close out when done', act, 'No active permits raised by you.')}${exp.length ? sec('Expired permits still open', exp, '') : ''}</div>
    ${readOnly() ? '<div class="band"><p class="sub">You have read-only access: you can view permits, reports and actions on your projects, but not sign or raise forms.</p></div>' : '<div class="band only-wide"><a class="btn" href="#forms">+ Raise a new permit or form</a></div>'}`;
   bindSigReqs(v); bindNotices(v); bindFlowLanes(v);
 }
@@ -2309,12 +2336,13 @@ function viewEdit(v, h) {
   S.editing = h; const d = S.draft, fl = baseFlow(f, d.proj); v.dataset.np = S.cfg.projects.length;
   if (!d.proj && h.startsWith('new-')) d.proj = defProj();   // opened before the project list arrived
   v.innerHTML = `<div class="band head"><div><span class="fno">${esc(f.no)}${d.no ? ' · ' + esc(d.no) : ''}</span><h1>${esc(f.title)}</h1>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}<p class="lede" id="ed_signs">Signs off: ${fl.steps.map(s => esc(ROLES[s.r])).join(' → ') || 'recorded on submit'}${fl.close ? '. Close-out: ' + fl.close.map(s => esc(ROLES[s.r])).join(' → ') : ''}</p></div></div>
-   <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.filter(p => allProj() || p.code === d.proj || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}${member().kind === 'sub' ? '' : `<option value="${NEWP}">My project is not in the list…</option>`}</select></div></div><div id="pq_box"></div><div id="rt_box"></div>
+   <form id="ed" class="band paper" novalidate><div class="flds top"><div class="fld"><label for="f_proj">Project<b class="req">*</b></label><select id="f_proj"><option value=""></option>${S.cfg.projects.filter(p => allProj() || p.code === d.proj || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === d.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}${member().kind === 'sub' ? '' : `<option value="${NEWP}">My project is not in the list…</option>`}</select></div></div><div id="pq_box"></div><div id="rt_box"></div><div id="as_box"></div>
    ${formHTML(f, d.data, false)}<p id="err" class="err" role="alert"></p><div class="bar sbar"><a class="ghost" href="#forms" id="discard">Cancel</a><button type="button" class="ghost" id="saveD">Save draft</button><button type="submit" class="btn">Submit<span class="only-wide" id="ed_to">${fl.steps.length ? '&nbsp;to ' + esc(ROLES[fl.steps[0].r]) : ''}</span></button></div></form>`;
   const ed = $('#ed'), grab = () => { d.data = collect(ed, f, d.data); const ps = $('#f_proj'); if (ps.options.length > 2) d.proj = ps.value === NEWP ? '' : ps.value;
     $$('[data-asg]', ed).forEach(sel => { const k = sel.dataset.asg[0], i = +sel.dataset.asg.slice(1); ((d.asg ||= {})[k] ||= [])[i] = { r: sel.dataset.r, u: sel.value }; }); };   // an empty list means projects are still loading: keep the chosen one
   bindProjReq($('#f_proj'), $('#pq_box'));
   const drawRoute = () => { $('#rt_box').innerHTML = routeBoxHTML(f, d); bindRouteBox($('#rt_box'), f, d); pfEditorSync(f, d); }; drawRoute();   // pfEditorSync: the project's own route, if it has one (x940)
+  asEditorMount(f, d);   // equipment & people picked from the register (x951): fills the form's own fields
   $('#f_proj').addEventListener('change', () => { grab(); drawRoute(); });
   S.grab = grab; let keepT; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => { if (S.draft === d && $('#ed') === ed) { grab(); Draft.save(h, d); } }, 400); };
   const fail = html => { const e = $('#err'); e.innerHTML = html; e.scrollIntoView({ block: 'center' }); };
@@ -2324,8 +2352,10 @@ function viewEdit(v, h) {
   $('#saveD').onclick = async () => { clearTimeout(keepT); grab(); d.upd = Date.now(); const x = { ...d }; delete x.id; await Store.put('records', d.id, x); Draft.clear(); toast('Draft saved'); S.editing = null; S.draft = null; location.replace('#rec-' + d.id); };
   $('#discard').onclick = () => { clearTimeout(keepT); Draft.clear(); S.editing = null; S.draft = null; };
   ed.onsubmit = async e => { e.preventDefault(); grab(); const m = missing(f, d.data); if (!d.proj) m.unshift('Project');
+    const ap = asSubmitHTML(f, d); if (ap) { fail(ap); return; }   // a form with register slots: the rule of the register (x950 assetRule) — the database refuses the same (24)
+    // asExpiryProblems: the form's own expiry dates (expiryProblems), except those a register slot filled — the register's rule judged them (x951)
     if (m.length) { fail('Please complete: ' + m.map(esc).join(', ')); return; }
-    const ex = expiryProblems(f, d.data); if (ex.length) { fail('<b>Cannot submit — expired certificate(s):</b><br>' + ex.map(esc).join('<br>') + '<br>Replace the crane, operator or gear, or renew the certificate first.'); return; }
+    const ex = asExpiryProblems(f, d); if (ex.length) { fail('<b>Cannot submit — expired certificate(s):</b><br>' + ex.map(esc).join('<br>') + '<br>Replace the crane, operator or gear, or renew the certificate first.'); return; }
     const cf = conflictsFor(d); if (cf.length && S.cfOk !== d.id) { const hot = cf.filter(q => (DANGER[f.id] || []).includes(q.form));
       fail(`<b>${hot.length ? 'Dangerous overlap' : 'Overlap'} — other permits at the same place and time:</b><br>${cf.map(q => `<a href="#rec-${esc(q.id)}" target="_blank">${esc(q.no)}</a> ${esc(FORM[q.form].title)} · ${esc(q.data.location || '')} · ${esc(q.data.from || '')}–${esc(q.data.to || '')} (${esc(stLabel(q)[0])})`).join('<br>')}<br>${hot.length ? 'For example, hot work next to confined space or excavation must be coordinated (SIMOPS). ' : ''}Coordinate with the other permit holder, then press Submit again to confirm.`);
       S.cfOk = d.id; return; } S.cfOk = 0;
@@ -2389,7 +2419,7 @@ function viewRec(v, id) {
   if (was && was.at !== S.recSeen.at && lastBy && lastBy !== S.me) toast(`${r.no || 'This form'} — ${l}`);   // someone else moved it while it was open
   signFiles(v);
   $$('.acard [data-aact]', v).forEach(b => b.onclick = () => { location.hash = 'act-' + b.closest('[data-aid]').dataset.aid; });
-  initSigPad();
+  initSigPad(); asRecCheck(r, v);   // equipment / people of the register: an approver sees the problems first and cannot sign into a refusal (x951)
   $$('[data-a]', v).forEach(b => b.onclick = async () => { const t = b.dataset.a, note = $('#note').value.trim();
     if ((t === 'ret' || t === 'cret' || t === 'suspend') && !note) { $('#err').textContent = 'Add a comment so the originator knows why.'; return; }
     const extra = t === 'closeReq' ? { result: $('input[name=cres]:checked').value, reason: note } : {};
@@ -2473,7 +2503,7 @@ function viewDash(v) {
      <div><h2>Environment & waste</h2><table class="kv">${wkItems(i => i.sec === 'F').map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table><h2>Authority</h2><table class="kv">${[31, 32, 27, 28, 55, 56, 57, 58, 59, 60, 61, 62, 63].map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div>
      <div><h2>Cost & penalties (AED)</h2><table class="kv">${wkItems(i => i.pay).map(sn => `<tr><td>${esc(WITEMS[sn])}</td><td>${nf(T(sn))}</td></tr>`).join('')}</table></div></div>
    <div class="band"><h2>Training & TBT topics</h2><div class="topics">${D.map(d => `<div><b>${esc(d.proj)}</b> <span class="sub">${esc(projName(d.proj))}</span>${[49, 50, 51].map(sn => d.items?.[sn]?.t ? `<p><span class="sub">${['TBT', 'Internal', 'Onsite'][sn - 49]}:</span> ${esc(d.items[sn].t)}</p>` : '').join('')}</div>`).join('')}</div></div>
-   ${wkSourceHTML(D, S.wk)}
+   ${asDashHTML()}${wkSourceHTML(D, S.wk)}
    <div class="band" id="wk65box"></div>
    <div class="band"><h2>Data checks <span class="n">${issues.length}</span></h2>${issues.length ? `<ul class="issues">${issues.map(([p, i]) => `<li><b>${esc(p)}</b> ${esc(i)}</li>`).join('')}</ul>` : '<p class="empty">No data problems found.</p>'}
      <details><summary>Source files</summary><ul class="issues">${D.map(d => `<li><b>${esc(d.proj)}</b> <span class="sub">${esc(projName(d.proj))}</span> ${esc(d.src || 'entered online')} · period “${esc(d.range || '')}” · ${esc(nm(d.by))} ${fmtDT(d.at)}</li>`).join('')}</ul></details></div>`;
@@ -2804,7 +2834,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '72a361b371fc';
+const BUILD = 'ddd66788a836';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -2834,10 +2864,11 @@ async function boot() {
     Store.sub('notices', docs => { S.notices = docs; if (['inbox', 'notices'].includes(route()) || route().startsWith('notice-')) paint(); }),
     Store.sub('notice_answers', docs => { S.answers = docs; if (['inbox', 'notices'].includes(route()) || route().startsWith('notice-')) paint(); }),
     Store.sub('signature_requests', docs => { S.sigReqs = docs; if (['inbox', 'mysig'].includes(route())) paint(); }),
-    Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') paint(); })]);
+    Store.sub('actions', docs => { S.actions = docs; if (S.editing !== 'actions') paint(); }),
+    Store.sub('assets', docs => { S.assets = docs; S.assetsLoaded = true; S.assetsNone = false; asOnData(); paint(); })]);   // equipment & competences (24, x951)
   S.ready = true; render(); enter();
   setInterval(() => { if (['inbox', 'register'].includes(route())) paint(); }, 60000);   // "expired" depends on the clock, not on new data
-  loadNotes(); subNotes(); banner(); Offline.flush(); flowBoot(); pfBoot(); loadMySig().then(() => { if (route().startsWith('rec-') || route() === 'mysig') render(); }); checkPush();
+  loadNotes(); subNotes(); banner(); Offline.flush(); flowBoot(); pfBoot(); asBoot(); loadMySig().then(() => { if (route().startsWith('rec-') || route() === 'mysig') render(); }); checkPush();
   if (S.admin && window.SEED) {   // first run: the admin's browser fills the empty database with the projects and the first week
     for (const [c, id, v] of window.SEED) { if (c === 'config' && S.cfgLoaded) continue; if (c === 'weekly' && S.weekly.length) continue; try { await Store.put(c, id, v); } catch { break; } } }
 }
@@ -2932,6 +2963,7 @@ function remindersHTML() {
   if (od.length) out.push(`<b>${od.length}</b> corrective action(s) overdue — <a href="#actions">open the actions list</a>`);
   if (can('weekly')) { const lw = mondayOf(new Date(Date.now() - 7 * 864e5)), got = new Set(S.weekly.filter(w => w.week === lw).map(w => w.proj));
     const miss = mine.filter(c => !got.has(c)); if (miss.length && miss.length < 30) out.push(`Weekly report for ${wkLabel(lw)} not received: ${miss.map(esc).join(', ')} — <a href="#weekly">upload</a>`); }
+  const al = asRemindLine(); if (al) out.push(al);   // equipment & competences: certificates expiring / expired, items stopped, inspections due (x951)
   return out.length ? `<div class="band"><div class="remind">${out.map(x => `<p>${x}</p>`).join('')}</div></div>` : '';
 }
 
@@ -6880,6 +6912,653 @@ Object.assign(I18N.hi, { 'Copied (informed only)': 'प्रतिलिपि 
   'You are copied on this form — for your information. There is nothing for you to sign.': 'इस फ़ॉर्म की प्रतिलिपि आपको भेजी गई है — केवल आपकी जानकारी के लिए। आपको कोई हस्ताक्षर नहीं करना है।', 'From the route': 'रूट से', 'nobody': 'कोई नहीं',
   'Also copied on every project (company chain)': 'हर प्रोजेक्ट पर प्रतिलिपि (कंपनी का रूट)', 'For your information': 'आपकी जानकारी के लिए', 'For your information — nothing for you to sign': 'आपकी जानकारी के लिए — कोई हस्ताक्षर नहीं' });
 window.__pf = { ccOf, ccRoute, ccRoutePeople, syncRoles, posCode, posUse, routeOf, pfOwn, pfNotes, pfToDecide, pfLoad, pfSave, pfPropose, pfDecide, baseFlow, signers, ROLES };   // for tests/test_project_routes.py
+
+/* ===== Equipment, competences, certificates — the ONE set of tables and the ONE rule (spec: docs/ASSETS_SPEC.md) =====
+   This file is pure data + pure functions (no DOM, no S.*): the screens are in x951_assets.js, and the SQL copies
+   hse_eq_need() / hse_asset_slots() in supabase/24_assets.sql are GENERATED from it by tools/make_assets_sql.py
+   (check_sync.py compares them). tests/test_sql.mjs runs assetRule() and hse_asset_problems() on the same cases. */
+
+// Equipment types: need = certificate types that must be current to use it; insp = the inspection form and how often (days).
+const EQ_TYPES = {
+  CRN:  { name: 'Mobile crane',                              need: ['TPI', 'REG'], insp: { form: 'F052A', days: 7 } },
+  TWC:  { name: 'Tower crane',                               need: ['TPI'],        insp: { form: 'F052A', days: 7 } },
+  MEWP: { name: 'MEWP (boom / scissor lift)',                need: ['TPI'],        insp: { form: 'F057',  days: 1 } },
+  FRK:  { name: 'Forklift',                                  need: ['TPI', 'REG'], insp: { form: 'F025',  days: 7 } },
+  TLH:  { name: 'Telehandler',                               need: ['TPI', 'REG'], insp: { form: 'F025',  days: 7 } },
+  EXC:  { name: 'Excavator / loader / roller',               need: ['TPI'],        insp: { form: 'F025',  days: 7 } },
+  VEH:  { name: 'Truck / vehicle',                           need: ['REG'],        insp: { form: 'F025',  days: 7 } },
+  PMP:  { name: 'Concrete pump',                             need: ['TPI'],        insp: { form: 'F017',  days: 7 } },
+  CMP:  { name: 'Air compressor',                            need: ['TPI'],        insp: { form: 'F031',  days: 30 } },
+  GEN:  { name: 'Generator',                                 need: [],             insp: { form: 'F038',  days: 30 } },
+  WLD:  { name: 'Welding / gas cutting set',                 need: [],             insp: { form: 'F068',  days: 30 } },
+  LAC:  { name: 'Lifting accessory (sling, shackle, chain block…)', need: ['TPI'], insp: { form: 'F030',  days: 90 } },
+  HAR:  { name: 'Full body harness',                         need: [],             insp: { form: 'F027',  days: 30 } },
+  LAD:  { name: 'Ladder',                                    need: [],             insp: { form: 'F032',  days: 30 } },
+  PTL:  { name: 'Power tool',                                need: ['PAT'],        insp: { form: 'F036',  days: 30 } },
+  FEX:  { name: 'Fire extinguisher',                         need: ['SRV'],        insp: { form: 'F021A', days: 30 } },
+  OTH:  { name: 'Other plant / equipment',                   need: [],             insp: { form: 'F067',  days: 30 } },
+};
+// Certificate types of equipment.
+const CERT_TYPES = { TPI: '3rd-party inspection certificate', REG: 'Vehicle registration (mulkiya)', INS: 'Insurance', PAT: 'Electrical test (PAT)', SRV: 'Service / refill', OTH: 'Other certificate' };
+// Competences of people (a person's certificates).
+const PC_TYPES = {
+  COP: 'Crane operator', RIG: 'Rigger / slinger', BNK: 'Banksman / signalman', LSV: 'Lifting supervisor', MOP: 'MEWP operator',
+  FOP: 'Forklift operator', TOP: 'Telehandler operator', EOP: 'Earth-moving equipment operator', DRV: 'Driving licence', SCF: 'Scaffolder',
+  SCI: 'Scaffold inspector', CSE: 'Confined space entry', GTS: 'Gas tester', ELC: 'Electrician licence', WLD: 'Welder', FAD: 'First aider',
+  FWD: 'Fire warden', OTH: 'Other competence',
+};
+const LIFT_CRANES = ['CRN', 'TWC'];
+
+/* Where forms take items from the register. A slot fills the form's own text fields (so the company paper prints as before) and keeps
+   the ids in data.links[slot]. req = the form cannot be sent without it. many = more than one item. fill = { field: what } with what in
+   no · name · swl · type (type name) · company · owner · tpiTo / regTo / … (`<cert>To` = end date of the current certificate of that type) ·
+   tpiNo (number) · empNo · trade · comp (competence names held) · compTo (end date of the competence the slot asks for).
+   chk: 1 = the form INSPECTS this item (checklists): a stopped item or a lapsed certificate is a warning there, not a block —
+   inspecting a stopped crane is exactly what must be recorded. Permits (no chk) are strict.
+   grid = { key, cols: { col: what } } fills one row per item. join: several items in one text field, joined with ", ". */
+const ASSET_LINK = {
+  F014:  [ { slot: 'crane', kind: 'eq', types: LIFT_CRANES, req: 1, fill: { crane: 'type', craneMake: 'name', craneSwl: 'swl', plant: 'no' } },
+           { slot: 'operator', kind: 'person', comp: ['COP'], req: 1, fill: { operator: 'name', lcOp: 'name' } },
+           { slot: 'riggers', kind: 'person', comp: ['RIG'], many: 1, fill: { riggers: 'name#0', rigger2: 'name#1', rigger3: 'name#2' } } ],
+  F014A: [ { slot: 'crane', kind: 'eq', types: LIFT_CRANES, req: 1, fill: { crane: 'type', plate: 'no' } },
+           { slot: 'crew', kind: 'person', comp: ['COP', 'RIG', 'BNK', 'LSV'], many: 1, grid: { key: 'crew', cols: { name: 'name', desig: 'trade', emp: 'empNo' } } } ],
+  F015:  [ { slot: 'crane', kind: 'eq', types: LIFT_CRANES, req: 1, fill: { model: 'name', reg: 'no', cert: 'tpiTo', owner: 'company' } },
+           { slot: 'operator', kind: 'person', comp: ['COP'], req: 1, fill: { op: 'name', tp: 'yes', tpExp: 'compTo' } },
+           { slot: 'acc', kind: 'eq', types: ['LAC'], many: 1, grid: { key: 'acc', cols: { item: 'name', ident: 'no', swl: 'swl', exp: 'tpiTo' } } } ],
+  F080:  [ { slot: 'mewp', kind: 'eq', types: ['MEWP'], req: 1, fill: { tools: 'label' } },
+           { slot: 'operator', kind: 'person', comp: ['MOP'], req: 1, fill: { op1: 'name' } } ],
+  F052:  [ { slot: 'crane', kind: 'eq', chk: 1, types: LIFT_CRANES, req: 1, fill: { craneid: 'no', capacity: 'swl', type: 'type', company: 'company' } },
+           { slot: 'operator', kind: 'person', chk: 1, comp: ['COP'], fill: { operator: 'name', licence: 'compNo' } } ],
+  F052A: [ { slot: 'crane', kind: 'eq', chk: 1, types: LIFT_CRANES, req: 1, fill: { reg: 'no', typecap: 'typeSwl' } },
+           { slot: 'operator', kind: 'person', chk: 1, comp: ['COP'], fill: { operator: 'name', licence: 'compNo' } } ],
+  F057:  [ { slot: 'mewp', kind: 'eq', chk: 1, types: ['MEWP'], req: 1, fill: { model: 'name' } },
+           { slot: 'operator', kind: 'person', chk: 1, comp: ['MOP'], fill: { operator: 'name' } } ],
+  F025:  [ { slot: 'vehicle', kind: 'eq', chk: 1, types: ['FRK', 'TLH', 'EXC', 'VEH'], req: 1, fill: { eqno: 'no', eqtype: 'type' } },
+           { slot: 'driver', kind: 'person', chk: 1, comp: ['FOP', 'TOP', 'EOP', 'DRV'], fill: { driver: 'name' } } ],
+  F031:  [ { slot: 'compressor', kind: 'eq', chk: 1, types: ['CMP'], req: 1, fill: { model: 'name', serial: 'no', tpi: 'tpiTo' } } ],
+  F038:  [ { slot: 'generator', kind: 'eq', chk: 1, types: ['GEN'], req: 1, fill: { model: 'name', genno: 'no' } } ],
+  F017:  [ { slot: 'pump', kind: 'eq', chk: 1, types: ['PMP'] } ],
+  F067:  [ { slot: 'plant', kind: 'eq', chk: 1, types: Object.keys(EQ_TYPES), req: 1, fill: { make: 'name', plantNo: 'no', swl: 'swl', cert: 'tpiLine' } } ],
+  F050:  [ { slot: 'equipment', kind: 'eq', chk: 1, types: ['PTL', 'GEN', 'WLD', 'OTH'], fill: { type: 'type', model: 'no', make: 'name' } } ],
+};
+// Registers that fill from the register ("Fill from the register"): form → [{ grid, types, cols }]
+const ASSET_REG = {
+  F037:  [ { grid: 'reg', types: ['LAC'], cols: { id: 'no', name: 'name', swl: 'swl', owner: 'owner', hired: 'company', tpi: 'tpiFrom', status: 'status' } } ],
+  F039:  [ { grid: 'equip', types: ['CRN', 'TWC', 'MEWP', 'FRK', 'TLH', 'EXC', 'VEH', 'PMP'], cols: { reg: 'no', type: 'type', swl: 'swl', owner: 'owner', hired: 'company', tpi: 'tpiFrom', due: 'tpiTo' } },
+           { grid: 'gear', types: ['LAC'], cols: { item: 'no', cert: 'tpiNo', valid: 'tpiTo', desc: 'name', swl: 'swl' } } ],
+  F036:  [ { grid: 'log', types: ['PTL'], cols: { type: 'name', serial: 'no', pat: 'patOk' } } ],
+  F030:  [ { grid: 'gear', types: ['LAC'], cols: { id: 'no', type: 'name' } } ],
+  F021A: [ { grid: 'ext', types: ['FEX'], cols: { feno: 'no', type: 'name' } } ],
+  F032:  [ { grid: 'lad', types: ['LAD'], cols: { no: 'no' } } ],
+};
+
+/* ---- the rule (mirrored by hse_asset_problems in 24; test_sql compares the two on the same cases) ---- */
+// The current certificate of a type = the non-void one with the latest end date.
+const certNow = (a, t) => (a?.certs || []).filter(c => c.t === t && !c.void).sort((x, y) => String(y.to || '').localeCompare(String(x.to || '')))[0] || null;
+// The date the work ends: dateTo, else date, else vdate / ddate, else today.
+const isoD = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;   // anything else counts as absent (the database does the same)
+const workEnd = (d, today) => (d && (isoD(d.dateTo) || isoD(d.date) || isoD(d.vdate) || isoD(d.ddate))) || today;
+const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10); };
+const daysBetween = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, i) => i === 1 ? v - 1 : +v)) - Date.UTC(...a.split('-').map((v, i) => i === 1 ? v - 1 : +v))) / 864e5);
+/* assetRule(form, proj, data, get, today) → { bad: [...], warn: [...] }; get(id) = the asset's data or null.
+   Each entry { code, slot, id, t?, to? }: code = missing (required slot empty) · gone (no such item) · proj (on another project) · stopped · out ·
+   kind (wrong kind / type for the slot) · many (more than one item in a single slot) · cert (a needed certificate is missing or ends before the work ends) · comp (no current competence the slot asks for);
+   warn: soon (a needed certificate / competence ends within 7 days after the work ends); on a chk slot stopped / cert / comp go to warn.
+   today = the Dubai date (YYYY-MM-DD), as the database's current_date at Asia/Dubai. */
+function assetRule(form, proj, data, get, today) {
+  const bad = [], warn = [], slots = ASSET_LINK[form] || [], links = (data && data.links) || {}, end = workEnd(data, today);
+  for (const s of slots) {
+    const ids = Array.isArray(links[s.slot]) ? links[s.slot].filter(Boolean) : [];
+    if (!ids.length) { if (s.req) bad.push({ code: 'missing', slot: s.slot }); continue; }
+    if (!s.many && ids.length > 1) { bad.push({ code: 'many', slot: s.slot }); continue; }
+    for (const id of ids) {
+      const a = get(id);
+      if (!a) { bad.push({ code: 'gone', slot: s.slot, id }); continue; }
+      if (a.proj !== proj) { bad.push({ code: 'proj', slot: s.slot, id }); continue; }
+      const soft = s.chk ? warn : bad;   // an inspection form records the item whatever its state
+      if (a.status === 'stopped') { soft.push({ code: 'stopped', slot: s.slot, id }); if (!s.chk) continue; }
+      if (a.status === 'out') { bad.push({ code: 'out', slot: s.slot, id }); continue; }
+      if (a.kind !== s.kind || (s.kind === 'eq' && !(s.types || []).includes(a.type))) { bad.push({ code: 'kind', slot: s.slot, id }); continue; }
+      if (s.kind === 'eq') {
+        for (const t of (EQ_TYPES[a.type]?.need || [])) {
+          const c = certNow(a, t);
+          if (!c || !c.to || c.to < end) soft.push({ code: 'cert', slot: s.slot, id, t, to: c?.to || null });
+          else if (c.to < addDays(end, 7)) warn.push({ code: 'soon', slot: s.slot, id, t, to: c.to });
+        }
+      } else if (s.comp && s.comp.length) {
+        const cur = s.comp.map(t => certNow(a, t)).filter(c => c && c.to);
+        const best = cur.sort((x, y) => y.to.localeCompare(x.to))[0];
+        if (!best || best.to < end) soft.push({ code: 'comp', slot: s.slot, id, t: s.comp.join('|'), to: best?.to || null });
+        else if (best.to < addDays(end, 7)) warn.push({ code: 'soon', slot: s.slot, id, t: best.t, to: best.to });
+      }
+    }
+  }
+  return { bad, warn };
+}
+if (typeof module !== 'undefined') module.exports = { EQ_TYPES, CERT_TYPES, PC_TYPES, ASSET_LINK, ASSET_REG, certNow, workEnd, addDays, daysBetween, assetRule };
+
+/* ===== Equipment, people's competences and certificates — the screens (spec: docs/ASSETS_SPEC.md §5, database: supabase/24_assets.sql) =====
+   Owner (2026-12-18): "the first time, the user uploads the certificate; after that it stays in the system and the SYSTEM follows it".
+   The tables and the rule are in x950_asset_types.js (EQ_TYPES, CERT_TYPES, PC_TYPES, ASSET_LINK, ASSET_REG, certNow, workEnd, assetRule) — read, never copied here.
+   - S.assets = table `assets` (loaded with the others in boot(), live like the rest; what is readable is decided by RLS).
+   - #assets            the register: Equipment / People, filters, counts, search; cards on a phone, a table on a wide screen   (viewAssets)
+   - #asset-<id>        one item: status, certificates with days left, history, inspections, permits, log, actions, QR sticker (viewAsset);
+                        not signed in → the public card from rpc('verify_asset') (viewVerifyAsset) — the QR on the sticker opens it
+   - register dialog    equipment or a person with the certificates its type needs, each with its FILE (bucket `certs`, <asset id>/<time>-<rand>.<ext>)
+   - form editor        a picker per slot of ASSET_LINK[form] (asEditorMount): picking writes data.links[slot] and fills the form's own fields
+                        (assetFill); assetRule's problems show under the slot and block Submit (asSubmitHTML); ASSET_REG forms get "Fill from the register"
+   - "My actions"       lane "Certificates & inspections" (asLaneHTML) and a line in the reminders (asRemindLine); dashboard card (asDashHTML)
+   - once per session   rpc('cert_watch') — the database writes the expiry / inspection / stop-work notices (asBoot) */
+
+// the date that decides validity is Dubai's (the database's current_date at Asia/Dubai) — never the UTC day, a day behind 00:00–04:00 Dubai
+const asToday = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch { return today(); } };
+S.assets = S.assets || []; S.asUI = { open: null, q: '' }; S.asUrls = {};
+const asGet = id => (S.assets || []).find(a => a.id === id) || null;
+const certName = t => CERT_TYPES[t] || PC_TYPES[t] || t || '';
+const asTypeName = a => !a ? '' : a.kind === 'person' ? (a.trade || 'Person') : (EQ_TYPES[a.type]?.name || a.type || '');
+const asLabel = a => !a ? '' : a.kind === 'person' ? (a.name || 'Person') : `${EQ_TYPES[a.type]?.name || a.type || ''} ${a.no || ''}`.trim();
+const asShort = a => !a ? '' : a.kind === 'person' ? (a.name || 'Person') : (a.no || '') + (a.name ? ' — ' + a.name : '');
+const asOwnerTxt = a => ({ GCC: 'GCC', hired: 'Hired', sub: 'Sub-contractor' }[a?.owner] || '') + (a?.company && a.owner !== 'GCC' ? ' · ' + a.company : '');
+const asDays = to => to ? daysBetween(asToday(), to) : null;
+const asDaysCls = n => n == null || n < 0 ? 'bad' : n <= 30 ? 'warn' : 'ok';
+const asDaysTxt = n => n == null ? 'no date' : n < 0 ? `expired ${-n} day${n === -1 ? '' : 's'} ago` : n === 0 ? 'expires today' : `${n} day${n === 1 ? '' : 's'} left`;
+const asUUID = () => (window.crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const AS_ST = { valid: ['Valid', 'st-act', 'act'], soon: ['Expiring ≤ 30 d', 'st-rev', 'rev'], expired: ['Expired', 'st-ret', 'ret'], missing: ['Certificate missing', 'st-ret', 'ret'], stopped: ['Stopped', 'st-ret', 'ret'], out: ['Off site', 'st-done', 'done'] };
+const AS_SLOT = { crane: 'Crane', operator: 'Operator', riggers: 'Riggers', crew: 'Lifting crew', acc: 'Lifting accessories', mewp: 'MEWP', vehicle: 'Vehicle / equipment', driver: 'Driver / operator', compressor: 'Air compressor', generator: 'Generator', pump: 'Concrete pump', plant: 'Plant / equipment', equipment: 'Equipment' };
+const asSlotName = s => s === 'mewp' ? 'MEWP' : (AS_SLOT[s] || s).toLowerCase();
+
+/* ---- the state of an item: its current certificates, valid / expiring / expired / stopped / off site, its inspections ---- */
+// the certificates that count: for equipment the types its type needs plus any other held; for a person every competence held
+function asCerts(a) { const need = a.kind === 'eq' ? (EQ_TYPES[a.type]?.need || []) : [], held = [...new Set((a.certs || []).filter(c => !c.void).map(c => c.t))];
+  return [...new Set([...need, ...held])].map(t => ({ t, c: certNow(a, t), need: need.includes(t) })); }
+function asState(a) { if (!a) return { k: 'expired', why: [] }; if (a.status === 'stopped') return { k: 'stopped', why: [a.stop?.why || ''] }; if (a.status === 'out') return { k: 'out', why: [] };
+  if (a.kind === 'person') { const cur = asCerts(a).filter(x => x.c?.to), why = [];   // the current one of each competence held (a renewed one is history); Expired only when every one has ended
+    if (!cur.length) return { k: 'valid', why };
+    const n = cur.map(x => daysBetween(asToday(), x.c.to)); cur.forEach((x, i) => { if (n[i] < 0) why.push(certName(x.t) + ' ended ' + fmtD(x.c.to)); else if (n[i] <= 30) why.push(certName(x.t) + ': ' + asDaysTxt(n[i])); });
+    return { k: n.every(x => x < 0) ? 'expired' : n.some(x => x <= 30) ? 'soon' : 'valid', why }; }
+  let k = 'valid'; const why = [];
+  for (const { t, c, need } of asCerts(a)) { const counts = need;
+    if (!c || !c.to) { if (need) { if (k !== 'expired') k = 'missing'; why.push('no ' + certName(t)); } continue; }
+    const n = daysBetween(asToday(), c.to); if (!counts) continue;
+    if (n < 0) { if (k !== 'missing') k = 'expired'; why.push(certName(t) + ' ended ' + fmtD(c.to)); } else if (n <= 30) { if (k === 'valid') k = 'soon'; why.push(certName(t) + ': ' + asDaysTxt(n)); } }
+  return { k, why }; }
+const asLinks = (r, id) => Object.values(r?.data?.links || {}).some(l => Array.isArray(l) && l.includes(id));
+const asRecDate = r => { const d = r.data || {}; return d.date || d.weekStart || d.vdate || d.ddate || (r.upd ? dayOf(r.upd) : ''); };
+const asRecsOf = id => S.records.filter(r => realRec(r) && asLinks(r, id)).sort((x, y) => asRecDate(y).localeCompare(asRecDate(x)) || (y.upd || 0) - (x.upd || 0));
+// the type's inspection: the last record of its form linking the item (computed, never stored); due once `days` have passed since it (or since registration)
+// (only where that form can link the type — a register form such as F030 fills from the register and links nothing; cert_watch in 24 says the same)
+function asInsp(a) { const i = a?.kind === 'eq' && EQ_TYPES[a.type]?.insp; if (!i || a.status === 'out' || !(ASSET_LINK[i.form] || []).some(s => s.kind === 'eq' && (s.types || []).includes(a.type))) return null;
+  const last = asRecsOf(a.id).find(r => r.form === i.form && r.status !== 'returned'), base = last ? asRecDate(last) : (a.at ? dayOf(a.at) : asToday()), left = i.days - daysBetween(base, asToday());
+  return { form: i.form, days: i.days, last, base, left, due: left < 0 }; }
+
+/* ---- who may do what (the database checks the same: assets_guard in 24) ---- */
+const asStaffOn = p => !isSub() && approved() && (S.admin || ((member().roles || []).length > 0 && onProj(p)));                  // a role on the project
+const asSubOwn = a => isSub() && approved() && (member().projects || []).includes(a.proj) && a.owner === 'sub' && a.company === member().company;
+const asCanEdit = a => !!a && (S.admin || asStaffOn(a.proj) || asSubOwn(a));                                                     // register, add a certificate, move, take off site
+const asCanBoss = p => S.admin || (!isSub() && onProj(p) && ['HSE', 'CM'].some(r => actingRoles().includes(r)));               // void a certificate, back in service
+const asRegProjects = () => S.cfg.projects.map(p => p.code).filter(c => S.admin || (isSub() ? (member().projects || []).includes(c) : asStaffOn(c)));
+
+/* ---- writing: always on the fresh row (certificates and log are append-only, two phones may add at once) ---- */
+function asLocal(id, data) { const i = S.assets.findIndex(a => a.id === id), row = { ...data, id }; if (i < 0) S.assets = [...S.assets, row]; else { S.assets = S.assets.slice(); S.assets[i] = row; } }
+async function asWrite(id, fn) { let cur = asGet(id);
+  try { const { data } = await S.sb.from('assets').select('id,data').eq('id', id); if (data?.[0]?.data) cur = { ...data[0].data, id }; } catch {}
+  if (!cur) { toast('This item is no longer in the register', 1); return null; }
+  const x = JSON.parse(JSON.stringify(cur)); delete x.id; delete x._pending; x.log = x.log || []; x.certs = x.certs || [];   // warned is the database's own: sent back as read, the guard keeps its value
+  if (fn(x) === false) return null;
+  try { const res = await Store.put('assets', id, x, { updateOnly: 1 }); const sv = res?.data || x; asLocal(id, sv); return sv; } catch { return null; } }   // refused: Store.put shows the database's reason
+const AS_EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+async function asUpload(aid, file) { if (!navigator.onLine) throw new Error('No connection — certificates are uploaded online only');
+  const isPdf = file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name)), blob = isPdf ? file : await shrink(file);   // a photo (HEIC too, when this browser can open it) becomes a JPEG
+  const ext = isPdf ? 'pdf' : AS_EXT[blob.type]; if (!ext) throw new Error('“' + file.name + '” cannot be used — take a photo or choose a PDF / JPG / PNG');
+  if (blob.size > 10 * 1024 * 1024) throw new Error('“' + file.name + '” is larger than 10 MB');
+  const path = `${aid}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+  const { error } = await S.sb.storage.from('certs').upload(path, blob, { contentType: ext === 'pdf' ? 'application/pdf' : blob.type }).catch(e => ({ error: e }));
+  if (error) throw error; return { path, name: file.name }; }
+async function asSignFiles(root) { const els = $$('[data-cpath]', root), need = [...new Set(els.map(e => e.dataset.cpath).filter(p => !S.asUrls[p]))];
+  if (need.length) { try { const { data } = await S.sb.storage.from('certs').createSignedUrls(need, 3600); (data || []).forEach(x => { if (x.signedUrl) S.asUrls[x.path] = x.signedUrl; }); } catch {} }
+  els.forEach(e => { const u = S.asUrls[e.dataset.cpath]; if (u && /^https:\/\//.test(u)) e.href = u; }); }
+const asNoteTo = (a, extra = []) => [...new Set([a.by, ...extra, ...signers('HSE', a.proj).map(p => p.id)])].filter(u => u && u !== S.me);
+
+/* ---- what a form's field gets from an item (ASSET_LINK fill / grid, ASSET_REG cols) ---- */
+function assetFill(a, what, slot) { if (!a) return '';
+  const nth = /^(\w+)#\d+$/.exec(what); if (nth) return assetFill(a, nth[1], slot);   // name#N: the caller passes the Nth item
+  const tn = asTypeName(a), cx = /^([a-z]{3})(To|From|No|Line)$/.exec(what), code = cx && cx[1].toUpperCase();
+  if (cx && (CERT_TYPES[code] || PC_TYPES[code]) && !['empNo', 'comp'].includes(what)) { const c = certNow(a, cx[1].toUpperCase()); if (!c) return ''; return cx[2] === 'To' ? c.to || '' : cx[2] === 'From' ? c.from || '' : cx[2] === 'No' ? c.no || ''
+    : [certName(c.t) + (c.no ? ' no. ' + c.no : ''), c.to ? 'valid to ' + fmtD(c.to) : ''].filter(Boolean).join(', '); }
+  const comp = () => (slot?.comp?.length ? slot.comp : Object.keys(PC_TYPES)).map(t => certNow(a, t)).filter(c => c && c.to).sort((x, y) => y.to.localeCompare(x.to))[0] || null;
+  switch (what) {
+    case 'no': return a.no || ''; case 'name': return a.name || ''; case 'swl': return a.swl || ''; case 'type': return tn;
+    case 'typeSwl': return [tn, a.swl].filter(Boolean).join(' / ');
+    case 'label': return [tn, a.no, a.name ? '(' + a.name + ')' : ''].filter(Boolean).join(' ');
+    case 'company': return a.company || (a.owner === 'GCC' ? 'GCC' : '');
+    case 'owner': return { GCC: 'GCC', hired: 'Hired', sub: 'Sub-contractor' }[a.owner] || '';
+    case 'status': return { in: 'In use', stopped: 'Stopped', out: 'Off site' }[a.status] || '';
+    case 'compTo': return comp()?.to || ''; case 'compNo': return comp()?.no || '';
+    case 'comp': return [...new Set((a.certs || []).filter(c => !c.void && PC_TYPES[c.t]).map(c => PC_TYPES[c.t]))].join(', ');
+    case 'patOk': { const c = certNow(a, 'PAT'); return !c ? 'No PAT' : c.to >= asToday() ? 'OK' : 'Expired'; }
+    case 'yes': return 'Yes'; case 'empNo': return a.empNo || ''; case 'trade': return a.trade || '';
+  } return ''; }
+// the identity column of a grid map: a row filled from an item is found again by it
+const asIdCol = cols => Object.entries(cols).find(([, w]) => w === 'no')?.[0] || Object.entries(cols).find(([, w]) => w === 'name')?.[0];
+// data._asf = { 'f:<field>': value, 'g:<grid>:<id>': 1, 'g:<grid>:<id>:<col>': value } — what the picker itself wrote. A field is filled only when it is
+// empty or still holds what the picker put there: a value typed by hand is never overwritten (and never cleared).
+function asApplyFill(data, s, items, prev) { const F = data._asf && typeof data._asf === 'object' ? data._asf : (data._asf = {});
+  const put = (fk, cur, val) => { const mine = F[fk] !== undefined && String(cur ?? '') === String(F[fk]); if (!String(cur ?? '').trim() || mine) { if (val) F[fk] = val; else delete F[fk]; return val; } return cur; };
+  if (s.fill) for (const [k, w] of Object.entries(s.fill)) { const m = /#(\d+)$/.exec(w);
+    const val = m ? assetFill(items[+m[1]], w, s) : s.many ? [...new Set(items.map(a => assetFill(a, w, s)).filter(Boolean))].join(', ') : assetFill(items[0], w, s);
+    data[k] = put('f:' + k, data[k], val); }
+  if (s.grid) { const { key, cols } = s.grid, idc = asIdCol(cols), idOf = a => assetFill(a, cols[idc], s), gk = id => 'g:' + key + ':' + id;
+    const keep = new Set(items.map(idOf)), gone = new Set(prev.map(idOf).filter(v => v && !keep.has(v)));
+    let rows = (data[key] || []).filter(r => !(idc && r[idc] && gone.has(r[idc]) && F[gk(r[idc])]));   // a row the picker added goes with its item
+    gone.forEach(g => Object.keys(F).forEach(k => { if (k === gk(g) || k.startsWith(gk(g) + ':')) delete F[k]; }));
+    for (const a of items) { const id = idOf(a); let i = rows.findIndex(r => idc && r[idc] === id);
+      if (i < 0) { i = rows.findIndex(r => !Object.values(r || {}).some(v => String(v ?? '').trim())); if (i < 0) { rows.push({}); i = rows.length - 1; } rows[i] = {}; F[gk(id)] = 1; }
+      const r = { ...rows[i] }; for (const [c, w] of Object.entries(cols)) r[c] = put(gk(id) + ':' + c, r[c], assetFill(a, w, s)); rows[i] = r; }
+    data[key] = rows.length ? rows : [{}]; } }
+// the expiry check of the form's own date fields (ext.js expiryProblems) still runs — except on what a slot filled (the register's rule judged those)
+function asExpiryProblems(f, d) { const data = JSON.parse(JSON.stringify(d.data || {})), F = data._asf || {};
+  for (const s of ASSET_LINK[f.id] || []) { if (s.fill) for (const k of Object.keys(s.fill)) if (F['f:' + k] !== undefined && String(data[k] ?? '') === String(F['f:' + k])) delete data[k];
+    if (s.grid) { const idc = asIdCol(s.grid.cols), k = s.grid.key; if (Array.isArray(data[k])) data[k] = data[k].filter(r => !(idc && r?.[idc] && F['g:' + k + ':' + r[idc]])); } }
+  return expiryProblems(f, data); }
+/* ---- the words for a problem of the rule (the database refuses the same with its own text) ---- */
+function asWord(p, end) { const a = p.id ? asGet(p.id) : null, X = a ? asLabel(a) : '', SN = asSlotName(p.slot);
+  switch (p.code) {
+    case 'missing': return `Pick the ${SN} from the register`;
+    case 'many': return `Only one ${SN} can be picked`;
+    case 'gone': return `The ${SN} picked is no longer in the register`;
+    case 'proj': return `${X} is on another project (${a?.proj || '—'})`;
+    case 'stopped': return `${X} is stopped: ${a?.stop?.why || 'see its page'}`;
+    case 'out': return `${X} is off site`;
+    case 'kind': return `${X} is not a ${SN}`;
+    case 'cert': return p.to ? `${X}: ${certName(p.t)} ${p.to < asToday() ? 'ended' : 'ends'} on ${fmtD(p.to)} — before the work ends (${fmtD(end)})` : `${X} has no ${certName(p.t)}`;
+    case 'comp': return `${X} has no current ${String(p.t || '').split('|').map(certName).join(' / ')} competence`;
+    case 'soon': { const n = daysBetween(asToday(), p.to); return `${X}: ${certName(p.t)} expires in ${n} day${n === 1 ? '' : 's'}`; }
+  } return X + ': ' + p.code; }
+const asProblems = (f, d) => assetRule(f.id, d.proj, d.data || {}, asGet, asToday());
+// what blocks Submit (app.js viewEdit, the same place and style as the expiry check of the forms without slots)
+function asSubmitHTML(f, d) { if (!ASSET_LINK[f.id] || S.assetsNone) return '';   /* a database without 24 has no register to pick from: nothing to hold back */ const P = asProblems(f, d); if (!P.bad.length) return ''; const end = workEnd(d.data, asToday());
+  return '<b>Cannot submit — equipment or people from the register:</b><br>' + P.bad.map(p => esc(asWord(p, end))).join('<br>') + '<br>Pick another one, or renew the certificate first.'; }
+
+/* ================= the form editor: a picker per slot, problems under it, "Fill from the register" ================= */
+const asSlotWhat = s => s.kind === 'eq' ? (s.types.length > 4 ? 'from the equipment register' : s.types.map(t => EQ_TYPES[t]?.name || t).join(' / '))
+  : 'a person with a current ' + (s.comp || []).map(certName).join(' / ') + ' competence';
+// what picking this item would give: a reason it cannot be used (bad), or a warning (an inspection form records an item whatever its state — chk slots)
+function asTrial(f, d, s, id, warn) { const t = { ...(d.data || {}), links: { ...(d.data?.links || {}), [s.slot]: [id] } }, r = assetRule(f.id, d.proj, t, asGet, asToday()), p = (warn ? r.warn : r.bad).find(x => x.slot === s.slot && x.id === id && x.code !== 'soon');
+  return p ? asWord(p, workEnd(t, asToday())) : ''; }
+function asCertLine(a) { return asCerts(a).filter(x => x.c || x.need).map(({ t, c }) => { const n = asDays(c?.to); return `<span class="asd ${asDaysCls(n)}">${esc(t)} ${c ? esc(asDaysTxt(n)) : 'missing'}</span>`; }).join(' '); }
+function asItemsHTML(f, d, s) { const q = (S.asUI.q || '').toLowerCase().trim(), have = d.data?.links?.[s.slot] || [];
+  const rows = (S.assets || []).filter(a => a.kind === s.kind && a.status !== 'out' && (s.kind === 'person' || (s.types || []).includes(a.type)) && !have.includes(a.id))
+    .filter(a => !q || [a.no, a.name, asTypeName(a), a.company, a.empNo, a.trade].join(' ').toLowerCase().includes(q)).map(a => ({ a, why: asTrial(f, d, s, a.id), note: s.chk ? asTrial(f, d, s, a.id, 1) : '' }))
+    .sort((x, y) => (!!x.why - !!y.why) || ((x.a.proj === d.proj ? 0 : 1) - (y.a.proj === d.proj ? 0 : 1)) || asLabel(x.a).localeCompare(asLabel(y.a))).slice(0, 40);
+  return rows.map(({ a, why, note }) => `<button type="button" class="asit${why ? ' no' : ''}" data-aspick="${esc(a.id)}" data-slot="${s.slot}" ${why ? 'disabled aria-disabled="true"' : ''}><b>${esc(asLabel(a))}</b><span class="sub">${esc([a.kind === 'eq' ? a.name : a.trade, a.company, a.proj].filter(Boolean).join(' · '))}</span>${why ? `<span class="why">${esc(why)}</span>` : note ? `<span class="why warn">${esc(note)}</span>` : `<span class="asds">${asCertLine(a)}</span>`}</button>`).join('')
+    || `<p class="sub">${(S.assets || []).length ? 'Nothing in the register matches.' : 'The register is empty — register the first one.'}</p>`; }
+function asPickerHTML(f, d, s) {
+  return `<div class="aspick" data-slot="${s.slot}"><input type="search" data-asq="${s.slot}" placeholder="Search by no., name or type" value="${esc(S.asUI.q || '')}" aria-label="Search the register">
+    ${d.proj ? '' : '<p class="note">Choose the project first — only its items can be used.</p>'}<div class="asits" id="asits_${s.slot}">${asItemsHTML(f, d, s)}</div>
+    <div class="bar">${asRegProjects().length ? `<button type="button" class="ghost sm" data-asnew="${s.slot}">+ Register new</button>` : ''}<button type="button" class="ghost sm" data-asclose>Close</button></div></div>`; }
+function asFixHTML(p) { const a = p.id && asGet(p.id); if (!a) return '';
+  return ` <a class="sub" href="#asset-${esc(a.id)}" target="_blank" rel="noopener">Open the item</a>${['cert', 'comp'].includes(p.code) && asCanEdit(a) ? ` <button type="button" class="ghost sm" data-asrenew="${esc(a.id)}" data-t="${esc(String(p.t || '').split('|')[0])}">Renew / add certificate</button>` : ''}`; }
+function asEditorHTML(f, d) { const slots = ASSET_LINK[f.id] || [], reg = ASSET_REG[f.id]; if (!slots.length && !reg) return '';
+  const P = slots.length ? asProblems(f, d) : { bad: [], warn: [] }, end = workEnd(d.data || {}, asToday());
+  const one = s => { const ids = (d.data?.links?.[s.slot] || []).filter(Boolean), bad = P.bad.filter(p => p.slot === s.slot), warn = P.warn.filter(p => p.slot === s.slot);
+    return `<div class="asslot" data-slot="${s.slot}"><div class="ash"><b>${esc(AS_SLOT[s.slot] || s.slot)}</b>${s.req ? '<b class="req">*</b>' : ''} <span class="sub">${esc(asSlotWhat(s))}</span></div>
+      <div class="aspks">${ids.map(id => { const a = asGet(id); return `<span class="aspk ${bad.some(p => p.id === id) ? 'bad' : ''}">${a ? `<a href="#asset-${esc(id)}" target="_blank" rel="noopener">${esc(asLabel(a))}</a>${a.kind === 'eq' && a.name ? ' <span class="sub">' + esc(a.name) + '</span>' : ''}` : 'Not in the register'}<button type="button" class="asx" data-asrm="${esc(id)}" data-slot="${s.slot}" aria-label="Remove">×</button></span>`; }).join('')}
+      ${S.asUI.open === s.slot ? '' : `<button type="button" class="ghost sm" data-asopen="${s.slot}">${!ids.length ? 'Pick from the register' : s.many ? '+ Add another' : 'Change'}</button>`}</div>
+      ${S.asUI.open === s.slot ? asPickerHTML(f, d, s) : ''}
+      ${bad.map(p => `<p class="cn bad">${esc(asWord(p, end))}${asFixHTML(p)}</p>`).join('')}${warn.map(p => `<p class="cn warn">${esc(asWord(p, end))}${p.code === 'soon' ? '' : asFixHTML(p)}</p>`).join('')}</div>`; };
+  return `<div class="paper asbox" id="asbox"><h3>Equipment &amp; people from the register</h3>${slots.length ? '<p class="sub">Pick them here — the form’s own fields fill themselves, and every certificate is checked against the day the work ends.</p>' : ''}
+    ${slots.map(one).join('')}${reg ? `<div class="bar"><button type="button" class="ghost" data-asfill>Fill from the register</button><span class="sub">${esc(reg.map(g => g.types.map(t => EQ_TYPES[t]?.name || t).join(', ')).join(' · '))} registered on the project</span></div>` : ''}</div>`; }
+// called by viewEdit after it draws the form; the box redraws itself (never the form) when the register or the dates change
+function asEditorMount(f, d) { const box = $('#as_box'); if (!box) return; box.innerHTML = asEditorHTML(f, d); const ed = $('#ed'); if (!ed || ed.dataset.asb) return; ed.dataset.asb = 1;
+  ed.addEventListener('change', e => { const k = e.target?.dataset?.k; if (e.target?.id === 'f_proj' || ['date', 'dateTo', 'vdate', 'ddate'].includes(k)) { try { S.grab?.(); } catch {} asBoxRefresh(); } }); }
+function asBoxRefresh() { const box = $('#as_box'), d = S.draft, f = d && FORM[d.form]; if (!box || !f || !S.editing) return; const q = document.activeElement?.dataset?.asq;
+  box.innerHTML = asEditorHTML(f, d); if (q) { const i = $(`[data-asq="${q}"]`, box); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }
+// a pick changes the form's own fields: the form is redrawn from the draft (what is typed was grabbed first), where the page was
+function asRedraw() { const v = $('#v'), h = route(); if (!S.draft || !S.editing || h !== S.editing) return; const y = scrollY; S.grab = null; viewEdit(v, h); scrollTo(0, y); try { Draft.save(h, S.draft); } catch {} S.dirty = h; }
+function asPick(slot, id) { const d = S.draft, f = d && FORM[d.form], s = (ASSET_LINK[f?.id] || []).find(x => x.slot === slot); if (!s) return; try { S.grab?.(); } catch {}
+  const links = (d.data.links ||= {}), was = (links[slot] || []).filter(Boolean), ids = s.many ? [...new Set([...was, id])] : [id];
+  links[slot] = ids; asApplyFill(d.data, s, ids.map(asGet).filter(Boolean), was.map(asGet).filter(Boolean)); S.asUI = { open: null, q: '' }; asRedraw(); }
+function asUnpick(slot, id) { const d = S.draft, f = d && FORM[d.form], s = (ASSET_LINK[f?.id] || []).find(x => x.slot === slot); if (!s) return; try { S.grab?.(); } catch {}
+  const links = (d.data.links ||= {}), was = (links[slot] || []).filter(Boolean), ids = was.filter(x => x !== id);
+  if (ids.length) links[slot] = ids; else delete links[slot]; asApplyFill(d.data, s, ids.map(asGet).filter(Boolean), was.map(asGet).filter(Boolean)); asRedraw(); }
+// a certificate renewed from inside the form: the fields the item filled take its new dates
+function asRefill(aid) { const d = S.draft, f = d && FORM[d.form]; if (!f) return; try { S.grab?.(); } catch {} let hit = false;
+  for (const s of ASSET_LINK[f.id] || []) { const ids = (d.data.links?.[s.slot] || []).filter(Boolean); if (!ids.includes(aid)) continue; const items = ids.map(asGet).filter(Boolean); asApplyFill(d.data, s, items, items); hit = true; }
+  if (hit) asRedraw(); else asBoxRefresh(); }
+// a register form: the project's live items of those types are merged into the grid — rows already there (same no.) keep what was typed, the
+// missing items are added; nothing typed (monthly marks, remarks) is wiped
+function asFillReg() { const d = S.draft, f = d && FORM[d.form], regs = f && ASSET_REG[f.id]; if (!regs) return; try { S.grab?.(); } catch {}
+  if (!d.proj) { toast('Choose the project first', 1); return; }
+  let add = 0, n = 0;
+  for (const g of regs) { const items = (S.assets || []).filter(a => a.kind === 'eq' && a.proj === d.proj && a.status !== 'out' && g.types.includes(a.type)).sort((x, y) => String(x.no).localeCompare(String(y.no), undefined, { numeric: true }));
+    const idc = asIdCol(g.cols), rows = (d.data[g.grid] || []).map(r => ({ ...r })); n += items.length;
+    for (const a of items) { const id = assetFill(a, g.cols[idc]); let i = rows.findIndex(r => idc && String(r[idc] || '').trim().toLowerCase() === String(id).toLowerCase());
+      if (i < 0) { i = rows.findIndex(r => !Object.entries(r || {}).some(([k, v]) => k !== 'cat' && String(v ?? '').trim())); if (i < 0) { rows.push({}); i = rows.length - 1; } add++; }
+      for (const [c, w] of Object.entries(g.cols)) if (!String(rows[i][c] ?? '').trim()) rows[i][c] = assetFill(a, w); }
+    if (items.length) d.data[g.grid] = rows; }
+  if (!n) { toast('Nothing of this kind is registered on ' + d.proj + ' yet', 1); return; }
+  asRedraw(); toast(add ? add + ' item(s) of the register added — check them before saving' : 'Every item of the register is already on the form'); }
+
+/* ================= the register dialog: equipment, a person, or a new certificate of an item ================= */
+function asCertRow(t, fixed) { return { t: t || '', no: '', issuer: '', from: '', to: '', file: null, fixed: !!fixed }; }
+// o: { mode: 'new' | 'cert', kind, type, types, comp, proj, aid, t, done(id) }
+function asOpenDlg(o) { asCloseDlg(); const sub = isSub(), D = S.asDlg = { mode: o.mode || 'new', kind: o.kind || 'eq', type: o.type || (o.types?.length === 1 ? o.types[0] : ''), types: o.types || null, comp: o.comp || null,
+    proj: o.proj && asRegProjects().includes(o.proj) ? o.proj : (asRegProjects().length === 1 ? asRegProjects()[0] : ''), aid: o.aid || null, done: o.done || null,
+    no: '', name: '', swl: '', owner: sub ? 'sub' : 'GCC', company: sub ? (member().company || '') : '', empNo: '', trade: '', uid: '', rows: [] };
+  if (D.mode === 'cert') { const a = asGet(D.aid); D.kind = a?.kind || 'eq'; D.atype = a?.type; D.rows = [asCertRow(o.t || '', !!o.t)]; }
+  else if (D.kind === 'eq') D.rows = (EQ_TYPES[D.type]?.need || []).map(t => asCertRow(t, true));
+  else D.rows = [asCertRow(D.comp?.[0] || '', false)];
+  const el = document.createElement('div'); el.id = 'asdlg'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Register');
+  document.body.appendChild(el); document.documentElement.classList.add('lock'); asDrawDlg(); $('#asdlg input:not([type=hidden]), #asdlg select')?.focus(); }
+function asCloseDlg() { const o = $('#asdlg'); if (o) { o.remove(); if (!$('#route') && !$('#rtpop') && !$('#posdlg')) document.documentElement.classList.remove('lock'); } }
+function asDlgGrab() { const D = S.asDlg, o = $('#asdlg'); if (!D || !o) return; $$('[data-dk]', o).forEach(e => { if (e.type === 'radio') { if (e.checked) D[e.dataset.dk] = e.value; } else D[e.dataset.dk] = e.value.trim(); });
+  $$('[data-ri]', o).forEach(e => { const r = D.rows[+e.dataset.ri]; if (r && e.dataset.rk) r[e.dataset.rk] = e.value.trim(); }); }
+function asDlgMissing() { const D = S.asDlg, m = []; if (!D) return m;
+  if (D.mode === 'new') { if (D.kind === 'eq') { if (!D.type) m.push('the type'); if (!D.no) m.push('the plant / registration / serial no.'); } else if (!D.name) m.push('the full name');
+    if (!D.proj) m.push('the project'); if (D.owner !== 'GCC' && !D.company) m.push('the company');
+    if (D.kind === 'eq' && D.type && D.no && D.proj && (S.assets || []).some(a => a.kind === 'eq' && a.status !== 'out' && a.proj === D.proj && a.type === D.type && String(a.no || '').trim().toLowerCase() === D.no.toLowerCase()))
+      m.push(`another number — ${D.no} is already registered on ${D.proj}`); }
+  D.rows.forEach((r, i) => { const n = r.t ? certName(r.t) : (D.kind === 'eq' ? 'certificate ' : 'competence ') + (i + 1);
+    if (!r.t) m.push('the type of ' + n); if (!r.no) m.push(n + ': its number'); if (!r.to) m.push(n + ': valid to'); if (r.from && r.to && r.to < r.from) m.push(n + ': “valid to” is before “from”');
+    if (!r.file) m.push(n + ': the certificate itself (photo or PDF)'); });
+  if (!D.rows.length && (D.mode === 'cert' || D.kind === 'person')) m.push(D.kind === 'person' ? 'a competence with its certificate' : 'a certificate'); return m; }
+function asDlgCheck() { const m = asDlgMissing(), b = $('#asd_ok'), h = $('#asd_need'); if (b) b.disabled = m.length > 0 || !!S.asDlg?.busy; if (h) h.textContent = m.length ? 'Still needed: ' + m.join(' · ') : 'Ready to save.'; return m; }
+function asDrawDlg() { const D = S.asDlg, o = $('#asdlg'); if (!D || !o) return; const eq = D.kind === 'eq', isNew = D.mode === 'new', a = D.aid ? asGet(D.aid) : null, sub = isSub();
+  const typeOpts = eq ? Object.entries(EQ_TYPES).filter(([k]) => !D.types || D.types.includes(k)) : [], need = eq ? EQ_TYPES[D.atype || D.type]?.need || [] : D.comp || [];
+  const ctypes = Object.fromEntries([...need.map(k => [k, certName(k)]), ...Object.entries(eq ? CERT_TYPES : PC_TYPES).filter(([k]) => !need.includes(k))]);   // what its type needs first
+  const staff = !eq && !sub && D.proj ? Object.entries(S.members).filter(([, m]) => m.kind !== 'sub' && (m.admin || m.status === 'approved') && (m.admin || (m.projects || []).some(p => p === 'ALL' || p === D.proj))).sort((x, y) => (x[1].name || '').localeCompare(y[1].name || '')) : [];
+  const row = (r, i) => `<div class="ascr" data-row="${i}"><div class="flds">
+      <div class="fld"><label>${eq ? 'Certificate' : 'Competence'}<b class="req">*</b></label>${r.fixed ? `<b class="asct">${esc(certName(r.t))}</b>` : `<select data-ri="${i}" data-rk="t"><option value=""></option>${Object.entries(ctypes).map(([k, n]) => `<option value="${k}" ${k === r.t ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`}</div>
+      <div class="fld"><label>No.<b class="req">*</b></label><input data-ri="${i}" data-rk="no" value="${esc(r.no)}" maxlength="60" autocomplete="off"></div>
+      <div class="fld"><label>Issued by</label><input data-ri="${i}" data-rk="issuer" value="${esc(r.issuer)}" maxlength="80" autocomplete="off"></div>
+      <div class="fld"><label>Valid from</label><input type="date" data-ri="${i}" data-rk="from" value="${esc(r.from)}"></div>
+      <div class="fld"><label>Valid to<b class="req">*</b></label><input type="date" data-ri="${i}" data-rk="to" value="${esc(r.to)}"></div></div>
+    <div class="asfiles"><label class="ghost sm picker">📷 Camera<input type="file" accept="image/*" capture="environment" data-dcam="${i}" hidden></label><label class="ghost sm picker">📎 File<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" data-dfile="${i}" hidden></label>
+      <span class="${r.file ? 'asfn' : 'asfn no'}">${r.file ? '✓ ' + esc(r.file.name) : 'No file yet — the certificate itself is required'}</span>${r.fixed && isNew ? '' : D.rows.length > 1 || isNew ? `<button type="button" class="ghost sm danger" data-drm="${i}">Remove</button>` : ''}</div></div>`;
+  o.innerHTML = `<form class="rtp-card" id="asf" novalidate><div class="rtp-h"><div><b>${isNew ? (eq ? 'Register equipment' : 'Add a person') : D.created ? 'Add its certificate' : 'Renew / add a certificate'}</b><span class="sub">${isNew ? 'Once registered it stays in the system: the forms pick it, and the system follows its certificates.' : esc(asLabel(a)) + ' · ' + esc(a?.proj || '')}</span></div><button type="button" class="ghost sm" data-dx aria-label="Close">✕</button></div>
+    ${isNew ? `<div class="flds">${eq ? `<div class="fld"><label for="asd_type">Type<b class="req">*</b></label><select id="asd_type" data-dk="type"><option value=""></option>${typeOpts.map(([k, t]) => `<option value="${k}" ${k === D.type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
+      <div class="fld"><label for="asd_no">Plant / registration / serial no.<b class="req">*</b></label><input id="asd_no" data-dk="no" value="${esc(D.no)}" maxlength="40" autocomplete="off"></div>
+      <div class="fld"><label for="asd_name">Make / model</label><input id="asd_name" data-dk="name" value="${esc(D.name)}" maxlength="80" autocomplete="off"></div>
+      <div class="fld"><label for="asd_swl">SWL</label><input id="asd_swl" data-dk="swl" value="${esc(D.swl)}" maxlength="30" autocomplete="off" placeholder="e.g. 100 t"></div>`
+    : `<div class="fld"><label for="asd_name">Full name<b class="req">*</b></label><input id="asd_name" data-dk="name" value="${esc(D.name)}" maxlength="80" autocomplete="off"></div>
+      <div class="fld"><label for="asd_emp">Employee no.</label><input id="asd_emp" data-dk="empNo" value="${esc(D.empNo)}" maxlength="30" autocomplete="off"></div>
+      <div class="fld"><label for="asd_trade">Trade</label><input id="asd_trade" data-dk="trade" value="${esc(D.trade)}" maxlength="60" autocomplete="off" placeholder="e.g. Rigger"></div>
+      ${sub ? '' : `<div class="fld"><label for="asd_uid">Account in the system <span class="sub">(optional)</span></label><select id="asd_uid" data-dk="uid"><option value="">— none —</option>${staff.map(([id, m]) => `<option value="${esc(id)}" ${id === D.uid ? 'selected' : ''}>${esc(m.name || 'User')}${m.job ? ' · ' + esc(m.job) : ''}</option>`).join('')}</select></div>`}`}
+      <div class="fld"><label for="asd_proj">Project<b class="req">*</b></label><select id="asd_proj" data-dk="proj"><option value=""></option>${asRegProjects().map(c => `<option value="${esc(c)}" ${c === D.proj ? 'selected' : ''}>${esc(projFull(c))}</option>`).join('')}</select></div>
+      <div class="fld wide"><label>${eq ? 'Owned by' : 'Employed by'}<b class="req">*</b></label><div class="chks">${(sub ? [['sub', 'Sub-contractor']] : [['GCC', 'GCC'], ['hired', eq ? 'Hired' : 'Hired / agency'], ['sub', 'Sub-contractor']]).map(([k, l]) => `<label class="ck"><input type="radio" name="asd_own" data-dk="owner" value="${k}" ${D.owner === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
+      ${D.owner === 'GCC' ? '' : `<div class="fld"><label for="asd_co">Company<b class="req">*</b></label><input id="asd_co" data-dk="company" value="${esc(D.company)}" maxlength="80" autocomplete="off" ${sub ? 'readonly' : ''}></div>`}</div>` : ''}
+    <h4 class="ash4">${eq ? 'Certificates' : 'Competences'}${isNew && eq && D.type ? ` <span class="sub">— ${esc(EQ_TYPES[D.type]?.need?.length ? EQ_TYPES[D.type].need.map(certName).join(' and ') + ' must be valid to use it' : 'none required by its type')}</span>` : ''}</h4>
+    ${D.rows.map(row).join('') || '<p class="sub">None added.</p>'}
+    ${D.mode === 'new' ? `<div class="bar"><button type="button" class="ghost sm" data-dadd>${eq ? '+ Add another certificate' : '+ Add a competence'}</button></div>` : ''}
+    <p class="sub" id="asd_need" role="status"></p><p class="err" id="asd_err" role="alert"></p>
+    <div class="bar"><button class="btn" type="submit" id="asd_ok">${isNew ? 'Save' : 'Save the certificate'}</button><button type="button" class="ghost" data-dx>Cancel</button></div></form>`;
+  asDlgCheck(); }
+// order (the bucket takes files only into the folder of a row that exists): 1 the row (new item, no certificate yet) → 2 the files → 3 the certificates
+// added to the row. If an upload fails the dialog stays open on the error; the item is then "certificate missing" until it is retried here.
+async function asDlgSave() { asDlgGrab(); const D = S.asDlg; if (!D || D.busy) return; const m = asDlgCheck(); if (m.length) return; const err = t => { const e = $('#asd_err'); if (e) e.textContent = t; };
+  if (!navigator.onLine) { err('No connection — certificates are uploaded online only.'); return; }
+  D.busy = 1; asDlgCheck(); err('');
+  if (D.mode === 'new') { const eq = D.kind === 'eq', id = asUUID(), x = { kind: D.kind, proj: D.proj, type: eq ? D.type : 'P', no: eq ? D.no : (D.empNo || ''), name: D.name, ...(eq ? { swl: D.swl } : { empNo: D.empNo, trade: D.trade, uid: D.uid || null }),
+      owner: D.owner, company: D.owner === 'GCC' ? '' : D.company, status: 'in', stop: null, certs: [], log: [{ u: S.me, a: 'Registered', at: Date.now() }], by: S.me, at: Date.now() };
+    $('#asd_need').textContent = 'Saving…';
+    try { const res = await Store.put('assets', id, x, { insertOnly: 1 }); if (res?.dup) { D.busy = 0; asDlgCheck(); err('It is already in the register.'); return; } asLocal(id, res?.data || x); }
+    catch (e) { D.busy = 0; asDlgCheck(); err('Not saved: ' + (e?.message || e)); return; }
+    D.mode = 'cert'; D.aid = id; D.created = 1; }   // from here on the dialog adds the certificates to the row that exists — also on a retry
+  const id = D.aid, certs = []; $('#asd_need').textContent = 'Uploading the certificate(s)…';
+  try { for (const r of D.rows) { const f = await asUpload(id, r.file); certs.push({ id: 'c' + uid().slice(1), t: r.t, no: r.no, issuer: r.issuer || '', from: r.from || '', to: r.to, files: [f], by: S.me, at: Date.now() }); } }
+  catch (e) { D.busy = 0; asDrawDlg(); err('Upload failed: ' + (e?.message || e) + (D.created ? ' — the item is registered without its certificate: try again here.' : '')); return; }
+  const ok = !!await asWrite(id, x => { x.certs.push(...certs); certs.forEach(c => x.log.push({ u: S.me, a: 'Certificate added', at: Date.now(), n: `${certName(c.t)} ${c.no} — valid to ${fmtD(c.to)}` })); });
+  D.busy = 0; if (!ok) { asDrawDlg(); err('The certificate was not saved — see the reason above.' + (D.created ? ' The item is registered without it: try again here.' : '')); return; }
+  const done = D.done, a = asGet(id); asCloseDlg(); S.asDlg = null; toast(D.created ? (D.kind === 'eq' ? 'Registered — ' : 'Added — ') + asLabel(a) : 'Certificate saved'); if (done) done(id); else if (route().startsWith('asset')) { S.dirty = null; render(); } }
+// one listener for the dialog
+document.addEventListener('click', e => { const o = $('#asdlg'); if (!o || !o.contains(e.target)) return; const b = e.target.closest('button, [data-dx]'); const D = S.asDlg;
+  if (e.target === o || (b && b.matches('[data-dx]'))) { if (asDlgMayClose()) { asCloseDlg(); S.asDlg = null; } return; }
+  if (!b || !D) return;
+  if (b.matches('[data-dadd]')) { asDlgGrab(); D.rows.push(asCertRow(D.kind === 'person' && !D.rows.length ? D.comp?.[0] || '' : '', false)); asDrawDlg(); return; }
+  if (b.dataset.drm != null) { asDlgGrab(); D.rows.splice(+b.dataset.drm, 1); asDrawDlg(); } });
+document.addEventListener('change', e => { const o = $('#asdlg'), t = e.target; if (!o || !o.contains(t) || !S.asDlg) return; const D = S.asDlg;
+  if (t.dataset.dcam != null || t.dataset.dfile != null) { const i = +(t.dataset.dcam ?? t.dataset.dfile), f = t.files?.[0]; asDlgGrab(); if (f && D.rows[i]) D.rows[i].file = f; asDrawDlg(); return; }
+  asDlgGrab(); if (t.dataset.dk === 'type' && D.mode === 'new') { const keep = D.rows.filter(r => !r.fixed); D.rows = [...(EQ_TYPES[D.type]?.need || []).map(x => { const old = D.rows.find(r => r.fixed && r.t === x); return old || asCertRow(x, true); }), ...keep]; asDrawDlg(); return; }
+  if (['owner', 'proj'].includes(t.dataset.dk) || t.dataset.rk === 't') { asDrawDlg(); return; } asDlgCheck(); });
+document.addEventListener('input', e => { const o = $('#asdlg'); if (!o || !o.contains(e.target) || !S.asDlg) return; asDlgGrab(); asDlgCheck(); });
+document.addEventListener('submit', e => { if (e.target?.id !== 'asf') return; e.preventDefault(); asDlgSave(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#asdlg') && asDlgMayClose()) { asCloseDlg(); S.asDlg = null; } });
+function asDlgMayClose() { const D = S.asDlg; if (!D) return true; if (D.busy) return false; return !D.rows.some(r => r.file) || confirm('Close without saving? The files chosen are not kept.'); }
+addEventListener('hashchange', () => { asCloseDlg(); S.asDlg = null; S.asUI = { open: null, q: '' }; S.asVoid = null; });
+
+/* ================= #assets — the register ================= */
+const asVisible = () => (S.assets || []).filter(a => !S.proj || a.proj === S.proj);
+function asCardHTML(a) { const st = asState(a), [l, c, ds] = AS_ST[st.k], ins = asInsp(a);
+  return `<a class="card ascard" data-st="${ds}" href="#asset-${esc(a.id)}"><div class="cardh"><span class="fno">${esc(asTypeName(a))} · ${esc(a.proj || '')}</span><span class="pill ${c}">${esc(l)}</span></div>
+    <b>${esc(a.kind === 'eq' ? a.no : a.name)}</b><span class="sub">${esc(a.kind === 'eq' ? [a.name, a.swl].filter(Boolean).join(' · ') : [a.empNo, a.company].filter(Boolean).join(' · '))}</span>
+    <span class="asds">${asCertLine(a)}</span>${ins?.due ? `<span class="meta asinsp bad">Inspection due (${esc(FORM[ins.form]?.title || ins.form)})</span>` : ''}${a.kind === 'eq' ? `<span class="meta">${esc(asOwnerTxt(a))}</span>` : ''}</a>`; }
+function viewAssets(v) { const q = S.asq ||= { tab: 'eq', type: '', st: '', s: '' }, focus = document.activeElement?.id === 'asq' ? $('#asq').selectionStart : null;
+  const all = asVisible().filter(a => a.kind === q.tab), stk = a => (k => k === 'missing' ? 'expired' : k)(asState(a).k), cnt = k => all.filter(a => stk(a) === k).length;
+  const list = all.filter(a => (!q.type || (q.tab === 'eq' ? a.type === q.type : (a.certs || []).some(c => !c.void && c.t === q.type))) && (q.st ? stk(a) === q.st : a.status !== 'out')
+    && (!q.s || [a.no, a.name, asTypeName(a), a.company, a.empNo, a.trade, a.swl].join(' ').toLowerCase().includes(q.s.toLowerCase())))
+    .sort((x, y) => ['expired', 'stopped', 'soon', 'valid', 'out'].indexOf(stk(x)) - ['expired', 'stopped', 'soon', 'valid', 'out'].indexOf(stk(y)) || String(x.proj).localeCompare(String(y.proj)) || asLabel(x).localeCompare(asLabel(y)));
+  const canReg = asRegProjects().length > 0, types = q.tab === 'eq' ? Object.entries(EQ_TYPES).map(([k, t]) => [k, t.name]) : Object.entries(PC_TYPES);
+  v.innerHTML = `<div class="band head"><div><h1>Equipment &amp; competences</h1><p class="lede">One register per project: the equipment and the people’s competences, each with its certificates. Registered once — then the forms pick them and the system follows the certificates.</p></div>
+    <div class="stats">${['valid', 'soon', 'expired', 'stopped', 'out'].map(k => `<button type="button" data-asst="${k}" class="${q.st === k ? 'on' : ''} ${['expired', 'stopped'].includes(k) && cnt(k) ? 'warn' : ''}"><b>${cnt(k)}</b><span>${esc(AS_ST[k][0])}</span></button>`).join('')}</div></div>
+   <div class="band" id="aslist"><div class="kindbar" role="group" aria-label="Show">${[['eq', 'Equipment'], ['person', 'People']].map(([k, l]) => `<button type="button" data-astab="${k}" class="${q.tab === k ? 'on' : ''}" aria-pressed="${q.tab === k}">${l} (${asVisible().filter(a => a.kind === k && a.status !== 'out').length})</button>`).join('')}</div>
+    <div class="filters"><input id="asq" type="search" placeholder="${q.tab === 'eq' ? 'Search no., make, type, company…' : 'Search name, employee no., trade, company…'}" value="${esc(q.s)}">
+     <select id="asp" aria-label="Project"><option value="">All projects</option>${S.cfg.projects.filter(p => allProj() || myProjects().includes(p.code)).map(p => `<option value="${esc(p.code)}" ${p.code === S.proj ? 'selected' : ''}>${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select>
+     <select id="ast" aria-label="Type"><option value="">${q.tab === 'eq' ? 'All types' : 'All competences'}</option>${types.map(([k, n]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+     <select id="asst" aria-label="Status"><option value="">On site</option>${['valid', 'soon', 'expired', 'stopped', 'out'].map(k => `<option value="${k}" ${q.st === k ? 'selected' : ''}>${esc(AS_ST[k][0])}</option>`).join('')}</select>
+     ${canReg ? `<button type="button" class="btn" data-asreg="${q.tab}">${q.tab === 'eq' ? '+ Register equipment' : '+ Add a person'}</button>` : ''}</div>
+    <div class="cards only-narrow">${list.map(asCardHTML).join('') || `<p class="empty">${(S.assets || []).length ? 'Nothing matches.' : 'Nothing registered yet.'}</p>`}</div>
+    <div class="scroll only-wide"><table class="reg astab"><thead><tr>${q.tab === 'eq' ? '<th>No.</th><th>Type</th><th>Make / model · SWL</th><th>Project</th><th>Owner</th><th>Certificates</th><th>Last inspection</th><th>Status</th>' : '<th>Name</th><th>Trade</th><th>Company</th><th>Project</th><th>Competences</th><th>Status</th>'}</tr></thead><tbody>${list.map(a => { const [l, c] = AS_ST[asState(a).k], ins = asInsp(a);
+      return q.tab === 'eq' ? `<tr><td><a href="#asset-${esc(a.id)}"><b>${esc(a.no)}</b></a></td><td>${esc(asTypeName(a))}</td><td>${esc([a.name, a.swl].filter(Boolean).join(' · '))}</td><td>${esc(a.proj)}</td><td>${esc(asOwnerTxt(a))}</td><td>${asCertLine(a)}</td><td class="nowrap">${ins ? (ins.last ? esc(fmtD(asRecDate(ins.last))) : '—') + (ins.due ? ' <span class="flag bad">due</span>' : '') : '—'}</td><td><span class="pill ${c}">${esc(l)}</span></td></tr>`
+        : `<tr><td><a href="#asset-${esc(a.id)}"><b>${esc(a.name)}</b></a>${a.empNo ? `<br><span class="sub">${esc(a.empNo)}</span>` : ''}</td><td>${esc(a.trade || '')}</td><td>${esc(a.company || (a.owner === 'GCC' ? 'GCC' : ''))}</td><td>${esc(a.proj)}</td><td>${asCertLine(a)}</td><td><span class="pill ${c}">${esc(l)}</span></td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">Nothing matches.</td></tr>`}</tbody></table></div></div>
+   ${asDashHTML()}`;
+  const upd = () => { S.asq = { ...q, s: $('#asq').value, type: $('#ast').value, st: $('#asst').value }; viewAssets(v); };
+  $('#asq').oninput = upd; $('#ast').onchange = upd; $('#asst').onchange = upd; $('#asp').onchange = e => { S.proj = e.target.value; render(); };
+  if (focus != null) { const i = $('#asq'); i.focus(); i.setSelectionRange(focus, focus); }
+  $$('[data-astab]', v).forEach(b => b.onclick = () => { S.asq = { tab: b.dataset.astab, type: '', st: q.st, s: q.s }; viewAssets(v); });
+  $$('[data-asst]', v).forEach(b => b.onclick = () => { S.asq = { ...q, st: q.st === b.dataset.asst ? '' : b.dataset.asst }; viewAssets(v); }); }
+
+/* ================= #asset-<id> — one item ================= */
+function viewAsset(v, id) { const a = asGet(id);
+  if (!a) { if (!S.assetsLoaded && !S.ready) { v.innerHTML = '<div class="band"><p class="empty">Loading…</p></div>'; return; }
+    if (!$('#vawrap', v)) v.innerHTML = `<div class="band head"><div><h1>Not in your register</h1><p class="lede">This item is not on your projects, or it was never registered. Below is what anyone scanning its code sees.</p></div></div><div id="vawrap"></div>`; viewVerifyAsset($('#vawrap', v), id); return; }
+  const st = asState(a), [l, c] = AS_ST[st.k], eq = a.kind === 'eq', ins = asInsp(a), recs = asRecsOf(id), canE = asCanEdit(a), boss = asCanBoss(a.proj);
+  const src = a.stop?.src, srcRec = src && S.records.find(r => r.id === src.id), srcOpen = srcRec?.status === 'findings';
+  const cur = asCerts(a), hist = (a.certs || []).slice().sort((x, y) => (y.at || 0) - (x.at || 0));
+  const files = c => (c.files || []).map(f => `<a class="ghost sm asfile" data-cpath="${esc(f.path)}" target="_blank" rel="noopener">${/\.pdf$/i.test(f.path) ? '📄' : '🖼'} ${esc(f.name || 'file')}</a>`).join(' ');
+  v.innerHTML = `<div class="band head asset"><div><span class="fno">${esc(asTypeName(a))} · ${esc(projFull(a.proj))}</span><h1>${esc(eq ? a.no : a.name)} <span class="pill ${c}">${esc(l)}</span></h1>
+     <p class="lede">${esc(eq ? [a.name, a.swl && 'SWL ' + a.swl, asOwnerTxt(a)].filter(Boolean).join(' · ') : [a.trade, a.empNo && 'Emp. no. ' + a.empNo, asOwnerTxt(a)].filter(Boolean).join(' · '))}${a.uid ? ' · account: ' + esc(nm(a.uid)) : ''}</p>
+     ${a.status === 'stopped' ? `<p class="note bad" id="as_stopnote"><b>Stopped</b> — ${esc(a.stop?.why || '')}${src ? ` · <a href="#rec-${esc(src.id)}">${esc(src.no || 'the inspection')}</a>${srcOpen ? ' — its findings are still open: it goes back in service once they are closed' : ''}` : ''}${a.stop?.by ? ' · ' + esc(nm(a.stop.by)) + ', ' + esc(fmtDT(a.stop.at)) : ''}</p>` : ''}
+     ${['expired', 'missing', 'soon'].includes(st.k) ? `<p class="note ${st.k !== 'soon' ? 'bad' : ''}">${st.why.map(esc).join(' · ')}</p>` : ''}</div>
+     <div class="asstkw"><div id="asstk" class="asstk"><b class="br">GCC HSE</b><span class="t">${esc(asTypeName(a))}</span><span class="n">${esc(eq ? a.no : a.name)}</span><div id="as_qr" class="qr"></div><span class="s">Scan to check</span></div><button type="button" class="ghost sm" id="as_print">Print sticker</button></div></div>
+   <div class="band"><h2>${eq ? 'Certificates now' : 'Competences now'}</h2>${cur.length ? `<div class="ascurs">${cur.map(({ t, c: k, need }) => { const n = asDays(k?.to);
+       return `<div class="ascur ${k ? asDaysCls(n) : 'bad'}"><div><b>${esc(certName(t))}</b>${need ? ' <span class="tag">needed to use it</span>' : ''}<span class="sub">${k ? esc([k.no && 'No. ' + k.no, k.issuer, (k.from ? fmtD(k.from) + ' – ' : 'to ') + fmtD(k.to)].filter(Boolean).join(' · ')) : 'No certificate'}</span></div><span class="asd ${k ? asDaysCls(n) : 'bad'}">${k ? esc(asDaysTxt(n)) : 'missing'}</span>${k ? `<div class="asfl">${files(k)}</div>` : ''}${canE && a.status !== 'out' ? `<button type="button" class="${!k || n <= 30 ? 'btn' : 'ghost'} sm" data-asrenew="${esc(a.id)}" data-t="${esc(t)}">${k ? 'Renew' : 'Add it'}</button>` : ''}</div>`; }).join('')}</div>` : '<p class="empty">No certificate on file.</p>'}
+     ${canE && a.status !== 'out' ? `<div class="bar"><button type="button" class="ghost" data-asrenew="${esc(a.id)}" data-t="">${eq ? '+ Add another certificate' : '+ Add a competence'}</button></div>` : ''}</div>
+   <div class="band"><h2>Certificate history <span class="n">${hist.length}</span></h2><table class="log ashist"><tbody>${hist.map(k => `<tr class="${k.void ? 'void' : ''}"><td><b>${esc(certName(k.t))}</b> ${esc(k.no || '')}<br><span class="sub">${esc(k.issuer || '')}${k.from ? ' · ' + esc(fmtD(k.from)) : ''} → ${esc(fmtD(k.to))}</span>${k.void ? `<br><span class="flag bad">Voided — ${esc(k.void.why || '')} · ${esc(nm(k.void.by))}</span>` : ''}</td><td>${files(k)}</td><td class="nowrap">${esc(nm(k.by))}<br><span class="sub">${esc(fmtDT(k.at))}</span></td>
+       <td>${!k.void && boss ? (S.asVoid === k.id ? `<span class="asvoid"><input id="as_vwhy" placeholder="Why is it wrong?" maxlength="200"><button type="button" class="btn sm danger" data-asvoidok="${esc(k.id)}">Void</button><button type="button" class="ghost sm" data-asvoidno>Cancel</button></span>` : `<button type="button" class="ghost sm danger" data-asvoid="${esc(k.id)}">Void</button>`) : ''}</td></tr>`).join('') || '<tr><td>None.</td></tr>'}</tbody></table></div>
+   ${eq ? `<div class="band"><h2>Inspections</h2>${ins ? `<p class="${ins.due ? 'note bad' : 'note'}" id="as_insp">${esc(FORM[ins.form]?.title || ins.form)} every ${ins.days} day${ins.days > 1 ? 's' : ''} — ${ins.last ? 'last on ' + esc(fmtD(asRecDate(ins.last))) : 'none yet'}${ins.due ? ` — overdue by ${-ins.left} day${ins.left === -1 ? '' : 's'}` : ` — next due in ${ins.left} day${ins.left === 1 ? '' : 's'}`}. ${!isSub() && (S.admin || FORM[ins.form]?.flow.by.some(hasRole)) ? `<a href="#new-${esc(ins.form)}">Start one</a>` : ''}</p>` : ''}
+     ${(r => r.length ? `<div class="cards">${r.slice(0, 30).map(card).join('')}</div>` : '<p class="empty">No inspection links it yet.</p>')(recs.filter(r => !isPermit(FORM[r.form])))}</div>` : ''}
+   <div class="band"><h2>Permits that used it</h2>${(r => r.length ? `<div class="cards">${r.slice(0, 30).map(card).join('')}</div>` : '<p class="empty">None yet.</p>')(recs.filter(r => isPermit(FORM[r.form])))}</div>
+   ${(canE || boss || asStaffOn(a.proj)) && a.status !== 'out' ? `<div class="band actions" id="as_act"><h3>Actions</h3><textarea id="as_note" rows="2" placeholder="Reason / note — needed to stop it or put it back in service"></textarea>
+     <div class="bar">${a.status === 'in' && asStaffOn(a.proj) ? '<button type="button" class="ghost danger" data-asx="stop">Stop — do not use</button>' : ''}${a.status === 'stopped' && boss ? '<button type="button" class="btn" data-asx="back">Back in service</button>' : ''}
+      ${canE && a.status !== 'stopped' ? `<span class="asmove"><select id="as_to" aria-label="Move to project"><option value="">Move to project…</option>${asRegProjects().filter(p => p !== a.proj).map(p => `<option value="${esc(p)}">${esc(projFull(p))}</option>`).join('')}</select><button type="button" class="ghost" data-asx="move">Move</button></span>` : ''}${canE && (a.status !== 'stopped' || boss) ? '<button type="button" class="ghost danger" data-asx="out">Take off site</button>' : ''}</div>
+     <p id="as_err" class="err" role="alert"></p></div>` : a.status === 'out' && canE && (!a.stop || boss) ? `<div class="band actions" id="as_act"><h3>Actions</h3><textarea id="as_note" rows="2" placeholder="Note"></textarea><div class="bar"><button type="button" class="btn" data-asx="onsite">Back on site</button></div><p id="as_err" class="err" role="alert"></p></div>` : ''}
+   <div class="band"><h3>Log</h3><table class="log"><tbody>${(a.log || []).slice().reverse().map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td><b>${esc(x.a)}</b>${x.n ? `<br><span class="sub">“${esc(x.n)}”</span>` : ''}</td><td>${esc(nm(x.u))}</td></tr>`).join('')}</tbody></table></div>`;
+  qrInto($('#as_qr'), location.origin + location.pathname + '#asset-' + id); asSignFiles(v); }
+function asPrintSticker() { const s = $('#asstk'); if (!s) return; document.documentElement.classList.add('asprint'); const off = () => document.documentElement.classList.remove('asprint');
+  addEventListener('afterprint', off, { once: true }); setTimeout(off, 60000); try { window.print(); } catch { off(); } }
+async function asAct(id, what) { const a = asGet(id); if (!a) return; const note = ($('#as_note')?.value || '').trim(), err = h => { const e = $('#as_err'); if (e) e.innerHTML = h; }; let sv = null;
+  if (what === 'stop') { if (!note) return err('Write why it is stopped.');
+    sv = await asWrite(id, x => { if (x.status !== 'in') return false; x.status = 'stopped'; x.stop = { why: note, by: S.me, at: Date.now(), src: null }; x.log.push({ u: S.me, a: 'Stopped', at: Date.now(), n: note }); });
+    if (sv) await notify(asNoteTo(a), { title: `Stopped: ${asLabel(a)} (${a.proj})`, body: note + ' — ' + S.myName, href: '#asset-' + id }, 'as|' + id + '|stop|' + sv.log.length); }
+  else if (what === 'back') { const src = a.stop?.src, r = src && S.records.find(q => q.id === src.id);
+    if (r?.status === 'findings') return err(`Not yet — the inspection <a href="#rec-${esc(r.id)}">${esc(r.no || src.no || '')}</a> found defects and its findings are still open. Close its corrective actions and then its findings; then it can go back in service.`);
+    if (!note) return err('Write a note: what was checked or repaired.');
+    sv = await asWrite(id, x => { if (x.status !== 'stopped') return false; x.status = 'in'; x.stop = null; x.log.push({ u: S.me, a: 'Back in service', at: Date.now(), n: note }); });
+    if (sv) await notify(asNoteTo(a, [a.stop?.by]), { title: `Back in service: ${asLabel(a)} (${a.proj})`, body: note + ' — ' + S.myName, href: '#asset-' + id }, 'as|' + id + '|back|' + sv.log.length);
+    else err('Not put back in service — see the reason above.'); }
+  else if (what === 'move') { if (a.status === 'stopped') return err('A stopped item is not moved — put it back in service first.'); const to = $('#as_to')?.value; if (!to || to === a.proj) return err('Choose the project it moves to.');
+    sv = await asWrite(id, x => { x.proj = to; x.log.push({ u: S.me, a: 'Moved to ' + to, at: Date.now(), n: note }); }); }
+  else if (what === 'out') { if (!confirm(`Take ${asLabel(a)} off site? It can no longer be picked on a form.`)) return;
+    sv = await asWrite(id, x => { x.status = 'out'; x.log.push({ u: S.me, a: 'Taken off site', at: Date.now(), n: note }); }); }
+  else if (what === 'onsite') { if (a.stop && !asCanBoss(a.proj)) return err('It was stopped before it left the site — HSE or the construction manager brings it back.');
+    if (a.stop && !note) return err('Write a note: it was stopped before it left the site.');
+    sv = await asWrite(id, x => { if (x.status !== 'out') return false; x.status = x.stop ? 'stopped' : 'in'; x.log.push({ u: S.me, a: x.stop ? 'Back on site — still stopped' : 'Back on site', at: Date.now(), n: note }); }); }
+  if (sv) { S.dirty = null; toast({ stop: 'Stopped', back: 'Back in service', move: 'Moved', out: 'Taken off site', onsite: 'Back on site' }[what]); render(); } }
+async function asVoidCert(id, cid) { const why = ($('#as_vwhy')?.value || '').trim(); if (!why) { toast('Write why the certificate is wrong', 1); $('#as_vwhy')?.focus(); return; }
+  const sv = await asWrite(id, x => { const k = x.certs.find(q => q.id === cid); if (!k || k.void) return false; k.void = { by: S.me, at: Date.now(), why }; x.log.push({ u: S.me, a: 'Certificate voided', at: Date.now(), n: `${certName(k.t)} ${k.no || ''} — ${why}` }); });
+  if (sv) { S.asVoid = null; S.dirty = null; toast('Certificate voided'); render(); } }
+
+/* ================= the record screen: an approver sees the register's problems and cannot sign into a refusal ================= */
+// the database checks the links when the form goes live (review → active / approved, reinstated) — the last signature would be "Not saved"; say it before
+function asRecCheck(r, v) { const f = FORM[r.form]; if (!ASSET_LINK[r.form] || S.assetsNone || !['review', 'suspended', 'closing'].includes(r.status)) return;
+  if (!r.data || !('links' in r.data)) return;   // sent before the register (24): the database lets it finish as it was - so does the app
+  const P = assetRule(r.form, r.proj, r.data || {}, asGet, asToday()), end = workEnd(r.data || {}, asToday()), box = $('.band.actions', v); if (!box || (!P.bad.length && !P.warn.length)) return;
+  box.insertAdjacentHTML('afterbegin', `<div id="as_recp" class="asrecp">${P.bad.length ? '<p class="note bad"><b>Equipment / people from the register — cannot be approved as it is:</b><br>' + P.bad.map(p => esc(asWord(p, end))).join('<br>') + '<br>Return it so the originator picks another one, or renew the certificate first.</p>' : ''}${P.warn.map(p => `<p class="cn warn">${esc(asWord(p, end))}</p>`).join('')}</div>`);
+  // nobody signs a permit whose crane / operator cannot be used (the database itself checks the move into active / approved; the app is stricter on purpose)
+  if (P.bad.length && r.status === 'closing') $$('[data-a="cret"]', v).forEach(b => { b.disabled = true; b.title = 'Equipment / people from the register: see above - close it out, or stop the work'; });   // a returned close-out goes live again: the database checks it
+  if (P.bad.length) $$('[data-a="approve"], [data-a="reinstate"]', v).forEach(b => { b.disabled = true; b.title = 'Equipment / people from the register: see above'; }); }
+
+/* ================= the public card (not signed in): what the QR shows — no names, no files ================= */
+async function viewVerifyAsset(v, id) { if (!v || !S.sb) return; v.dataset.vaid = id;
+  if (!$('#vasset', v)) v.innerHTML = '<div class="band"><p class="empty">Checking…</p></div>';
+  const q = S.vaQ?.id === id && Date.now() - S.vaQ.at < 15000 ? S.vaQ : (S.vaQ = { id, at: Date.now(), p: (async () => { try { let r = await S.sb.rpc('verify_asset', { id }); if (r.error && rpcMissing(r.error)) r = await S.sb.rpc('verify_asset', { aid: id }); return r; } catch (e) { return { error: e }; } })() });
+  const r = await q.p, el = v.isConnected && v.dataset.vaid === id ? v : $(`[data-vaid="${CSS.escape(id)}"]`); if (!el) return;   // a repaint meanwhile: draw into the element that shows it now
+  const x = r.data && typeof r.data === 'object' ? r.data : null;
+  if (r.error || !x) { el.innerHTML = `<div class="band head" id="vasset"><div><h1>Not found</h1><p class="lede">This code does not match an item in the register. Do not use the equipment — contact HSE.</p></div></div>`; return; }
+  const certs = Array.isArray(x.certs) ? x.certs : [], need = x.kind === 'eq' ? EQ_TYPES[x.type]?.need || [] : null;
+  const bad = x.kind === 'eq' ? need.some(t => !certs.some(c => c.t === t && c.ok !== false)) : certs.length > 0 && certs.every(c => c.ok === false);   // equipment: its needed certificates; a person: every competence ended
+  const word = x.status === 'stopped' ? ['STOPPED', 'bad', 'Do not use — it was stopped by HSE / the site.'] : x.status === 'out' ? ['OFF SITE', 'done', 'Not on site — not to be used.']
+    : bad ? ['NOT VALID', 'bad', 'A certificate has expired — do not use it until it is renewed.'] : ['VALID', 'ok', 'In service, certificates valid.'];
+  const tn = x.kind === 'person' ? 'Person' : (EQ_TYPES[x.type]?.name || String(x.typeName || x.type || ''));
+  el.innerHTML = `<div class="band verify" id="vasset"><div class="vbox ${word[1]}"><span>${esc(word[0])}</span></div><p class="lede">${esc(word[2])}</p>
+    <h1>${esc(x.kind === 'person' ? (x.initials || '') : (x.no || ''))}</h1><p class="sub">${esc(tn)}</p>
+    <table class="kv"><tr><td>Project</td><td>${esc(x.proj || '')}</td></tr>${certs.map(c => `<tr><td>${esc(CERT_TYPES[c.t] || PC_TYPES[c.t] || c.name || c.t || '')}</td><td>${c.to ? 'to ' + esc(fmtD(c.to)) : ''} ${c.ok === false ? '<span class="flag bad">expired</span>' : '<span class="sub ok">✓</span>'}</td></tr>`).join('')}
+    ${x.kind !== 'person' ? `<tr><td>Last inspection</td><td>${x.lastInsp ? esc(fmtD(String(x.lastInsp).slice(0, 10))) : '—'}</td></tr>` : ''}<tr><td>Checked at</td><td>${esc(fmtDT(Date.now()))}</td></tr></table>
+    <p class="sub">GCC HSE Hub · live check · <a href="#inbox">Staff sign-in</a></p></div>`; }
+
+/* ================= "My actions", reminders, dashboard ================= */
+const AS_WATCH = ['HSE', 'CM', 'LS', 'LOG'];
+const asWatched = () => (S.assets || []).filter(a => a.status !== 'out' && (!S.proj || a.proj === S.proj) && (a.by === S.me || (a.uid && a.uid === S.me)
+  || (!isSub() && onProj(a.proj) && (S.admin || myProjects().includes(a.proj)) && actingRoles().some(r => AS_WATCH.includes(r)))));
+function asAttention() { const out = [];
+  for (const a of asWatched()) { const st = asState(a), ins = asInsp(a);
+    if (st.k === 'stopped') out.push({ a, k: 'stopped', w: 'Stopped: ' + (a.stop?.why || '') });
+    else if (st.k === 'expired' || st.k === 'missing') out.push({ a, k: 'expired', w: st.why.join(' · ') });
+    else if (st.k === 'soon') out.push({ a, k: 'soon', w: st.why.join(' · ') });
+    if (ins?.due && a.status === 'in') out.push({ a, k: 'insp', w: `Inspection due — ${FORM[ins.form]?.title || ins.form}${ins.last ? ', last ' + fmtD(asRecDate(ins.last)) : ''}` }); }
+  const o = { stopped: 0, expired: 1, insp: 2, soon: 3 }; return out.sort((x, y) => o[x.k] - o[y.k]); }
+function asLaneHTML() { if (isSub() || readOnly()) return ''; const list = asAttention(); if (!list.length) return '';
+  const pill = { stopped: ['Stopped', 'st-ret', 'ret'], expired: ['Expired', 'st-ret', 'ret'], insp: ['Inspection due', 'st-rev', 'rev'], soon: ['Expiring', 'st-rev', 'rev'] };
+  return `<div class="band lanes" id="aslane"><section class="lane"><h3>Certificates &amp; inspections <span class="n">${list.length}</span></h3><div class="cards">${list.slice(0, 40).map(({ a, k, w }) => `<a class="card ascard" data-st="${pill[k][2]}" href="#asset-${esc(a.id)}"><div class="cardh"><span class="fno">${esc(asTypeName(a))} · ${esc(a.proj)}</span><span class="pill ${pill[k][1]}">${esc(pill[k][0])}</span></div><b>${esc(asShort(a))}</b><span class="sub">${esc(w)}</span></a>`).join('')}</div></section></div>`; }
+function asRemindLine() { if (isSub() || readOnly()) return ''; const l = asAttention(), c = l.filter(x => ['expired', 'soon', 'stopped'].includes(x.k)).length, i = l.filter(x => x.k === 'insp').length; if (!c && !i) return '';
+  return `${c ? `<b>${c}</b> item(s) with a certificate expiring, expired or stopped` : ''}${c && i ? ' · ' : ''}${i ? `<b>${i}</b> inspection(s) due` : ''} — <a href="#assets">open the register</a>`; }
+function asDashHTML() { if (!(can('dashboard') || hasRole('HSE') || S.admin)) return ''; const live = asVisible().filter(a => a.status !== 'out'); if (!live.length) return '';
+  const by = {}; live.forEach(a => { const o = by[a.proj] ||= { valid: 0, soon: 0, expired: 0, stopped: 0, ppl: 0, n: 0 }, k = (x => x === 'missing' ? 'expired' : x)(asState(a).k); if (a.kind === 'eq') { o[k]++; o.n++; } else if (k === 'expired') o.ppl++; });
+  return `<div class="band" id="asdash"><h2>Equipment &amp; competences</h2><div class="scroll"><table class="league"><thead><tr><th>Project</th><th>Equipment</th><th>Valid</th><th>Expiring ≤ 30 d</th><th>Expired</th><th>Stopped</th><th>People with expired competences</th></tr></thead><tbody>${Object.keys(by).sort().map(p => { const o = by[p];
+    return `<tr><td><b>${esc(p)}</b> <span class="sub">${esc(projName(p))}</span></td><td>${o.n}</td><td>${o.valid}</td><td>${o.soon}</td><td class="${o.expired ? 'hneg' : ''}" style="--a:${o.expired ? .35 : 0}">${o.expired}</td><td class="${o.stopped ? 'hneg' : ''}" style="--a:${o.stopped ? .35 : 0}">${o.stopped}</td><td class="${o.ppl ? 'hneg' : ''}" style="--a:${o.ppl ? .35 : 0}">${o.ppl}</td></tr>`; }).join('')}</tbody></table></div>${route() === 'assets' ? '' : '<p><a href="#assets">Open the register</a></p>'}</div>`; }
+
+/* ================= after load: the database follows the certificates (once per session per staff user) ================= */
+async function asCertWatch() { if (!S.sb?.rpc || !S.me || isSub() || !approved()) return; const k = 'gcc-cw-' + S.me;
+  try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch {}
+  try { const r = await S.sb.rpc('cert_watch'); if (r.error) { if (!rpcMissing(r.error)) console.warn('cert_watch:', r.error.message); return; }   // a database without 24: nothing to follow yet
+    S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); if (+r.data > 0) loadNotes(); } catch {} }   // flush every time: the 08:00 cron makes notices with nobody to push them
+function asBoot() { asCertWatch(); }
+// new data from the table: an open editor redraws only its register box (never the form); everything else repaints as usual
+function asOnData() { if (S.editing && $('#as_box')) asBoxRefresh(); }
+
+/* ---- one listener for the keys of these screens (they are redrawn often; nothing to re-bind) ---- */
+document.addEventListener('click', e => { const b = e.target.closest('button, a'); if (!b || b.closest('#asdlg')) return;
+  if (b.dataset.asopen) { try { S.grab?.(); } catch {} S.asUI = { open: b.dataset.asopen, q: '' }; asBoxRefresh(); $(`[data-asq="${b.dataset.asopen}"]`)?.focus(); return; }
+  if (b.matches('[data-asclose]')) { S.asUI = { open: null, q: '' }; asBoxRefresh(); return; }
+  if (b.dataset.aspick) { if (b.disabled) return; asPick(b.dataset.slot, b.dataset.aspick); return; }
+  if (b.dataset.asrm) { asUnpick(b.dataset.slot, b.dataset.asrm); return; }
+  if (b.dataset.asnew) { const d = S.draft, f = d && FORM[d.form], s = (ASSET_LINK[f?.id] || []).find(x => x.slot === b.dataset.asnew); if (!s) return; try { S.grab?.(); Draft.save(S.editing, d); } catch {}
+    asOpenDlg({ mode: 'new', kind: s.kind, types: s.kind === 'eq' ? s.types : null, comp: s.comp || null, proj: d.proj, done: id => asPick(s.slot, id) }); return; }
+  if (b.dataset.asrenew) { const inEd = !!b.closest('#as_box'); if (inEd) { try { S.grab?.(); Draft.save(S.editing, S.draft); } catch {} }
+    asOpenDlg({ mode: 'cert', aid: b.dataset.asrenew, t: b.dataset.t || '', done: id => { if (inEd) asRefill(id); else { S.dirty = null; render(); } } }); return; }
+  if (b.matches('[data-asfill]')) { asFillReg(); return; }
+  if (b.dataset.asreg) { asOpenDlg({ mode: 'new', kind: b.dataset.asreg, proj: S.proj, done: id => { location.hash = 'asset-' + id; } }); return; }
+  const pg = route().startsWith('asset-') ? route().slice(6) : null; if (!pg) return;
+  if (b.id === 'as_print') { asPrintSticker(); return; }
+  if (b.dataset.asx) { b.disabled = true; asAct(pg, b.dataset.asx).finally(() => { if (b.isConnected) b.disabled = false; }); return; }
+  if (b.dataset.asvoid) { S.asVoid = b.dataset.asvoid; S.dirty = null; render(); $('#as_vwhy')?.focus(); return; }
+  if (b.matches('[data-asvoidno]')) { S.asVoid = null; S.dirty = null; render(); return; }
+  if (b.dataset.asvoidok) { asVoidCert(pg, b.dataset.asvoidok); } });
+document.addEventListener('input', e => { const s = e.target?.dataset?.asq; if (!s) return; S.asUI.q = e.target.value; const d = S.draft, f = d && FORM[d.form], sl = (ASSET_LINK[f?.id] || []).find(x => x.slot === s), box = $('#asits_' + s); if (sl && box) box.innerHTML = asItemsHTML(f, d, sl); });
+
+/* ---- words (Arabic, Hindi) — only keys the app does not have yet: a word already in the dictionaries keeps its meaning there ---- */
+function asWordsAdd(dict, o) { Object.entries(o).forEach(([k, v]) => { if (!(k in dict)) dict[k] = v; }); }
+asWordsAdd(I18N.ar, { 'Equipment & competences': 'المعدات والكفاءات', 'Equipment': 'المعدات', 'People': 'الأفراد', 'Valid': 'سارية', 'Expiring ≤ 30 d': 'تنتهي خلال 30 يوماً', 'Expired': 'منتهية', 'Stopped': 'موقوفة', 'Off site': 'خارج الموقع',
+  '+ Register equipment': '+ تسجيل معدة', '+ Add a person': '+ إضافة شخص', 'Register equipment': 'تسجيل معدة', 'Add a person': 'إضافة شخص', 'Renew / add a certificate': 'تجديد / إضافة شهادة', '+ Renew / add certificate': '+ تجديد / إضافة شهادة', 'Renew / add certificate': 'تجديد / إضافة شهادة',
+  'One register per project: the equipment and the people’s competences, each with its certificates. Registered once — then the forms pick them and the system follows the certificates.': 'سجل واحد لكل مشروع: المعدات وكفاءات الأفراد، ولكلٍّ شهاداته. يُسجَّل مرة واحدة — ثم تختاره النماذج ويتابع النظام الشهادات.',
+  'All types': 'كل الأنواع', 'All competences': 'كل الكفاءات', 'On site': 'في الموقع', 'Nothing matches.': 'لا يوجد ما يطابق.', 'Nothing registered yet.': 'لا يوجد شيء مسجّل بعد.',
+  'Search no., make, type, company…': 'ابحث بالرقم أو الطراز أو النوع أو الشركة…', 'Search name, employee no., trade, company…': 'ابحث بالاسم أو الرقم الوظيفي أو المهنة أو الشركة…', 'No.': 'رقم', 'Type': 'النوع', 'Make / model · SWL': 'الطراز · الحمولة الآمنة', 'Owner': 'المالك', 'Certificates': 'الشهادات', 'Last inspection': 'آخر فحص', 'Name': 'الاسم', 'Trade': 'المهنة', 'Company': 'الشركة', 'Competences': 'الكفاءات',
+  'Certificates now': 'الشهادات الحالية', 'Competences now': 'الكفاءات الحالية', 'needed to use it': 'مطلوبة للاستخدام', 'No certificate': 'لا توجد شهادة', 'missing': 'غير موجودة', 'No certificate on file.': 'لا توجد شهادة مسجّلة.', 'Certificate history': 'سجل الشهادات', 'Void': 'إلغاء', 'Voided': 'ملغاة', 'Why is it wrong?': 'لماذا هي خاطئة؟',
+  'Inspections': 'الفحوصات', 'No inspection links it yet.': 'لا يوجد فحص مرتبط بها بعد.', 'Permits that used it': 'التصاريح التي استخدمتها', 'None yet.': 'لا شيء بعد.', 'Start one': 'ابدأ فحصاً', 'Log': 'السجل', 'Print sticker': 'طباعة الملصق', 'Scan to check': 'امسح للتحقق',
+  'Stop — do not use': 'إيقاف — ممنوع الاستخدام', 'Back in service': 'إعادة للخدمة', 'Move': 'نقل', 'Move to project…': 'نقل إلى مشروع…', 'Take off site': 'إخراج من الموقع', 'Reason / note — needed to stop it or put it back in service': 'السبب / ملاحظة — مطلوبة للإيقاف أو الإعادة للخدمة',
+  'Write why it is stopped.': 'اكتب سبب الإيقاف.', 'Write a note: what was checked or repaired.': 'اكتب ملاحظة: ما الذي تم فحصه أو إصلاحه.', 'Choose the project it moves to.': 'اختر المشروع المنقول إليه.', 'Moved': 'تم النقل', 'Taken off site': 'أُخرج من الموقع', 'Certificate voided': 'أُلغيت الشهادة', 'Certificate saved': 'حُفظت الشهادة',
+  'Equipment & people from the register': 'المعدات والأفراد من السجل', 'Pick from the register': 'اختر من السجل', '+ Add another': '+ أضف آخر', 'Change': 'تغيير', '+ Register new': '+ تسجيل جديد', 'Open the item': 'افتح العنصر', 'Fill from the register': 'املأ من السجل', 'Search by no., name or type': 'ابحث بالرقم أو الاسم أو النوع',
+  'Pick them here — the form’s own fields fill themselves, and every certificate is checked against the day the work ends.': 'اخترها هنا — تمتلئ حقول النموذج تلقائياً، وتُفحص كل شهادة مقابل يوم انتهاء العمل.', 'Choose the project first — only its items can be used.': 'اختر المشروع أولاً — لا يُستخدم إلا ما هو مسجّل عليه.',
+  'Cannot submit — equipment or people from the register:': 'لا يمكن الإرسال — معدات أو أفراد من السجل:', 'Pick another one, or renew the certificate first.': 'اختر غيره، أو جدّد الشهادة أولاً.', 'Nothing in the register matches.': 'لا يوجد في السجل ما يطابق.', 'The register is empty — register the first one.': 'السجل فارغ — سجّل أول عنصر.',
+  'Crane': 'الرافعة', 'Operator': 'المشغّل', 'Riggers': 'عمال الربط', 'Lifting crew': 'طاقم الرفع', 'Lifting accessories': 'ملحقات الرفع', 'Vehicle / equipment': 'المركبة / المعدة', 'Driver / operator': 'السائق / المشغّل', 'Air compressor': 'ضاغط الهواء', 'Generator': 'المولّد', 'Concrete pump': 'مضخة الخرسانة', 'Plant / equipment': 'الآلية / المعدة',
+  'Plant / registration / serial no.': 'رقم المعدة / التسجيل / التسلسلي', 'Make / model': 'الطراز', 'SWL': 'الحمولة الآمنة', 'Full name': 'الاسم الكامل', 'Employee no.': 'الرقم الوظيفي', 'Account in the system': 'الحساب في النظام', '(optional)': '(اختياري)', 'Owned by': 'المالك', 'Employed by': 'جهة العمل', 'Hired': 'مستأجرة', 'Hired / agency': 'مستأجر / وكالة', 'Sub-contractor': 'مقاول باطن',
+  'Certificate': 'الشهادة', 'Competence': 'الكفاءة', 'Issued by': 'جهة الإصدار', 'Valid from': 'ساري من', 'Valid to': 'ساري حتى', '📷 Camera': '📷 الكاميرا', '📎 File': '📎 ملف', 'No file yet — the certificate itself is required': 'لا يوجد ملف بعد — الشهادة نفسها مطلوبة', 'Remove': 'حذف', '+ Add another certificate': '+ أضف شهادة أخرى', '+ Add a competence': '+ أضف كفاءة', 'Save': 'حفظ', 'Save the certificate': 'حفظ الشهادة', 'Ready to save.': 'جاهز للحفظ.', 'None added.': 'لم يُضف شيء.',
+  'Once registered it stays in the system: the forms pick it, and the system follows its certificates.': 'بعد التسجيل يبقى في النظام: تختاره النماذج ويتابع النظام شهاداته.', 'Not in your register': 'ليس في سجلك', 'Checking…': 'جارٍ التحقق…', 'Not found': 'غير موجود', 'STOPPED': 'موقوفة', 'OFF SITE': 'خارج الموقع', 'NOT VALID': 'غير سارية',
+  'Do not use — it was stopped by HSE / the site.': 'ممنوع الاستخدام — أوقفها مسؤول السلامة / الموقع.', 'Not on site — not to be used.': 'ليست في الموقع — ممنوع الاستخدام.', 'A certificate has expired — do not use it until it is renewed.': 'انتهت شهادة — لا تُستخدم حتى تُجدّد.', 'In service, certificates valid.': 'في الخدمة، والشهادات سارية.', 'Person': 'شخص',
+  'Certificates & inspections': 'الشهادات والفحوصات', 'Expiring': 'تنتهي قريباً', 'Inspection due': 'فحص مستحق', 'Equipment & competences:': 'المعدات والكفاءات:', 'People with expired competences': 'أفراد بكفاءات منتهية', 'Open the register': 'افتح السجل', 'open the register': 'افتح السجل', 'expires today': 'تنتهي اليوم', 'no date': 'بلا تاريخ', 'day left': 'يوم متبقٍ', 'days left': 'أيام متبقية', 'Registered': 'مسجّل', 'Certificate missing': 'الشهادة غير موجودة', 'Add its certificate': 'أضف شهادتها', 'Back on site': 'عاد إلى الموقع', 'Note': 'ملاحظة', 'Certificate added': 'أُضيفت شهادة' });
+asWordsAdd(I18N.hi, { 'Equipment & competences': 'उपकरण और योग्यताएँ', 'Equipment': 'उपकरण', 'People': 'लोग', 'Valid': 'मान्य', 'Expiring ≤ 30 d': '30 दिन में खत्म', 'Expired': 'समय खत्म', 'Stopped': 'रोका गया', 'Off site': 'साइट से बाहर',
+  '+ Register equipment': '+ उपकरण दर्ज करें', '+ Add a person': '+ व्यक्ति जोड़ें', 'Register equipment': 'उपकरण दर्ज करें', 'Add a person': 'व्यक्ति जोड़ें', 'Renew / add a certificate': 'प्रमाणपत्र नवीनीकरण / जोड़ें', '+ Renew / add certificate': '+ प्रमाणपत्र नवीनीकरण / जोड़ें', 'Renew / add certificate': 'प्रमाणपत्र नवीनीकरण / जोड़ें',
+  'One register per project: the equipment and the people’s competences, each with its certificates. Registered once — then the forms pick them and the system follows the certificates.': 'हर प्रोजेक्ट का एक रजिस्टर: उपकरण और लोगों की योग्यताएँ, हर एक अपने प्रमाणपत्रों के साथ। एक बार दर्ज — फिर फ़ॉर्म इन्हें चुनते हैं और सिस्टम प्रमाणपत्रों पर नज़र रखता है।',
+  'All types': 'सभी प्रकार', 'All competences': 'सभी योग्यताएँ', 'On site': 'साइट पर', 'Nothing matches.': 'कुछ मेल नहीं खाता।', 'Nothing registered yet.': 'अभी कुछ दर्ज नहीं।',
+  'Search no., make, type, company…': 'नंबर, मेक, प्रकार, कंपनी खोजें…', 'Search name, employee no., trade, company…': 'नाम, कर्मचारी नं., ट्रेड, कंपनी खोजें…', 'No.': 'नं.', 'Type': 'प्रकार', 'Make / model · SWL': 'मेक / मॉडल · SWL', 'Owner': 'मालिक', 'Certificates': 'प्रमाणपत्र', 'Last inspection': 'पिछला निरीक्षण', 'Name': 'नाम', 'Trade': 'ट्रेड', 'Company': 'कंपनी', 'Competences': 'योग्यताएँ',
+  'Certificates now': 'अभी के प्रमाणपत्र', 'Competences now': 'अभी की योग्यताएँ', 'needed to use it': 'इस्तेमाल के लिए ज़रूरी', 'No certificate': 'कोई प्रमाणपत्र नहीं', 'missing': 'नहीं है', 'No certificate on file.': 'कोई प्रमाणपत्र दर्ज नहीं।', 'Certificate history': 'प्रमाणपत्र इतिहास', 'Void': 'रद्द करें', 'Voided': 'रद्द', 'Why is it wrong?': 'यह गलत क्यों है?',
+  'Inspections': 'निरीक्षण', 'No inspection links it yet.': 'अभी कोई निरीक्षण इससे जुड़ा नहीं।', 'Permits that used it': 'इसे इस्तेमाल करने वाले परमिट', 'None yet.': 'अभी कोई नहीं।', 'Start one': 'एक शुरू करें', 'Log': 'लॉग', 'Print sticker': 'स्टिकर प्रिंट करें', 'Scan to check': 'जाँचने के लिए स्कैन करें',
+  'Stop — do not use': 'रोकें — इस्तेमाल न करें', 'Back in service': 'फिर से सेवा में', 'Move': 'ले जाएँ', 'Move to project…': 'प्रोजेक्ट में ले जाएँ…', 'Take off site': 'साइट से हटाएँ', 'Reason / note — needed to stop it or put it back in service': 'कारण / नोट — रोकने या फिर सेवा में लाने के लिए ज़रूरी',
+  'Write why it is stopped.': 'लिखें कि इसे क्यों रोका गया।', 'Write a note: what was checked or repaired.': 'नोट लिखें: क्या जाँचा या ठीक किया गया।', 'Choose the project it moves to.': 'वह प्रोजेक्ट चुनें जहाँ यह जा रहा है।', 'Moved': 'ले जाया गया', 'Taken off site': 'साइट से हटाया गया', 'Certificate voided': 'प्रमाणपत्र रद्द', 'Certificate saved': 'प्रमाणपत्र सेव',
+  'Equipment & people from the register': 'रजिस्टर से उपकरण और लोग', 'Pick from the register': 'रजिस्टर से चुनें', '+ Add another': '+ और जोड़ें', 'Change': 'बदलें', '+ Register new': '+ नया दर्ज करें', 'Open the item': 'आइटम खोलें', 'Fill from the register': 'रजिस्टर से भरें', 'Search by no., name or type': 'नंबर, नाम या प्रकार से खोजें',
+  'Pick them here — the form’s own fields fill themselves, and every certificate is checked against the day the work ends.': 'यहाँ चुनें — फ़ॉर्म के खाने अपने-आप भर जाते हैं, और हर प्रमाणपत्र काम खत्म होने के दिन से जाँचा जाता है।', 'Choose the project first — only its items can be used.': 'पहले प्रोजेक्ट चुनें — सिर्फ़ उसी के आइटम इस्तेमाल हो सकते हैं।',
+  'Cannot submit — equipment or people from the register:': 'भेज नहीं सकते — रजिस्टर के उपकरण या लोग:', 'Pick another one, or renew the certificate first.': 'दूसरा चुनें, या पहले प्रमाणपत्र नवीनीकरण करें।', 'Nothing in the register matches.': 'रजिस्टर में कुछ मेल नहीं खाता।', 'The register is empty — register the first one.': 'रजिस्टर खाली है — पहला दर्ज करें।',
+  'Crane': 'क्रेन', 'Operator': 'ऑपरेटर', 'Riggers': 'रिगर', 'Lifting crew': 'लिफ्टिंग टीम', 'Lifting accessories': 'लिफ्टिंग एक्सेसरीज़', 'Vehicle / equipment': 'वाहन / उपकरण', 'Driver / operator': 'ड्राइवर / ऑपरेटर', 'Air compressor': 'एयर कंप्रेसर', 'Generator': 'जनरेटर', 'Concrete pump': 'कंक्रीट पंप', 'Plant / equipment': 'प्लांट / उपकरण',
+  'Plant / registration / serial no.': 'प्लांट / रजिस्ट्रेशन / सीरियल नं.', 'Make / model': 'मेक / मॉडल', 'SWL': 'SWL', 'Full name': 'पूरा नाम', 'Employee no.': 'कर्मचारी नं.', 'Account in the system': 'सिस्टम में खाता', '(optional)': '(वैकल्पिक)', 'Owned by': 'मालिक', 'Employed by': 'नियोक्ता', 'Hired': 'किराये पर', 'Hired / agency': 'किराये पर / एजेंसी', 'Sub-contractor': 'सब-कॉन्ट्रैक्टर',
+  'Certificate': 'प्रमाणपत्र', 'Competence': 'योग्यता', 'Issued by': 'जारी करने वाला', 'Valid from': 'कब से मान्य', 'Valid to': 'कब तक मान्य', '📷 Camera': '📷 कैमरा', '📎 File': '📎 फ़ाइल', 'No file yet — the certificate itself is required': 'अभी कोई फ़ाइल नहीं — प्रमाणपत्र ज़रूरी है', 'Remove': 'हटाएँ', '+ Add another certificate': '+ और प्रमाणपत्र जोड़ें', '+ Add a competence': '+ योग्यता जोड़ें', 'Save': 'सेव करें', 'Save the certificate': 'प्रमाणपत्र सेव करें', 'Ready to save.': 'सेव के लिए तैयार।', 'None added.': 'कुछ नहीं जोड़ा।',
+  'Once registered it stays in the system: the forms pick it, and the system follows its certificates.': 'एक बार दर्ज होने पर यह सिस्टम में रहता है: फ़ॉर्म इसे चुनते हैं और सिस्टम इसके प्रमाणपत्रों पर नज़र रखता है।', 'Not in your register': 'आपके रजिस्टर में नहीं', 'Checking…': 'जाँच हो रही है…', 'Not found': 'नहीं मिला', 'STOPPED': 'रोका गया', 'OFF SITE': 'साइट से बाहर', 'NOT VALID': 'मान्य नहीं',
+  'Do not use — it was stopped by HSE / the site.': 'इस्तेमाल न करें — HSE / साइट ने इसे रोका है।', 'Not on site — not to be used.': 'साइट पर नहीं — इस्तेमाल न करें।', 'A certificate has expired — do not use it until it is renewed.': 'एक प्रमाणपत्र की वैधता खत्म — नवीनीकरण तक इस्तेमाल न करें।', 'In service, certificates valid.': 'सेवा में, प्रमाणपत्र मान्य।', 'Person': 'व्यक्ति',
+  'Certificates & inspections': 'प्रमाणपत्र और निरीक्षण', 'Expiring': 'जल्द खत्म', 'Inspection due': 'निरीक्षण बाकी', 'People with expired competences': 'खत्म योग्यता वाले लोग', 'Open the register': 'रजिस्टर खोलें', 'open the register': 'रजिस्टर खोलें', 'expires today': 'आज खत्म', 'no date': 'तारीख नहीं', 'day left': 'दिन बाकी', 'days left': 'दिन बाकी', 'Registered': 'दर्ज', 'Certificate missing': 'प्रमाणपत्र नहीं है', 'Add its certificate': 'इसका प्रमाणपत्र जोड़ें', 'Back on site': 'फिर साइट पर', 'Note': 'नोट', 'Certificate added': 'प्रमाणपत्र जोड़ा गया' });
+// sentences with names, numbers and dates: the same words, built around them
+// (names of equipment types, certificates and competences stay in English, like the form names on the paper)
+const AS_CERT_RX = new RegExp('^(.+) has no (' + Object.values(CERT_TYPES).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')$');
+RX.ar.push([/^Only one (.+) can be picked$/, (m, T) => 'يُختار ' + T(m[1]) + ' واحد فقط'], [/^Pick the (.+) from the register$/, (m, T) => 'اختر ' + T(m[1]) + ' من السجل'], [/^(.+) is off site$/, m => m[1] + ' خارج الموقع'], [/^(.+) is stopped: (.+)$/, m => m[1] + ' موقوفة: ' + m[2]],
+  [/^(.+) is on another project \((.+)\)$/, m => m[1] + ' على مشروع آخر (' + m[2] + ')'], [/^(.+) has no current (.+) competence$/, m => m[1] + ' ليست لديه كفاءة سارية: ' + m[2]], [AS_CERT_RX, m => m[1] + ' بلا ' + m[2]],
+  [/^(.+): (.+) (?:ended|ends) on (.+) — before the work ends \((.+)\)$/, m => `${m[1]}: ${m[2]} تنتهي في ${m[3]} — قبل انتهاء العمل (${m[4]})`], [/^(.+): (.+) expires in (\d+) days?$/, m => `${m[1]}: ${m[2]} تنتهي خلال ${m[3]} يوم`],
+  [/^expired (\d+) days? ago$/, m => `انتهت منذ ${m[1]} يوم`], [/^(\d+) days? left$/, m => `متبقٍ ${m[1]} يوم`], [/^Still needed: (.+)$/, (m, T) => 'ما زال مطلوباً: ' + T(m[1])]);
+RX.hi.push([/^Only one (.+) can be picked$/, (m, T) => 'सिर्फ़ एक ' + T(m[1]) + ' चुना जा सकता है'], [/^Pick the (.+) from the register$/, (m, T) => 'रजिस्टर से ' + T(m[1]) + ' चुनें'], [/^(.+) is off site$/, m => m[1] + ' साइट से बाहर है'], [/^(.+) is stopped: (.+)$/, m => m[1] + ' रोका गया है: ' + m[2]],
+  [/^(.+) is on another project \((.+)\)$/, m => m[1] + ' दूसरे प्रोजेक्ट पर है (' + m[2] + ')'], [/^(.+) has no current (.+) competence$/, m => m[1] + ' के पास मान्य योग्यता नहीं: ' + m[2]], [AS_CERT_RX, m => m[1] + ' के पास नहीं: ' + m[2]],
+  [/^(.+): (.+) (?:ended|ends) on (.+) — before the work ends \((.+)\)$/, m => `${m[1]}: ${m[2]} ${m[3]} को खत्म — काम खत्म होने (${m[4]}) से पहले`], [/^(.+): (.+) expires in (\d+) days?$/, m => `${m[1]}: ${m[2]} ${m[3]} दिन में खत्म`],
+  [/^expired (\d+) days? ago$/, m => `${m[1]} दिन पहले खत्म`], [/^(\d+) days? left$/, m => `${m[1]} दिन बाकी`], [/^Still needed: (.+)$/, (m, T) => 'अभी ज़रूरी: ' + T(m[1])]);
+// the pieces of the messages ("Still needed: …", "Pick the crane …", uploads, the record screen, the public card)
+asWordsAdd(I18N.ar, { 'the type': 'النوع', 'the plant / registration / serial no.': 'رقم المعدة / التسجيل / التسلسلي', 'the full name': 'الاسم الكامل', 'the project': 'المشروع', 'the company': 'الشركة', 'its number': 'رقمها', 'valid to': 'ساري حتى',
+  'the certificate itself (photo or PDF)': 'الشهادة نفسها (صورة أو PDF)', 'a competence with its certificate': 'كفاءة مع شهادتها', 'a certificate': 'شهادة', 'Saving…': 'جارٍ الحفظ…', 'Uploading the certificate(s)…': 'جارٍ رفع الشهادات…', 'It is already in the register.': 'إنه مسجّل بالفعل.',
+  'No connection — certificates are uploaded online only.': 'لا يوجد اتصال — تُرفع الشهادات عبر الإنترنت فقط.', 'Renew': 'تجديد', 'Add it': 'أضفها', 'Back on site — still stopped': 'عاد للموقع — ما زال موقوفاً', 'Inspection due': 'فحص مستحق',
+  'Equipment / people from the register — cannot be approved as it is:': 'معدات / أفراد من السجل — لا يمكن الاعتماد كما هو:', 'Return it so the originator picks another one, or renew the certificate first.': 'أعده ليختار المنشئ غيره، أو جدّد الشهادة أولاً.',
+  'It was stopped before it left the site — HSE or the construction manager brings it back.': 'أُوقف قبل خروجه من الموقع — يعيده مسؤول السلامة أو مدير الإنشاءات.', 'Write a note: it was stopped before it left the site.': 'اكتب ملاحظة: أُوقف قبل خروجه من الموقع.',
+  'A stopped item is not moved — put it back in service first.': 'لا يُنقل عنصر موقوف — أعده للخدمة أولاً.', 'This code does not match an item in the register. Do not use the equipment — contact HSE.': 'هذا الرمز لا يطابق أي عنصر في السجل. لا تستخدم المعدة — تواصل مع السلامة.',
+  'Checked at': 'وقت التحقق', 'expired': 'منتهية', 'Add its certificate': 'أضف شهادتها', 'Open the item': 'افتح العنصر',
+  'crane': 'الرافعة', 'operator': 'المشغّل', 'riggers': 'عمال الربط', 'lifting crew': 'طاقم الرفع', 'lifting accessories': 'ملحقات الرفع', 'vehicle / equipment': 'المركبة / المعدة', 'driver / operator': 'السائق / المشغّل', 'air compressor': 'ضاغط الهواء', 'generator': 'المولّد', 'concrete pump': 'مضخة الخرسانة', 'plant / equipment': 'الآلية / المعدة', 'equipment': 'المعدة' });
+asWordsAdd(I18N.hi, { 'the type': 'प्रकार', 'the plant / registration / serial no.': 'प्लांट / रजिस्ट्रेशन / सीरियल नं.', 'the full name': 'पूरा नाम', 'the project': 'प्रोजेक्ट', 'the company': 'कंपनी', 'its number': 'उसका नंबर', 'valid to': 'कब तक मान्य',
+  'the certificate itself (photo or PDF)': 'प्रमाणपत्र खुद (फ़ोटो या PDF)', 'a competence with its certificate': 'प्रमाणपत्र के साथ एक योग्यता', 'a certificate': 'एक प्रमाणपत्र', 'Saving…': 'सेव हो रहा है…', 'Uploading the certificate(s)…': 'प्रमाणपत्र अपलोड हो रहे हैं…', 'It is already in the register.': 'यह पहले से रजिस्टर में है।',
+  'No connection — certificates are uploaded online only.': 'कनेक्शन नहीं — प्रमाणपत्र सिर्फ़ ऑनलाइन अपलोड होते हैं।', 'Renew': 'नवीनीकरण', 'Add it': 'जोड़ें', 'Back on site — still stopped': 'फिर साइट पर — अभी भी रोका गया', 'Inspection due': 'निरीक्षण बाकी',
+  'Equipment / people from the register — cannot be approved as it is:': 'रजिस्टर के उपकरण / लोग — ऐसे मंज़ूर नहीं हो सकता:', 'Return it so the originator picks another one, or renew the certificate first.': 'लौटाएँ ताकि बनाने वाला दूसरा चुने, या पहले प्रमाणपत्र नवीनीकरण करें।',
+  'It was stopped before it left the site — HSE or the construction manager brings it back.': 'साइट छोड़ने से पहले इसे रोका गया था — HSE या कंस्ट्रक्शन मैनेजर इसे वापस लाते हैं।', 'Write a note: it was stopped before it left the site.': 'नोट लिखें: साइट छोड़ने से पहले इसे रोका गया था।',
+  'A stopped item is not moved — put it back in service first.': 'रोका गया आइटम नहीं ले जाया जाता — पहले फिर सेवा में लाएँ।', 'This code does not match an item in the register. Do not use the equipment — contact HSE.': 'यह कोड रजिस्टर के किसी आइटम से मेल नहीं खाता। उपकरण इस्तेमाल न करें — HSE से संपर्क करें।',
+  'Checked at': 'जाँच का समय', 'expired': 'समय खत्म', 'Add its certificate': 'इसका प्रमाणपत्र जोड़ें', 'Open the item': 'आइटम खोलें',
+  'crane': 'क्रेन', 'operator': 'ऑपरेटर', 'riggers': 'रिगर', 'lifting crew': 'लिफ्टिंग टीम', 'lifting accessories': 'लिफ्टिंग एक्सेसरीज़', 'vehicle / equipment': 'वाहन / उपकरण', 'driver / operator': 'ड्राइवर / ऑपरेटर', 'air compressor': 'एयर कंप्रेसर', 'generator': 'जनरेटर', 'concrete pump': 'कंक्रीट पंप', 'plant / equipment': 'प्लांट / उपकरण', 'equipment': 'उपकरण' });
+RX.ar.push([/^Inspection due \((.+)\)$/, m => 'فحص مستحق (' + m[1] + ')'], [/^Upload failed: (.+)$/, m => 'فشل الرفع: ' + m[1]], [/^Not saved: (.+)$/, m => 'لم يُحفظ: ' + m[1]],
+  [/^(.+) every (\d+) days? — (?:last on (.+)|none yet) — (?:overdue by (\d+) days?|next due in (\d+) days?)\.?$/, m => `${m[1]} كل ${m[2]} يوم — ${m[3] ? 'آخر فحص ' + m[3] : 'لا يوجد بعد'} — ${m[4] ? 'متأخر ' + m[4] + ' يوم' : 'التالي خلال ' + m[5] + ' يوم'}.`]);
+RX.hi.push([/^Inspection due \((.+)\)$/, m => 'निरीक्षण बाकी (' + m[1] + ')'], [/^Upload failed: (.+)$/, m => 'अपलोड विफल: ' + m[1]], [/^Not saved: (.+)$/, m => 'सेव नहीं हुआ: ' + m[1]],
+  [/^(.+) every (\d+) days? — (?:last on (.+)|none yet) — (?:overdue by (\d+) days?|next due in (\d+) days?)\.?$/, m => `${m[1]} हर ${m[2]} दिन — ${m[3] ? 'पिछला ' + m[3] : 'अभी कोई नहीं'} — ${m[4] ? m[4] + ' दिन देरी' : 'अगला ' + m[5] + ' दिन में'}।`]);
+// the tables and the rule of x950 as page globals: tests/mock_supa.js (the database on the test bench) runs the same rule (public data, nothing of the company's)
+Object.assign(window, { EQ_TYPES, CERT_TYPES, PC_TYPES, ASSET_LINK, ASSET_REG, assetRule, certNow, workEnd });
+window.__as = { asExpiryProblems, asGet, asState, asInsp, asAttention, assetFill, asApplyFill, asWord, asProblems, asSubmitHTML, asCerts, asOpenDlg, asUUID };   // for tests/test_assets.py
 
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
