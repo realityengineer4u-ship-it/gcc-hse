@@ -2215,9 +2215,10 @@ const Store = {
   },
   // the row itself, straight to the database. Returns { data } as the database stored it (it may renumber a record), or { error, net } — net: no connection, worth trying again
   async write(coll, id, data, opt = {}) { const now = new Date().toISOString(); let hit, error;
-    try { if (!opt.insertOnly) ({ data: hit, error } = await S.sb.from(coll).update({ data, updated_at: now }).eq('id', id).select('id,data'));
+    const via = opt.via || S.via, vh = q => via && typeof q.setHeader === 'function' ? q.setHeader('x-hse-via', via) : q;   // a change confirmed on a chat card: the label for the activity log (x996, supabase/30)
+    try { if (!opt.insertOnly) ({ data: hit, error } = await vh(S.sb.from(coll).update({ data, updated_at: now }).eq('id', id).select('id,data')));
       if (!error && !(hit || []).length && opt.updateOnly) error = { code: '42501', message: 'you cannot change this item (no access, or it is no longer there)' };   // assets: an update the rules refuse is never retried as an insert (its "duplicate key" would hide the reason)
-      if (!error && !(hit || []).length && !opt.updateOnly) { const q = S.sb.from(coll).insert({ id, data, updated_at: now }); ({ data: hit, error } = coll === 'records' || coll === 'assets' ? await q.select('id,data') : await q); }
+      if (!error && !(hit || []).length && !opt.updateOnly) { const q = S.sb.from(coll).insert({ id, data, updated_at: now }); ({ data: hit, error } = coll === 'records' || coll === 'assets' ? await vh(q.select('id,data')) : await vh(q)); }
     } catch (e) { error = e; }
     return error ? { error, net: !/^[0-9A-Z]{5}$/.test(error.code || '') && /fetch|network|Failed|Load failed/i.test(error.message || String(error)) } : { data: hit?.[0]?.data || data }; },
   // opt.fu = what must follow once the row is really saved (notifications, corrective actions): done at once when online, kept with the queued row when not
@@ -2435,22 +2436,23 @@ function canAct(r) { if (!r) return {}; const f = FORM[r.form], fl = flowOf(f, r
 async function followRecord(id, sv, fu) { await notifyRecord(id, sv, fu);
   if (['findings', 'recorded', 'approved', 'active'].includes(sv.status) && ['submit', 'approve'].includes(fu?.act)) { const n = await raiseActionsFrom(id, sv); if (n) toast(n + ' corrective action(s) raised from the No / ✗ items'); } }
 async function act(r, type, note, extra = {}) {
+  const via = extra.via || (typeof chHandVia === 'function' ? chHandVia(r.id, type) : null), vx = via ? { via } : {};   // started from a chat card (x996): marked "via chat"
   const f = FORM[r.form], x = JSON.parse(JSON.stringify(r)); let fl = flowOf(f, r); const role = type === 'submit' ? (isDev() ? S.acting : (member().roles?.[0] || 'ENG')) : S.acting;
   if (type === 'fclose' && openActionsOf(r.id).length) { toast('Close the ' + openActionsOf(r.id).length + ' corrective action(s) of this form first', 1); return false; }   // one status for one finding
   const fu = { act: type, was: type === 'withdraw' ? (t => t.stuck ? [] : t.ids)(targetsFor(r)) : [] };   // taken back: whoever was asked to sign is told it no longer waits for them
-  const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : isDev() ? (st && !hasRole(st.r) && st.u === S.me ? st.r : S.acting) : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}) });
+  const log = (a, st) => x.log.push({ u: S.me, role: st?.r === 'MGR' ? 'MGR' : isDev() ? (st && !hasRole(st.r) && st.u === S.me ? st.r : S.acting) : ((st && actingRoles().find(q => q === st.r)) || actingRoles()[0] || ''), a, t: st ? st.t : '', n: note || '', at: Date.now(), ...(extra.sig ? { sig: extra.sig, esign: 1 } : {}), ...vx });
   if (type === 'submit') {
     const mg = S.members[x.by]?.manager, bf = baseFlow(f, x.proj), keep = (arr, q) => arr.map((st, i) => ({ r: st.r, u: q?.[i]?.r === st.r && q[i].u ? q[i].u : '*' }));
     const cc = ccOf(f, { ...x, status: 'draft' });   // the people copied: the route's, resolved now, and the originator's picks (23)
     x.mgr = mg && mg !== x.by && liveMember(mg) ? mg : null; x.asg = { s: keep(bf.steps, x.asg?.s), c: keep(bf.close || [], x.asg?.c), ...(cc.length ? { cc } : {}) };   // the route travels with the record from here on
     x.status = 'review'; fl = flowOf(f, x);
     if (!x.no) { const seq = S.records.filter(q => q.form === x.form && q.proj === x.proj && q.no).length + 1; x.no = `${(x.proj || 'GCC').replace(/\s/g, '')}-${f.code}-${pad(seq, 4)}`; }
-    x.validTo = validTo(x.data); x.log.push({ u: S.me, role, a: 'Submitted', n: note || '', at: Date.now() });
+    x.validTo = validTo(x.data); x.log.push({ u: S.me, role, a: 'Submitted', n: note || '', at: Date.now(), ...vx });
     x.step = 0; if (!fl.steps.length) x.status = fl.close ? 'active' : (fl.findings && findings(f, x.data)) ? 'findings' : 'recorded';
   } else if (type === 'approve') { log('Approved', fl.steps[x.step]); x.step++; if (x.step >= fl.steps.length) x.status = fl.close ? 'active' : ((fl.findings && findings(f, x.data)) ? 'findings' : 'approved'); }
   else if (type === 'ret') { log('Returned for correction', fl.steps[x.step]); x.status = 'returned'; x.step = 0; }
   else if (type === 'withdraw') { log('Taken back by the originator'); x.status = 'returned'; x.step = 0; }
-  else if (type === 'closeReq') { x.close = { result: extra.result, reason: extra.reason || '' }; x.log.push({ u: S.me, role: S.acting, a: 'Close-out requested — ' + (extra.result === 'complete' ? 'work complete' : 'work incomplete'), n: note || extra.reason || '', at: Date.now() });
+  else if (type === 'closeReq') { x.close = { result: extra.result, reason: extra.reason || '' }; x.log.push({ u: S.me, role: S.acting, a: 'Close-out requested — ' + (extra.result === 'complete' ? 'work complete' : 'work incomplete'), n: note || extra.reason || '', at: Date.now(), ...vx });
     x.cstep = 0; x.status = fl.close.length ? 'closing' : 'closed'; }
   else if (type === 'capprove') { log('Close-out signed', fl.close[x.cstep]); x.cstep++; if (x.cstep >= fl.close.length) x.status = 'closed'; }
   else if (type === 'cret') { log('Close-out returned', fl.close[x.cstep]); x.status = 'active'; }
@@ -2459,12 +2461,13 @@ async function act(r, type, note, extra = {}) {
   else if (type === 'fclose') { log('Findings closed'); x.status = 'recorded'; }
   else if (type === 'cancel') { log('Cancelled'); x.status = 'cancelled'; }
   x.upd = Date.now(); delete x.id;
-  try { const res = await Store.put('records', r.id, x, { fu }), sv = res?.data?.status ? res.data : x;   // sv: the row as the database kept it — its number is the one to show and send
+  try { const res = await Store.put('records', r.id, x, { fu, via }), sv = res?.data?.status ? res.data : x;   // sv: the row as the database kept it — its number is the one to show and send
     toast(res?.queued ? (type === 'submit' ? 'Saved on this device — it is sent, and the signers told, when the connection returns' : 'Saved on this device — will sync when back online') : type === 'submit' ? 'Submitted — ' + sv.no : type === 'approve' ? 'Approved & signed — ' + sv.no : type === 'capprove' ? 'Close-out approved & signed — ' + sv.no : 'Saved');
     stamp(sv.status === 'closed' && type !== 'closeReq' ? 'closed' : type === 'approve' && sv.status === 'active' ? 'active' : type, sv.no);
     if (!res?.queued) await followRecord(r.id, sv, fu);
+    if (via && typeof chatDone === 'function') chatDone(r.id, type, true);
     return true;
-  } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); return false; }
+  } catch (e) { toast('Not saved: ' + (e.message || e.code), 1); if (via && typeof chatDone === 'function') chatDone(r.id, type, false); return false; }
 }
 
 /* ================= form renderer ================= */
@@ -3296,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '70acd4731563';
+const BUILD = '79a7428c0945';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -3710,7 +3713,7 @@ function trPieces(k, dict) { const T = x => dict[x] || trPieces(x, dict) || x, o
   const out = parts.map((p, i) => { if (i % 2) return p; const t = one(p.trim()); if (t) { hit = true; return p.replace(p.trim(), t); } return p; }); return hit ? out.join('') : null; }
 function translateDOM(root = document.body) {
   if (LANG === 'en') return; const dict = I18N[LANG]; if (!dict) return;
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest('fieldset,.printsheet,.pdfsheet,.ovwrap,textarea,script,style') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest('fieldset,.printsheet,.pdfsheet,.ovwrap,textarea,script,style,[data-notr]') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
   const list = []; while (w.nextNode()) list.push(w.currentNode);
   for (const n of list) { const raw = n.nodeValue, k = raw.trim(); if (!k) continue; let tr = dict[k];
     if (!tr && !RX[LANG]) for (const [p, t, more] of PFX[LANG] || []) if (k.startsWith(p)) { tr = t + (more ? more(k.slice(p.length)) : k.slice(p.length)); break; }
@@ -11305,6 +11308,1121 @@ input.aiopen{outline:2px solid #e0a800}
 @media (prefers-reduced-motion:reduce){.aimic.rec,.aispin{animation:none}}
 </style>`);
 window.__ai = { AI, aiReadRow, aiHealth, aiFlush, aiQAll, aiCount, aiRun, aw, aiMyLang, aiEid };   // for tests
+
+/* ===== Chat assistant (ai-study/chat/REPORT.md; owner: "add chat … most important it is very accurate and very fast" and "the user can really
+   control everything through the chat"). Words: src/x997_chat_words.js. Server: gcc-hse-ai /v1/chat (docs/API.md there). Log mark: supabase/30.
+   HOW IT WORKS — rules first, a small model only when the rules are not sure, and every answer is WRITTEN BY CODE from the person's own rows:
+     1. the message is read on the phone: its language (English / Arabic / Hindi / Urdu, also Hindi or Urdu typed in English letters), record and
+        equipment numbers, projects, dates ("by Friday", "الثلاثاء", "मंगलवार"), names in any script, and the intent words of the common questions
+        and commands (chRoute). This needs no server and works offline.
+     2. only when the rules are not sure, the message (and nothing else: no record, no name from the data) goes to the company's own AI machine
+        (gcc-hse-ai POST /v1/chat, the person's own sign-in), where a small model picks ONE tool of the fixed list below and its arguments.
+        Its arguments must be IN the message (chGround): a number, a name, a project or a write verb the person did not write is dropped, dates
+        are read by code, never by the model. No reachable server = the rules' answer, or "I didn't understand".
+     3. a question is answered by code from S.* — the rows Supabase already gave this person under RLS — in the language of the message. A record
+        on a project they cannot see is simply not there: the same words as a number that does not exist.
+     4. a command is turned into a CARD (chBuild): what will change, on which record, who is told. The card checks the app's own rules first
+        (canAct / canSign / actCanEdit / asCanEdit / pcan …) and refuses in plain words or asks "which one?". Nothing changes until the person taps
+        Confirm; big changes (cancel a form, change a person's access, an announcement to all projects or > 2) ask twice; at the tap the rule is
+        checked again on the row as it is now (chExec) and the app's own function runs with the person's own session: act(), putThen(), saveMember …
+        and the database rules judge as for a tap on the screen. Signing is never done here: the card opens the record at its own "Approve & sign"
+        (takeSignature). Closing an action, registering an item and renewing a certificate open the app's own dialog (photo / file there).
+     5. every write made from a card is marked "via chat": `via: 'chat'` in the log entry it adds, and the header x-hse-via: chat (Store.write, app.js)
+        → activity.summary.via (supabase/30_chat_via.sql).
+   Nothing of the conversation is stored: it lives in this page's memory and is gone on reload. ===== */
+
+/* ---------- 1. text ---------- */
+const CH_DIG = Object.fromEntries([...'٠١٢٣٤٥٦٧٨٩', ...'۰۱۲۳۴۵۶۷۸۹', ...'०१२३४५६७८९'].map((c, i) => [c, String(i % 10)]));
+const chDig = s => String(s ?? '').replace(/[٠-٩۰-۹०-९]/g, c => CH_DIG[c]);
+// the same folding on the words and on the message: harakat, tatweel, alef forms, alef maqsura, the Devanagari nukta / chandrabindu
+const chFold = s => chDig(s).normalize('NFC').toLowerCase().replace(/[ً-ْٰـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
+  .replace(/़/g, '').replace(/ँ/g, 'ं').replace(/[’`]/g, "'");
+const CH_RX = new Map();
+const chRe = w => { let r = CH_RX.get(w); if (!r) { r = new RegExp('(?<![a-z0-9\\u0600-\\u06FF\\u0900-\\u097F])' + chFold(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])'); CH_RX.set(w, r); } return r; };
+// longest word of the list found in the (folded) text, 0 when none
+function chHit(t, words) { let best = 0; for (const w of words || []) if (w.length > best && chRe(w).test(t)) best = chFold(w).length; return best; }
+const chT0 = text => ' ' + chFold(text) + ' ';
+
+/* ---------- 2. which language the message is in (its letters; Hindi / Urdu typed in English letters → the person's own) ---------- */
+const CH_UR_ONLY = /[ٹڈڑںےۓہھگچپژکی]/g;
+function chLang(text, pref = 'en') {
+  const a = (text.match(/[؀-ۿ]/g) || []).length, d = (text.match(/[ऀ-ॿ]/g) || []).length;
+  if (d > a && d >= 2) return 'hi';
+  if (a >= 2 && a >= d) { const toks = new Set(text.match(/[؀-ۿ]+/g) || []), cnt = l => l.filter(w => toks.has(w)).length;
+    const ur = (text.match(CH_UR_ONLY) || []).length + 3 * cnt(CHK.UR_WORDS), ar = (text.match(/[يكةى]/g) || []).length + 3 * cnt(['هل', 'ما', 'متى', 'كم', 'التي', 'الذي', 'في', 'على', 'من', 'إلى', 'هذا', 'ده', 'دي', 'ايه', 'إيه', 'فين', 'امتى', 'عايز', 'اعمل', 'اللي']);
+    return ur > ar ? 'ur' : 'ar'; }
+  if (/[a-z]/i.test(text) && /\b(kya|hai|hain|mera|meri|mere|kab|kitne|kaun|karo|kijiye|chahiye|batao|kar do|wala|wali)\b/i.test(text)) return ['hi', 'ur'].includes(pref) ? pref : 'hi';
+  return 'en';
+}
+const chPrefLang = () => { try { const l = typeof aiMyLang === 'function' ? aiMyLang() : ''; return l || LANG; } catch { return LANG; } };
+
+/* ---------- 3. names across scripts: a consonant skeleton compared fuzzily (مانوج / मनोज → Manoj) ---------- */
+const CH_AR = { 'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ٱ': 'a', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ٹ': 't', 'ث': 's', 'ج': 'j', 'چ': 'ch', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ڈ': 'd', 'ذ': 'z',
+  'ر': 'r', 'ڑ': 'r', 'ز': 'z', 'ژ': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': '', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ک': 'k', 'گ': 'g',
+  'ل': 'l', 'م': 'm', 'ن': 'n', 'ں': 'n', 'ه': 'h', 'ہ': 'h', 'ھ': 'h', 'ة': 'a', 'و': 'w', 'ؤ': 'w', 'ي': 'y', 'ی': 'y', 'ى': 'a', 'ئ': 'y', 'ے': 'e', 'ۓ': 'e', 'ء': '' };
+const CH_DV = { 'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'च': 'ch', 'छ': 'ch', 'ज': 'j', 'झ': 'jh', 'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd',
+  'ध': 'dh', 'न': 'n', 'प': 'p', 'फ': 'f', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h', 'ज़': 'z', 'फ़': 'f',
+  'क़': 'q', 'ख़': 'kh', 'ग़': 'gh', 'ड़': 'r', 'ढ़': 'rh', 'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u', 'ऊ': 'u', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au', 'ा': 'a',
+  'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ं': 'n', 'ँ': 'n', '्': '', '़': '', 'ॉ': 'o', 'ृ': 'r' };
+const chLatin = s => [...String(s).normalize('NFC')].map(c => CH_AR[c] ?? CH_DV[c] ?? c).join('').toLowerCase();
+function chSkel(s) { let x = chLatin(s); for (const [a, b] of [['kh', 'k'], ['gh', 'g'], ['sh', 's'], ['ch', 'c'], ['th', 't'], ['dh', 'd'], ['bh', 'b'], ['ph', 'f'], ['q', 'k'], ['v', 'w'], ['ce', 's'], ['ci', 's'], ['z', 's'], ['x', 'ks']]) x = x.split(a).join(b);
+  return x.replace(/[^a-z]/g, '').replace(/[aeiouwy]/g, '').replace(/(.)\1+/g, '$1'); }
+// difflib's ratio (Ratcliff / Obershelp): 2 × matching characters ÷ both lengths
+function chRatio(a, b) { const M = (x, y) => { if (!x || !y) return 0; let best = 0, bi = 0, bj = 0;
+    for (let i = 0; i < x.length; i++) for (let j = 0; j < y.length; j++) { let k = 0; while (i + k < x.length && j + k < y.length && x[i + k] === y[j + k]) k++; if (k > best) { best = k; bi = i; bj = j; } }
+    return best ? best + M(x.slice(0, bi), y.slice(0, bj)) + M(x.slice(bi + best), y.slice(bj + best)) : 0; };
+  return a.length + b.length ? 2 * M(a, b) / (a.length + b.length) : 0; }
+// one word against one full name: the best part (≥ 0.85 alike, exact for short skeletons); score = likeness + a little for a longer part
+// a part whose skeleton is one consonant ("Laila", "Souza") matches only when typed as it is spelled; two consonants ("Omar", "Hany") only exactly
+function chNameScore(tok, full) { const q = chSkel(tok), lt = String(tok).toLowerCase(); if (!q) return 0; let best = 0;
+  for (const part of String(full).split(/[\s'’]+/)) { if (part.length < 3) continue; const p = chSkel(part); if (!p) continue;
+    const r = p.length <= 1 ? (lt === part.toLowerCase() ? 1 : 0) : q === p ? 1 : Math.min(q.length, p.length) >= 3 ? chRatio(q, p) : 0; if (r >= 0.85) best = Math.max(best, r + 0.01 * p.length); }
+  return best; }
+// everyday words whose consonants happen to be a name's (ہونے ~ Hany, لیے ~ Laila, approve ~ Priya): never read as a name
+const CH_NOTNAME = ['approve', 'allow', 'level', 'remove', 'safe', 'use', 'near', 'add', 'aid', 'due', 'ways', 'jul', 'ceo', 'mere', 'meri', 'mera', 'hain', 'hai', 'one', 'many', 'man', 'main', 'more', 'name', 'any', 'wall', 'role', 'roll', 'mail', 'line', 'loan', 'sale', 'sell', 'side', 'said', 'dash',
+  'إزاي', 'ازاي', 'إسعاف', 'اسعاف', 'افتح', 'أولي', 'اولي', 'سلامة', 'السلامة', 'سليمة', 'سليم', 'منظور', 'ممنوع', 'وضع', 'ولا', 'والا', 'لو', 'دول', 'دلوقتي', 'مين', 'امتى', 'ماسك', 'ملاحظات', 'مسموح', 'ممكن',
+  'والے', 'والی', 'والا', 'لیے', 'لئے', 'لیول', 'معائنے', 'معائنہ', 'نیئر', 'ایڈ', 'دیا', 'دی', 'ڈیش', 'ہونے', 'ہوئے', 'ہوا', 'ہوں', 'ہیں', 'رہا', 'رہی', 'کرنے', 'جانے', 'منظور', 'مکمل', 'ملا', 'ملی', 'نامکمل', 'آج', 'ابھی', 'اسکپ',
+  'अप्रूव', 'इसे', 'नियर', 'लिए', 'लिये', 'वाला', 'वाली', 'वाले', 'विला', 'वैध', 'सीढ़ी', 'सीढी', 'हुईं', 'हुई', 'हुए', 'हुआ', 'होने', 'होगा', 'रहा', 'रही', 'करने', 'जाने', 'आज', 'अभी', 'मिला', 'मिली', 'मंज़ूर', 'मंजूर', 'अधूरा', 'लेवल', 'मनाही'];
+const chStopSet = () => CHAT.stop || (CHAT.stop = new Set([...CHK.STOP, ...CH_NOTNAME].map(chFold)));
+// who can be named: the people this person can see (members) and the people of the register (competences)
+function chPeopleIdx() { const out = [];
+  Object.entries(S.members || {}).forEach(([id, m]) => { if (m?.name) out.push({ k: 'm', id, name: m.name }); });
+  chAssets().forEach(a => { if (a.kind === 'person' && a.name) out.push({ k: 'a', id: a.id, name: a.name }); });
+  return out; }
+function chPeople(text, exclude = []) {
+  const ex = new Set(exclude.map(chFold)), toks = chDig(text).split(/[\s,.;:!?؟،'’ـ"()]+/).map(t => t.replace(/'s$/i, '')).filter(t => t && t.length >= 3 && !/\d/.test(t) && !chStopSet().has(chFold(t)) && !ex.has(chFold(t)));
+  const hits = new Map(), low = chDig(text).toLowerCase();
+  const cand = toks.flatMap(t => /^[لوب][\u0600-\u06FF]{3,}/.test(t) ? [[t, t], [t.slice(1), t]] : [[t, t]]);   // Arabic: "لعمر" = "to Omar", "وهاني" = "and Hany"
+  for (const p of chPeopleIdx()) for (const [t, orig] of cand) { if (chStopSet().has(chFold(t))) continue; const s = chNameScore(t, p.name); if (s >= 0.98) { const k = p.name; const o = hits.get(k); if (!o || o.s < s) hits.set(k, { ...p, s, tok: orig, pre: orig !== t ? orig[0] : '', at: low.indexOf(orig.toLowerCase()) }); } }
+  return [...hits.values()].sort((a, b) => b.s - a.s);
+}
+// who a command is FOR: the name after "to / for / إلى / لـ" or before "को / کو", else the last name in the message
+function chOwner(text, ppl) { if (!ppl.length) return null; const low = chDig(text).toLowerCase();
+  const mark = ppl.find(p => { const i = p.at; if (i < 0) return false; const before = low.slice(Math.max(0, i - 6), i), after = low.slice(i + p.tok.length, i + p.tok.length + 5);
+    return p.pre === 'ل' || /\b(to|for)\s+$|(إلى|الى|ل)\s*$|لـ$/.test(before) || /^\s*(को|کو|ko)\b/.test(after) || /^\s*(को|کو)/.test(after); });
+  return mark || [...ppl].sort((a, b) => b.at - a.at)[0]; }
+// a name given as an argument (by the rules or the model) → the people it may be; the exact full name wins; otherwise the most words matched
+function chPerson(name, kind) {
+  if (!name) return []; const all = chPeopleIdx().filter(p => !kind || p.k === kind), n = String(name).trim().toLowerCase();
+  const exact = all.filter(p => p.name.toLowerCase() === n); if (exact.length) return exact;
+  const toks = String(name).split(/[\s,.;:!?؟،'’ـ]+/).filter(t => t.length > 1), sc = [];
+  for (const p of all) { let k = 0, best = 0; for (const t of toks) { const s = chNameScore(t, p.name); if (s >= 0.85) { k++; best = Math.max(best, s); } } if (k) sc.push({ ...p, k, best }); }
+  if (!sc.length) return []; const top = sc.reduce((a, b) => (b.k > a.k || (b.k === a.k && b.best > a.best)) ? b : a);
+  return sc.filter(p => p.k === top.k && p.best >= top.best - 0.02);
+}
+
+/* ---------- 4. dates (the Dubai day, never the model's) ---------- */
+const chToday = () => (typeof asToday === 'function' ? asToday() : today());
+const chDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const chISO = d => d.toISOString().slice(0, 10);
+const chAdd = (iso, n) => { const d = chDate(iso); d.setUTCDate(d.getUTCDate() + n); return chISO(d); };
+const chWday = iso => (chDate(iso).getUTCDay() + 6) % 7;   // Monday = 0
+const chValid = (y, m, d) => { const x = new Date(Date.UTC(y, m - 1, d)); return x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? chISO(x) : null; };
+const CH_B = '(?<![\\w\\u0600-\\u06FF\\u0900-\\u097F])', CH_E = '(?![\\w\\u0600-\\u06FF\\u0900-\\u097F])';
+const chWord = (t, w) => new RegExp(CH_B + w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + CH_E).test(t);
+function chPeriod(text) { const t = ' ' + chDig(text).toLowerCase() + ' ';
+  for (const k of ['this_week', 'last_week', 'this_month', 'last_month', 'today', 'yesterday', 'tomorrow']) for (const w of CHK.PERIODS[k]) if (chWord(t, w)) return k;
+  return null; }
+function chMonthDay(t, td) { const m = t.match(/(\d{1,2})\s*(?:st|nd|rd|th)?\s+([a-z]{3}|[؀-ۿ]+|[ऀ-ॿ]+)/); if (!m) return null;
+  const k = /^[a-z]+$/.test(m[2]) ? m[2].slice(0, 3) : m[2], mo = CHK.LMON[k]; return mo ? chValid(+td.slice(0, 4), mo, +m[1]) : null; }
+// one day named in a question: a weekday is its most recent past occurrence
+function chFindDate(text, td = chToday()) { const t = chDig(text).toLowerCase();
+  let m = t.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/); if (m) return chValid(+m[1], +m[2], +m[3]);
+  m = t.match(/\b(\d{1,2})[/.](\d{1,2})(?:[/.](20\d\d))?\b/); if (m) { const v = chValid(+(m[3] || td.slice(0, 4)), +m[2], +m[1]); if (v) return v; }
+  const md = chMonthDay(t, td); if (md) return md;
+  for (const [wd, words] of Object.entries(CHK.WD)) for (const w of words) {
+    if (w.length <= 3 && !/^[a-z]+$/.test(w)) continue;
+    if (new RegExp(CH_B + '(?:يوم\\s*)?' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + CH_E).test(t)) { let back = (chWday(td) - wd + 7) % 7; if (t.includes('last ' + w) || t.includes('اللي فات') || t.includes('الماضي')) back = back || 7; return chAdd(td, -back); } }
+  const p = chPeriod(text); return p === 'today' ? td : p === 'yesterday' ? chAdd(td, -1) : null; }
+// a FUTURE day named in a command (a due date, a permit's date): a weekday is its next occurrence, "tomorrow" / "कल" / "بكرة" = + 1, "in 3 days"
+function chFindDue(text, td = chToday()) { const t = chDig(text).toLowerCase();
+  let m = t.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/); if (m) return chValid(+m[1], +m[2], +m[3]);
+  m = t.match(/\b(\d{1,2})[/.](\d{1,2})(?:[/.](20\d\d))?\b/); if (m) { const v = chValid(+(m[3] || td.slice(0, 4)), +m[2], +m[1]); if (v) return v; }
+  const md = chMonthDay(t, td); if (md) return md;
+  m = t.match(/(?:in|within|خلال|بعد)?\s*(\d+)\s*(?:days|day|يوم|أيام|ايام|दिन|دن)/); if (m && +m[1] < 400) return chAdd(td, +m[1]);
+  for (const w of [...CHK.PERIODS.tomorrow, 'कल', 'کل', 'kal']) if (chWord(t, w)) return chAdd(td, 1);
+  for (const [wd, words] of Object.entries(CHK.WD)) for (const w of words) { if (w.length <= 3) continue;
+    if (new RegExp(CH_B + '(?:يوم\\s*)?' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + CH_E).test(t)) return chAdd(td, ((wd - chWday(td)) + 7) % 7 || 7); }
+  return chPeriod(text) === 'today' ? td : null; }
+function chRange(p, td = chToday()) { const wd = chWday(td);
+  if (p === 'today') return [td, td]; if (p === 'yesterday') return [chAdd(td, -1), chAdd(td, -1)];
+  if (p === 'this_week') return [chAdd(td, -wd), td]; if (p === 'last_week') { const s = chAdd(td, -wd - 7); return [s, chAdd(s, 6)]; }
+  if (p === 'this_month') return [td.slice(0, 8) + '01', td]; if (p === 'last_month') { const e = chAdd(td.slice(0, 8) + '01', -1); return [e.slice(0, 8) + '01', e]; }
+  return null; }
+
+/* ---------- 5. what the message names: records, equipment, projects ---------- */
+const CH_CODES = () => CHAT.codes || (CHAT.codes = new Set(FORMS.map(f => f.code)));
+const chAKey = s => chDig(s).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/([A-Z]+)0*(\d+)/g, '$1$2');
+function chAssetIdx() { const sig = (S.assets || []).length + ':' + (S.assets?.[0]?.id || '') + ':' + S.me; if (CHAT.aidx?.sig === sig) return CHAT.aidx.m;
+  const m = new Map(); chAssets().forEach(a => { const k = chAKey(a.no); if (k) m.set(k, [...(m.get(k) || []), a.id]); }); CHAT.aidx = { sig, m }; return m; }
+function chEnt(text) {
+  const T = chDig(text), U = T.toUpperCase(), codes = CH_CODES(), recs = [], assets = [], projs = [], ai = chAssetIdx();
+  for (const m of U.matchAll(/(?<![A-Z0-9])(?:(GS\s?\d{3})\s*[-_ ]?\s*)?([A-Z]{2,5})\s*[-_ #]?\s*(\d{1,4})(?![0-9])/g))
+    if (codes.has(m[2]) && !ai.has(m[2] + (+m[3]))) recs.push((m[1] ? m[1].replace(/\s/g, '') + '-' : '') + m[2] + '-' + String(+m[3]).padStart(4, '0'));
+  for (const m of U.matchAll(/(?<![A-Z0-9])([A-Z]{1,6})\s*[-_ ]?\s*(\d{1,6})(?![0-9])/g)) { const k = m[1] + (+m[2]); if (ai.has(k) && !assets.includes(k)) assets.push(k); }
+  const sp = T.match(/(?:تي ?سي|تى ?سى|टी ?सी|ٹی ?سی)\s*-?\s*(\d{1,3})/); if (sp && ai.has('TC' + (+sp[1])) && !assets.includes('TC' + (+sp[1]))) assets.push('TC' + (+sp[1]));
+  for (const m of U.matchAll(/(?<![A-Z0-9])GS\s?(\d{3})(?![0-9])/g)) if (!projs.includes('GS' + m[1])) projs.push('GS' + m[1]);
+  const f = chFold(text); (S.cfg?.projects || []).forEach(p => { if (p.name && p.name.length >= 5 && f.includes(chFold(p.name)) && !projs.includes(p.code)) projs.push(p.code); });
+  return { records: recs, assets, projects: projs };
+}
+
+/* ---------- 6. resolvers: only among the rows this person can see ---------- */
+// the rows this person may see — what RLS gives, and the same test as the app's own lists (visible() in app.js, viewActions, the register): never more
+const chRecs = () => (S.records || []).filter(r => (r.status !== 'draft' || r.by === S.me) && (allProj() || r.by === S.me || r.mgr === S.me || chMyProjects().includes(r.proj) || ccMe(r)));
+const chActs = () => (S.actions || []).filter(a => S.admin || allProj() || chMyProjects().includes(a.proj) || a.owner === S.me || a.by === S.me);
+const chAssets = () => (S.assets || []).filter(a => S.admin || allProj() || chMyProjects().includes(a.proj) || a.by === S.me || (a.uid && a.uid === S.me));
+function chRec(ref) { const R = chDig(String(ref || '')).toUpperCase().trim(); if (!R) return [];
+  const m = R.match(/(?:(GS\s*\d{3})\s*[-_ ]?\s*)?([A-Z]{2,5})\s*[-_ #]?\s*0*(\d{1,4})(?![0-9])/); if (!m) return [];
+  return chRecs().filter(r => { const k = String(r.no || '').match(/^(GS\d{3}|[A-Z0-9]+)-([A-Z0-9]+)-0*(\d+)$/); return k && k[2] === m[2] && +k[3] === +m[3] && (!m[1] || k[1] === m[1].replace(/\s/g, '')); }); }
+function chAsset(ref) { const k = chAKey(ref); if (!k) return []; return chAssets().filter(a => chAKey(a.no) === k); }
+// a form by its everyday words (4 languages), its number ("066", "F066", "form 66") or its title
+function chForm(text) { const t = chFold(text), U = chDig(text).toUpperCase().replace(/\s+/g, '');
+  if (FORM[U]) return U; let hit = null, len = 0;
+  for (const [fid, ws] of Object.entries(CHK.FORM_SYN)) for (const w of ws) if (chRe(w).test(' ' + t + ' ') && chFold(w).length > len) { hit = fid; len = chFold(w).length; }
+  if (hit) return hit;
+  const n = chDig(text).match(/(?:form|نموذج|फ़ॉर्म|फॉर्म|فارم|\bf)\s*#?\s*0*(\d{1,3})([a-z]?)\b/i); if (n) { const id = 'F' + n[1].padStart(3, '0') + (n[2] || '').toUpperCase(); if (FORM[id]) return id; }
+  const f = FORMS.find(f => f.title.length > 8 && t.includes(f.title.toLowerCase())); return f ? f.id : null; }
+function chAction(ref) { const acts = chActs(); if (!ref) return []; const hit = acts.filter(a => a.id === ref); if (hit.length) return hit;
+  const q = chDig(ref).toLowerCase(), rn = q.match(/(gs\d{3}-)?([a-z]{2,5})-?0*(\d{1,4})/), ln = q.match(/line (\d+)/), out = [], fq = ' ' + chFold(ref) + ' ';
+  const syn = Object.entries(CH_AW).filter(([, ws]) => ws.some(w => fq.includes(chFold(w)))).map(([en]) => en);   // "الحاوية" / "कचरा" / "کچرے" → skip, waste: titles are English
+  const words = [...syn, ...(q.match(/[a-z]{4,}/g) || [])].filter(w => !['close', 'action', 'actions', 'corrective', 'assign', 'with', 'photo', 'that', 'this', 'done', 'fixed', 'mark', 'owner', 'give', 'line', 'please', 'reassign', 'hand', 'over', 'from', 'because', 'emptied', 'today'].includes(w));
+  for (const a of acts) { const src = String(a.src?.no || '').toLowerCase(), ttl = String(typeof actTitle === 'function' ? actTitle(a) : a.title || '').toLowerCase();
+    if (rn && src && new RegExp(rn[2] + '-0*' + rn[3] + '$').test(src) && (!ln || ttl.includes('line ' + ln[1]))) { out.push(a); continue; }
+    if (words.length && words.filter(w => ttl.includes(w) || (w.length > 5 && ttl.includes(w.slice(0, -1)))).length >= Math.max(1, Math.ceil(words.length / 2))) out.push(a); }
+  return [...new Set(out)]; }
+const chName = id => typeof nm === 'function' ? nm(id) : id;
+
+/* ---------- 7. the rules: intent words + what the message names → a tool, or nothing (the model decides) ---------- */
+const CH_HOWRX = /how (do|can|to|should|does)|كيف|ازاي|ازاى|طريقه|طريقة|कैसे|کیسے|what (is|does) (a |an |the )?form|what is (a |an |the )?(permit|checklist)|when (do|should) i use|امتي استخدم|متي استخدم|कब इस्तेमाल|کب استعمال/i;
+const CH_PRON = /\b(it|this|that one|this one)\b|(?<![؀-ۿ])(ده|دي|هذا|هذه|هذي)(?![؀-ۿ])|इसे|इसको|(?<![ऀ-ॿ])यह(?![ऀ-ॿ])|اسے|اس کو/;
+// the note a person adds after ":", ",", "because" … (the reason of a return, the title of an action, an announcement's own words)
+const chTail = text => { const m = text.match(/(?:[:،,–—-]\s+|\bbecause\b|\breason\b|عشان|لأن|لان|بسبب|क्योंकि|कारण|کیونکہ|وجہ)\s*(.+)$/); return m ? m[1].trim().replace(/^["'.\s]+|["'.\s]+$/g, '') : ''; };
+const chAllP = t => /all projects|all sites|every project|every site|كل المشاريع|جميع المشاريع|سبب المشاريع|सभी प्रोजेक्ट|सारे प्रोजेक्ट|تمام پروجیکٹس|سب پروجیکٹس/.test(t);
+const CH_READS = ['my_waiting', 'record', 'asset', 'person_certs', 'actions', 'inspections', 'incidents', 'live_permits', 'expiring', 'find_records', 'weekly', 'help'];
+const CH_ACTS = ['open_page', 'record_act', 'draft_form', 'action_raise', 'action_assign', 'action_close', 'asset_register', 'cert_renew', 'notice_send', 'member_rights'];
+const CH_STATUS = { active: /\bactive\b|\blive\b|سار|شغال|चालू|सक्रिय|چالو|فعال/, review: /\bin review\b|\bpending\b|مراجعة|रिव्यू|समीक्षा|ریویو/, returned: /\breturned\b|معاد|مرتجع|लौटा|वापस भेजे|واپس/,
+  suspended: /\bstopped\b|\bsuspended\b|موقوف|متوقف|रुके|रोके|رکے/, closed: /\bclosed\b|مغلق|مقفول|बंद हो|بند ہو/, draft: /\bdrafts?\b|مسود|ड्राफ़्ट|ड्राफ्ट|ڈرافٹ/, findings: /\bfindings\b|ملاحظات|कमियाँ|خامیاں/ };
+// the same intents said with other verbs (bounce back, halt, resume, "काम … बंद करो", "دوبارہ شروع کرنے کی اجازت") — read with a record named only
+const CH_ACT_RX = { return: /\b(bounce|kick|push)\b.{0,30}\bback\b|\bsend\b.{0,40}\bback\b|واپس کر|लौटा दो|वापस कर|(?<![\u0600-\u06FF])(رجعه|رجعها|ارجعه|ارجعها)(?![\u0600-\u06FF])/,
+  stop_work: /\b(halt|freeze|pause)\b|\bstop\b|work.{0,15}\b(stop|halt)|काम.{0,14}(बंद|रोक)|کام.{0,14}(بند|روک)|(الشغل|العمل).{0,12}(وقف|اوقف)|(وقف|اوقف|وقّف).{0,14}(الشغل|العمل|التصريح|تصريح)/,
+  allow_work: /\b(resume|restart)\b|دوبارہ شروع|کی اجازت|कि अनुमति|की अनुमति|फिर से शुरू|استانف|استأنف|كمل الشغل|يرجع الشغل/,
+  approve: /^\s*(ok|okay|go ahead)\b|منظوری دے|मंज़ूरी दे|मंजूरी दे/ };
+const CH_Q = /[?؟]|\b(what|which|anything|any|who|whose|is there)\b|(?<![؀-ۿ])(ايه|اي|هل|مين|في حاجه|في حاجة)(?![؀-ۿ])|क्या|कौन|कुछ|(?<![؀-ۿ])(کیا|کون|کچھ)(?![؀-ۿ])|\b(kya|kaun|koi)\b/;
+const CH_WHO = /\bwho\b|\bwhose\b|(?<![؀-ۿ])(مين|من)(?![؀-ۿ])|कौन|(?<![؀-ۿ])کون(?![؀-ۿ])/;
+const CH_RECNOUN = /\b(permits?|forms?|checklists?|inspections?|reports?|records?)\b|تصريح|تصاريح|نموذج|نماذج|استمار|परमिट|फ़ॉर्म|फॉर्म|चेकलिस्ट|پرمٹ|فارم|چیک لسٹ/;
+function chRoute(text, lang) {
+  const t = chT0(text), E = chEnt(text), how = CH_HOWRX.test(t), K = CHK, I = K.INTENTS, sc = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, chHit(t, v)]));
+  const P = () => E.projects[0] || null, q = CH_Q.test(t), mineW = /\b(my|mine|me|mere|meri|mera)\b|بتاعتي|بتوعي|عليا|عليّ|मेरे|मेरी|मेरा|میرے|میری|میرا/.test(t);
+  const whoSigns = /who (signs|approves|has to sign|must sign|should sign)|(مين|من) (بيوقع|يوقع|لازم يوقع|يعتمد)|कौन साइन|کون دستخط/.test(t);
+  // help first: "how do I …" / "what is form …" / "who signs a hot work permit?" (no record number)
+  if ((how || (whoSigns && !E.records.length)) && !E.records.length && !E.assets.length && !sc.my_waiting && !sc.incidents && !sc.weekly && !(sc.actions && !/close|اقفل|اغلق|बंद|بند/.test(t))) {
+    if (!(sc.cert && chPeople(text).length)) return { tool: 'help', args: { query: text }, conf: 'kw' }; }
+  // commands (a verb with its object)
+  if (chHit(t, K.ACTION_RAISE)) { const ppl = chPeople(text).filter(p => p.k === 'm'), due = chFindDue(text);
+    let title = (chTail(text).split(/[,،;]/)[0] || '').trim();
+    if (!title) { const m = text.match(/\b(?:to|:)\s+(.+?)(?:,|\s+\bby\b|\s+\bdue\b|\s+\buntil\b|$)/i); if (m && !ppl.some(p => m[1].toLowerCase() === p.tok?.toLowerCase())) title = m[1].trim(); }
+    return { tool: 'action_raise', args: { title: title || null, record: E.records[0] || null, project: P(), owner: chOwner(text, ppl)?.name || null, due }, conf: 'kw' }; }
+  const isAct = sc.actions || /\baction\b|اجراء|الاجراء|एक्शन|ایکشن/.test(t);
+  if (chHit(t, K.ACTION_CLOSE) || (isAct && /\bclose\b|\bclosed\b|\bdone\b|اقفل|اغلق|قفل|बंद|بند/.test(t) && !how && !q)) return { tool: 'action_close', args: { action: E.records[0] || text, note: chTail(text) }, conf: 'kw' };
+  if (isAct && !how && (chHit(t, K.ACTION_ASSIGN) || (chHit(t, K.GEN_ASSIGN) && !chHit(t, K.GEN_RAISE) && chPeople(text).some(p => p.k === 'm')))) { const ppl = chPeople(text).filter(p => p.k === 'm');
+    return { tool: 'action_assign', args: { action: E.records[0] || text, owner: chOwner(text, ppl)?.name || null }, conf: 'kw' }; }
+  if (E.records.length) {
+    if (CH_WHO.test(t) && q && !chHit(t, K.ACTS.stop_work)) return { tool: 'record', args: { record: E.records[0] }, conf: 'kw' };   // "who has to sign CSP-0002?" is a question
+    const closeW = /close-?\s?out|closeout|اغلاق|الاغلاق|क्लोज़|क्लोज|کلوز/.test(t), apprW = chHit(t, K.ACTS.approve) || /\bapproved\b/.test(t);
+    for (const [a, words] of Object.entries(K.ACTS)) if (chHit(t, words) && !how) { let act = a;
+      if ((a === 'approve' || a === 'request_closeout') && closeW && apprW) act = 'approve_closeout';
+      const note = ['return', 'stop_work', 'allow_work', 'return_closeout', 'take_back'].includes(act) ? chTail(text) : '';
+      return { tool: 'record_act', args: { record: E.records[0], act, note, result: /incomplete|not complete|not finished|مش خالص|غير مكتمل|अधूरा|نامکمل/.test(t) ? 'incomplete' : 'complete' }, conf: 'kw' }; }
+    if (!how && !q) for (const [act, re] of Object.entries(CH_ACT_RX)) if (re.test(t)) return { tool: 'record_act', args: { record: E.records[0], act, note: act === 'approve' ? '' : chTail(text) }, conf: 'kw' };
+    if (/^\s*(open|show|go to|افتح|وريني|खोलो|کھولو)\b/.test(t) || chHit(t, K.OPEN) && !sc.status) return { tool: 'open_page', args: { record: E.records[0] }, conf: 'kw' };
+    return { tool: 'record', args: { record: E.records[0] }, conf: sc.status || /[?؟]/.test(text) ? 'kw' : 'default' }; }
+  // a sign / approve word in a question, no record: "anything I need to approve?" = what waits for me
+  if (!how && q && (chHit(t, K.ACTS.approve) || sc.my_waiting || /\bsignature\b|\bto sign\b|توقيع|اوقع|أوقع|हस्ताक्षर|साइन|دستخط/.test(t)) && !E.assets.length && !chPeople(text).length) return { tool: 'my_waiting', args: {}, conf: 'kw' };
+  if (/\b(my (pending|to-?do|tasks|work)|what do i have|anything for me|anything i need|need to do|what('s| is) pending|pending for me|on my plate)\b|المطلوب مني|ايه المطلوب|مهامي|ورايا|मेरे काम|मेरा काम|पेंडिंग|बाकी है|میرے کام|پینڈنگ|باقی ہے/.test(t) && !E.assets.length && !sc.actions) return { tool: 'my_waiting', args: {}, conf: 'kw' };
+  if (!how && !sc.my_waiting) for (const a of ['approve', 'return', 'stop_work', 'allow_work', 'take_back', 'cancel'])
+    if (chHit(t, K.ACTS[a]) && !chHit(t, K.RIGHTS.slice(0, 5)) && !chHit(t, K.NOTICE) && !chHit(t, K.VERB_DRAFT) && !E.assets.length && !/^\s*(tell|announce|notify)\b/.test(t)) return { tool: 'record_act', args: { record: null, act: a }, conf: 'kw', ctx: 1 };
+  if (!how && /\bstop\b.{0,25}\bwork\b/.test(t) && !E.assets.length) return { tool: 'record_act', args: { record: null, act: 'stop_work' }, conf: 'kw', ctx: 1 };
+  if ((chHit(t, K.NOTICE) || /^\s*(tell|announce to|notify)\b|^\s*(بلغ|ابلغ)/.test(t)) && !how && (chHit(t, K.NOTICE) || E.projects.length || chAllP(t))) return { tool: 'notice_send', args: { title: chTail(text) || null, projects: chAllP(t) ? ['ALL'] : E.projects }, conf: 'kw' };
+  const fid = chForm(text);
+  if (fid && chHit(t, K.VERB_DRAFT) && !how && !sc.my_waiting && !sc.status && !q) { const d = chFindDue(text), tm = [...chDig(text).matchAll(/\b(\d{1,2}):(\d{2})\b/g)];
+    return { tool: 'draft_form', args: { form: fid, project: P(), date: d, location: chLoc(text), ...(tm.length >= 2 ? { from: tm[0][1].padStart(2, '0') + ':' + tm[0][2], to: tm[1][1].padStart(2, '0') + ':' + tm[1][2] } : {}) }, conf: 'kw' }; }
+  if ((chHit(t, K.RIGHTS) || /^\s*(make\b|خلي(?=\s)|خللي(?=\s))|बना दो|بنا دو/.test(t)) && !how && !q) { const ppl = chPeople(text).filter(p => p.k === 'm'), rc = chRole(t.replace(/\b(give|add|remove|role|position|the|make)\b/g, ' '));
+    if (ppl.length && (rc || E.projects.length)) { const rem = /remove|take off|شيل|हटाओ|ہٹاؤ/.test(t);
+      return { tool: 'member_rights', args: { person: ppl[0].name, [rem ? 'remove_role' : 'add_role']: rc, [rem ? 'remove_project' : 'add_project']: P() }, conf: 'kw' }; } }
+  if ((chHit(t, K.OPEN) || /^\s*show( me)?( the| my)?\b|^\s*(وريني|اعرض)|दिखाओ|دکھاؤ/.test(t)) && !E.assets.length && !how) { const pg = Object.entries(K.PAGES).map(([p, w]) => [chHit(t, w), p]).filter(x => x[0]).sort((x, y) => y[0] - x[0])[0]?.[1];   // the longest page word wins ("equipment register" over "register")
+    if (pg && (chHit(t, K.OPEN) || ['notices', 'dashboard', 'register', 'weekly', 'home'].includes(pg))) return { tool: 'open_page', args: { page: pg }, conf: 'kw' }; }
+  if (chHit(t, K.RENEW)) { const who = E.assets[0] || chPeople(text).find(p => p.k === 'a')?.name; if (who) return { tool: 'cert_renew', args: { asset: who }, conf: 'kw' }; }
+  if (chHit(t, K.REGISTER) && !how) { const nn = chDig(text).toUpperCase().match(/(?<![A-Z0-9])([A-Z]{1,6})\s*-\s*(\d{1,6})(?![0-9])/);
+    if (E.assets.length) return { tool: 'asset_register', args: { kind: 'eq', no: E.assets[0] }, conf: 'kw' };
+    if (nn && !CH_CODES().has(nn[1])) return { tool: 'asset_register', args: { kind: 'eq', no: nn[1] + '-' + nn[2] }, conf: 'kw' }; }
+  // questions
+  if (E.assets.length) { if (chHit(t, K.OPEN) && !sc.asset_ok) return { tool: 'open_page', args: { asset: E.assets[0] }, conf: 'kw' };
+    const d = chFindDate(text); if (sc.inspection && d) return { tool: 'inspections', args: { date: d, asset: E.assets[0] }, conf: 'kw' };
+    return { tool: 'asset', args: { asset: E.assets[0] }, conf: 'kw' }; }
+  if (sc.my_waiting && sc.my_waiting >= Math.max(sc.cert, sc.actions)) {
+    if (!q) for (const a of ['approve', 'return', 'approve_closeout']) if (chHit(t, K.ACTS[a])) return { tool: 'record_act', args: { record: null, act: a }, conf: 'kw' };
+    return { tool: 'my_waiting', args: {}, conf: 'kw' }; }
+  if (sc.expiring && !chPeople(text).length) return { tool: 'expiring', args: { days: chDays(t) }, conf: 'kw' };
+  if (q && !sc.cert && /\b(allowed|operate|work as|licensed|qualified|can (he|she))\b|مسموح|ينفع يشتغل|يقدر يشتغل|इजाज़त|अनुमति|चला सकता|اجازت|چلا سکتا/.test(t)) { const pa = chPeople(text).find(p => p.k === 'a'); if (pa) return { tool: 'person_certs', args: { person: pa.name }, conf: 'kw' }; }
+  if (sc.cert) { const ppl = chPeople(text); if (ppl.length) return { tool: 'person_certs', args: { person: (ppl.find(p => p.k === 'a') || ppl[0]).name }, conf: 'kw' }; }
+  if (isAct && q && !sc.actions && chAction(text).length) return { tool: 'actions', args: { about: text, project: P() }, conf: 'kw' };   // "who holds the skip action?"
+  if (sc.actions && !chHit(t, K.ACTION_RAISE)) { const own = mineW ? 'me' : null, ppl = own ? [] : chPeople(text).filter(p => p.k === 'm');
+    return { tool: 'actions', args: { project: P(), owner: own || ppl[0]?.name || null, overdue: /overdue|late|متاخر|متأخر|المتاخره|المتاخرة|देर|تاخیر/.test(t) }, conf: 'kw' }; }
+  if (sc.incidents) { const k = /first.?aid|اسعاف|प्राथमिक|फर्स्ट|ابتدائی|فرسٹ/.test(t) ? 'first_aid' : /near.?miss|وشيك|كاد|नियर|نیئر/.test(t) ? 'near_miss' : 'all';
+    return { tool: 'incidents', args: { kind: k, period: chPeriod(text) || 'this_month', project: P() }, conf: 'kw' }; }
+  if (sc.inspection) return { tool: 'inspections', args: { date: chFindDate(text), project: P() }, conf: 'kw' };
+  if (sc.live_permits || /(permits?|परमिट|پرمٹ|تصاريح).{0,25}(active|live|चालू|सक्रिय|چالو|فعال|ساريه|سارية|شغاله|شغالة)/.test(t)) return { tool: 'live_permits', args: { project: P() }, conf: 'kw' };
+  if (sc.weekly) return { tool: 'weekly', args: { project: P(), item: /manpower|عدد العمال|मैनपावर|افرادی/.test(t) ? 1 : 2 }, conf: 'kw' };
+  // a list of records: a form or a status named, a word for records, and "list / show / which / how many" (no write verb)
+  const st = Object.entries(CH_STATUS).find(([, re]) => re.test(t))?.[0] || null, raisedBy = /\b(raised|opened|created|submitted)\b|\bdid \w+ (raise|open|submit)\b|اللي عملها|فتحها|بنائے|बनाए|भरे/.test(t);
+  if ((fid || st || raisedBy) && CH_RECNOUN.test(t) && /\b(list|show|which|what|how many|all|find|search)\b|[?؟]|اعرض|وريني|كام|ايه|اي |कौन|कितने|दिखाओ|کون|کتنے|دکھاؤ/.test(t) && (!chHit(t, K.VERB_DRAFT) || raisedBy)) {
+    const by = mineW && (st === 'returned' || st === 'draft' || raisedBy) ? S.myName : chPeople(text).filter(p => p.k === 'm')[0]?.name || null;
+    return { tool: 'find_records', args: { form: fid, status: st, period: chPeriod(text), by, project: P(), permits: !fid && /\bpermits?\b|تصاريح|परमिट|پرمٹ/.test(t) || undefined }, conf: (fid || raisedBy) && (st || by || raisedBy) ? 'kw' : 'default' }; }
+  return null;
+}
+const chDays = t => { const m = chDig(t).match(/(\d{1,3})\s*(days|day|يوم|ايام|أيام|दिन|دن)/); return m ? Math.min(365, +m[1]) : 30; };
+function chRole(v) { if (!v) return null; const u = String(v).toUpperCase().trim(); if (ROLES[u] && u !== 'MGR' && u !== 'ADM') return u;
+  const t = chFold(v); let best = null, len = 0;
+  for (const [k, ws] of Object.entries(CHK.ROLE_WORDS)) for (const w of ws) if (chFold(w).length > len && (w.length > 3 ? t.includes(chFold(w)) : chRe(w).test(' ' + t + ' '))) { best = k; len = chFold(w).length; }
+  if (best) return best;
+  const own = Object.entries(ROLES).find(([k, n]) => k !== 'MGR' && k !== 'ADM' && n && n.length > 4 && t.includes(n.toLowerCase())); return own ? own[0] : null; }
+// "… roof plant deck, 08:00 to 16:00" → the place, when the message says it after the form's words (never a guess: empty when unsure)
+function chLoc(text) { const m = text.match(/(?:\b(?:at|on|in)\s+(?:the\s+)?|في |على |पर |میں |پر )((?:level|roof|basement|podium|tower|grid|villa|block|core|plant|بدروم|سطح|دور|लेवल|छत|لیول|چھت)[^,،;\n]{0,40})/i);
+  return m ? m[1].replace(/\s+(?:for|from|tomorrow|today|بكرة|بكره|كل|कल|کل)\b.*$/i, '').trim() : null; }
+
+/* ---------- 8. read tools: written from S.* (what RLS gave this person) ---------- */
+const chLoc0 = r => { const d = r.data || {}; return d.location || d.area || d.accLoc || d.equipment || ''; };
+const chLast = (r, re) => [...(r.log || [])].reverse().find(e => re.test(e.a || ''));
+function chSum(r) { const f = FORM[r.form], fl = flowOf(f, r), s = { id: r.id, no: r.no || '(draft)', form: r.form, title: f?.title || r.form, proj: r.proj, status: r.status, loc: chLoc0(r), link: '#rec-' + r.id };
+  if (r.status === 'active' && expired(r)) s.expired = true;
+  if (r.status === 'active' && !isPermit(f)) s.open = true;
+  const st = r.status === 'review' ? fl.steps[r.step] : r.status === 'closing' ? fl.close?.[r.cstep] : null;
+  if (st) { const T = targetsFor(r), who = st.r === 'MGR' ? [r.mgr] : st.u ? [st.u] : T.stuck ? [] : eligible(f, st.r, r.proj, r.by, r.phase).map(p => p.id);
+    s.waiting = { kind: r.status === 'closing' ? 'close' : 'approve', pos: st.r, names: [...new Set(who)].map(chName).slice(0, 4), me: canSign(st, r) }; }
+  if (r.status === 'returned') { const e = chLast(r, /^Returned|^Taken back/); if (e) s.returned = { by: chName(e.u), note: e.n || '', at: e.at, taken: /^Taken/.test(e.a) }; }
+  if (r.status === 'suspended') { const e = chLast(r, /^Permit suspended/); if (e) s.stopped = { by: chName(e.u), note: e.n || '', at: e.at }; }
+  if (['closed', 'approved', 'recorded'].includes(r.status)) { const e = (r.log || []).at(-1); if (e) s.last = { a: typeof logWord === 'function' ? logWord(e.a) : e.a, by: chName(e.u), at: e.at }; }
+  if (r.validTo && ['active', 'review', 'suspended', 'closing'].includes(r.status)) s.valid_to = r.validTo;
+  if (f?.flow?.findings) s.findings = negItems(f, r.data || {});
+  const oa = openActionsOf(r.id); if (oa.length) s.open_actions = oa.length;
+  return s; }
+const chCert = (a, c, t) => ({ t, no: c?.no || '', to: c?.to || '', days: c?.to ? daysBetween(chToday(), c.to) : null });
+function chAssetFacts(a) { const st = asState(a), certs = asCerts(a).map(x => chCert(a, x.c, x.t)).filter(c => c.to || c.no); certs.sort((x, y) => String(x.to).localeCompare(String(y.to)));
+  const ins = asInsp(a), back = [...(a.log || [])].reverse().find(e => e.a === 'Back in service');
+  return { id: a.id, no: a.no || '', name: a.name || asLabel(a), kind: a.kind, proj: a.proj, status: a.status, state: st.k, ok: a.status === 'in' && ['valid', 'soon'].includes(st.k), why: st.why,
+    stop: a.status === 'stopped' ? { why: a.stop?.why || '', at: a.stop?.at } : null, certs, link: '#asset-' + a.id,
+    insp: ins ? { last: ins.last ? asRecDate(ins.last) : null, rec: ins.last?.no || '', due: chAdd(ins.base, ins.days), late: ins.due } : null,
+    back: back && a.status === 'in' ? { at: back.at, by: chName(back.u), note: back.n || '' } : null }; }
+function chMyProjects() { return typeof myProjects === 'function' ? myProjects() : []; }
+const CH_READ = {
+  my_waiting() { const sign = chRecs().filter(r => { const a = canAct(r); return (r.status === 'review' && a.approve) || (r.status === 'closing' && a.capprove); }).map(chSum).sort((a, b) => a.no.localeCompare(b.no));
+    const ret = chRecs().filter(r => r.by === S.me && r.status === 'returned').map(chSum), acts = chActs().filter(a => a.status === 'open' && a.owner === S.me);
+    return { tool: 'my_waiting', items: sign, ret, acts: { n: acts.length, od: acts.filter(overdue).length } }; },
+  record(a) { const h = chRec(a.record); if (!h.length) return { tool: 'record', error: 'not_found', ref: a.record || '' };
+    if (h.length > 1) return { tool: 'record', error: 'ambiguous', ref: a.record, options: h.map(r => r.no) }; return { tool: 'record', items: [chSum(h[0])] }; },
+  asset(a) { const h = chAsset(a.asset); if (!h.length) return { tool: 'asset', error: 'not_found', ref: a.asset || '' };
+    if (h.length > 1) return { tool: 'asset', error: 'ambiguous', ref: a.asset, options: h.map(x => x.no + ' (' + x.proj + ')') }; return { tool: 'asset', items: [chAssetFacts(h[0])] }; },
+  person_certs(a) { const h = chPerson(a.person).filter(p => p.k === 'a');
+    if (!h.length) { const m = chPerson(a.person, 'm'); return { tool: 'person_certs', error: 'not_found', ref: a.person || '', member: m[0]?.name || null }; }
+    if (h.length > 1) return { tool: 'person_certs', error: 'ambiguous', ref: a.person, options: h.map(p => p.name) };
+    return { tool: 'person_certs', items: [chAssetFacts(asGet(h[0].id))] }; },
+  actions(a) { const p = a.project || null, td = chToday();
+    if (p && !allProj() && !chMyProjects().includes(p)) return { tool: 'actions', error: 'no_access', ref: p };
+    let rows = chActs().filter(x => x.status === 'open' && (!p || x.proj === p));
+    if (a.about) { const ids = new Set(chAction(a.about).map(x => x.id)); if (ids.size) rows = rows.filter(x => ids.has(x.id)); }
+    if (a.owner === 'me') rows = rows.filter(x => x.owner === S.me);
+    else if (a.owner) { const ids = chPerson(a.owner, 'm').map(x => x.id); if (!ids.length) return { tool: 'actions', error: 'not_found', ref: a.owner }; rows = rows.filter(x => ids.includes(x.owner)); }
+    if (a.overdue) rows = rows.filter(overdue);
+    return { tool: 'actions', project: p, items: rows.sort((x, y) => String(x.due || '9').localeCompare(String(y.due || '9'))).map(x => ({ id: x.id, title: actTitle(x), proj: x.proj, owner: x.owner ? chName(x.owner) : '—', due: x.due || '', overdue: overdue(x), src: x.src?.no || '', link: '#act-' + x.id })) }; },
+  inspections(a) { if (!a.date) return { tool: 'inspections', error: 'need_date' };
+    const aid = a.asset ? chAsset(a.asset).map(x => x.id) : null, items = chRecs().filter(r => FORM[r.form]?.flow?.findings && realRec(r) && asRecDate(r) === a.date && (!a.project || r.proj === a.project) && (!aid || aid.some(id => asLinks(r, id))))
+      .map(r => { const s = chSum(r); s.by = chName(r.by); s.what = r.data?.equipment || (Object.values(r.data?.links || {}).flat().map(asGet).filter(Boolean).map(x => x.no)[0]) || s.loc;
+        const acts = chActs().filter(x => x.src?.id === r.id); s.found = s.findings?.length ? s.findings : acts.map(x => actTitle(x)); return s; });
+    return { tool: 'inspections', date: a.date, items: items.sort((x, y) => x.no.localeCompare(y.no)) }; },
+  incidents(a) { const kind = a.kind || 'all', per = a.period || 'this_month', rng = chRange(per); if (!rng) return { tool: 'incidents', error: 'need_period' };
+    const items = chRecs().filter(r => r.form === 'F062' && realRec(r) && (!a.project || r.proj === a.project)).map(r => { const d = r.data || {}, day = d.accDate || d.date || '', ks = wkIncKinds(r, null);
+      return { id: r.id, no: r.no, proj: r.proj, date: day, kinds: ks, where: d.accLoc || '', injury: [].concat(d.injury || []).join(', '), body: d.bodyPart || '', link: '#rec-' + r.id }; })
+      .filter(x => x.date >= rng[0] && x.date <= rng[1] && (kind === 'all' || (kind === 'first_aid' ? x.kinds.includes('fac') : x.kinds.includes('nm')))).sort((x, y) => x.date.localeCompare(y.date));
+    return { tool: 'incidents', kind, period: per, from: rng[0], to: rng[1], projects: a.project ? [a.project] : chMyProjects(), count: items.length, items }; },
+  live_permits(a) { return { tool: 'live_permits', items: chRecs().filter(r => isPermit(FORM[r.form]) && ['active', 'suspended'].includes(r.status) && (!a.project || r.proj === a.project)).map(chSum).sort((x, y) => x.no.localeCompare(y.no)) }; },
+  expiring(a) { const days = +a.days || 30, items = [];
+    chAssets().filter(x => x.status !== 'out').forEach(x => asCerts(x).forEach(({ t, c }) => { if (!c?.to) return; const n = daysBetween(chToday(), c.to); if (n <= days) items.push({ id: x.id, no: x.no || '', name: x.name || asLabel(x), cert: t, to: c.to, days: n, link: '#asset-' + x.id }); }));
+    return { tool: 'expiring', days, items: items.sort((x, y) => x.to.localeCompare(y.to)) }; },
+  find_records(a) { const rng = a.period ? chRange(a.period) : null; let ids = null;
+    if (a.by) { ids = a.by === S.myName || a.by === 'me' ? [S.me] : chPerson(a.by, 'm').map(p => p.id); if (!ids.length) return { tool: 'find_records', error: 'not_found', ref: a.by }; }
+    const all = chRecs().filter(r => (!a.form || r.form === a.form) && (!a.permits || isPermit(FORM[r.form])) && (!a.status || r.status === a.status) && (!a.project || r.proj === a.project) && (!ids || ids.includes(r.by)) && (a.status === 'draft' || r.status !== 'draft' || a.form)
+      && (!rng || ((r.data?.date || asRecDate(r)) >= rng[0] && (r.data?.date || asRecDate(r)) <= rng[1]))).map(chSum).sort((x, y) => x.no.localeCompare(y.no));
+    return { tool: 'find_records', form: a.form, items: all.slice(0, 20), more: Math.max(0, all.length - 20) }; },
+  weekly(a) { const seen = typeof wkSeen === 'function' ? wkSeen() : (S.weekly || []), item = +a.item || 2, p = a.project || null;
+    const projs = p ? [p] : [...new Set(seen.map(d => d.proj))].filter(x => chMyProjects().includes(x) || can('dashboard'));
+    if (!seen.length || (p && !seen.some(d => d.proj === p))) return { tool: 'weekly', error: 'no_access', ref: p || chMyProjects().join(', ') };
+    const items = projs.map(pp => { const d = seen.filter(x => x.proj === pp).sort((x, y) => y.week.localeCompare(x.week))[0], it = d?.items?.[item]; return d && it ? { proj: pp, week: d.week, item, w: it.w ?? null, y: it.y ?? null, c: it.c ?? null } : null; }).filter(Boolean).slice(0, 6);
+    if (!items.length) return { tool: 'weekly', error: 'not_found', ref: String(item) };
+    return { tool: 'weekly', item, items }; },
+  help(a, lang) { const q = chFold(a.query || ''), fid = a.form || chForm(a.query || ''), out = [];
+    const sc = Object.entries(CH_HOW_K()).map(([k, ws]) => [ws.reduce((s, w) => s + (q.includes(w) ? w.length : 0), 0), k]).filter(x => x[0]).sort((x, y) => y[0] - x[0]);
+    const how = /how (do|can|to)|كيف|ازاي|كيفيه|कैसे|کیسے|طريقه|what do i do/.test(q);
+    const clw = /close|اقفل|اغلق|قفل|बंद|بند/.test(q), actw = /action|اجراء|एक्शन|ایکشن/.test(q), pw = /permit|تصريح|परमिट|پرمٹ/.test(q);
+    if (clw && actw) sc.unshift([99, 'close_action']); else if (clw && pw) sc.unshift([99, 'closeout']);
+    if (sc.length && (how || !fid)) out.push({ kind: 'howto', topic: sc[0][1] });
+    if (fid) out.push({ kind: 'form', form: fid });
+    if (!out.length) return { tool: 'help', error: 'not_found', ref: a.query };
+    return { tool: 'help', items: out.slice(0, 2) }; }
+};
+const CH_HOW_K = () => CHAT.howk || (CHAT.howk = Object.fromEntries(Object.entries(CH_HOW).map(([k, v]) => [k, v.k.map(chFold)])));
+
+/* ---------- 9. commands → a card, a refusal in plain words, or a short question. Nothing here writes. ---------- */
+const CH_TYPE = { submit: 'submit', approve: 'approve', return: 'ret', take_back: 'withdraw', stop_work: 'suspend', allow_work: 'reinstate', request_closeout: 'closeReq', approve_closeout: 'capprove', return_closeout: 'cret', close_findings: 'fclose', cancel: 'cancel', delete: 'cancel' };
+const CH_NOTE = new Set(['ret', 'suspend', 'reinstate', 'cret']), CH_SIGN = new Set(['approve', 'capprove']);
+const CH_PAGES = { home: '#inbox', register: '#register', actions: '#actions', assets: '#assets', weekly: '#weekly', dashboard: '#dashboard', notices: '#notices', new: '#forms', forms: '#forms',
+  more: '#more', mysig: '#mysig', settings: '#admin', notes: '#notes', activity: '#activity', org: '#org', routes: '#routes' };
+const chRefuse = (why, k = {}) => ({ error: 'forbidden', why, ...k }), chAsk = (what, options = [], k = {}) => ({ error: 'ask', what, options, ...k }), chNF = (what, ref) => ({ error: 'not_found', what, ref });
+function chOne(ref) { if (!ref) return [null, chAsk('record')]; const h = chRec(ref); if (!h.length) return [null, chNF('record', ref)]; if (h.length > 1) return [null, chAsk('record', h.map(r => r.no))]; return [h[0], null]; }
+const chWhoNo = r => { const s = chSum(r); return s.waiting ? s.waiting.names : []; };
+// why the app's rule says no (the same refusal whether the record moved on, is not yours or waits for someone else)
+function chWhyNot(r, type) {
+  if (readOnly()) return 'read_only';
+  const f = FORM[r.form], fl = flowOf(f, r), mine = r.by === S.me;
+  const ok = { submit: ['draft', 'returned'], cancel: ['draft', 'returned'], approve: ['review'], ret: ['review'], withdraw: ['review'], capprove: ['closing'], cret: ['closing'], closeReq: ['active', 'suspended'], suspend: ['review', 'active', 'closing'], reinstate: ['suspended'], fclose: ['findings'] }[type] || [];
+  if (['suspend', 'reinstate', 'closeReq'].includes(type) && !fl.close) return 'not_permit';
+  if (!ok.includes(r.status)) return 'state';
+  if (type === 'fclose' && openActionsOf(r.id).length) return 'open_actions';
+  if (['submit', 'cancel', 'withdraw'].includes(type)) return mine ? 'state' : 'not_yours';
+  if (type === 'closeReq') return mine ? 'state' : 'not_yours';
+  if (['suspend', 'reinstate', 'fclose'].includes(type)) return 'role';
+  const st = r.status === 'review' ? fl.steps[r.step] : fl.close?.[r.cstep];
+  if (mine && st && (st.r === 'MGR' || selfBar(f, r.by, S.me))) return 'own';
+  return 'not_your_step'; }
+// the record after this move, as act() would make it (who is told next)
+function chSim(r, type) { const f = FORM[r.form], fl = flowOf(f, r), x = { ...r, log: [...(r.log || [])] };
+  if (type === 'approve') { x.step = r.step + 1; if (x.step >= fl.steps.length) x.status = fl.close ? 'active' : (fl.findings && findings(f, x.data)) ? 'findings' : 'approved'; }
+  else if (type === 'ret' || type === 'withdraw') { x.status = 'returned'; x.step = 0; } else if (type === 'closeReq') { x.cstep = 0; x.status = fl.close?.length ? 'closing' : 'closed'; }
+  else if (type === 'capprove') { x.cstep = r.cstep + 1; if (x.cstep >= fl.close.length) x.status = 'closed'; } else if (type === 'cret') x.status = 'active';
+  else if (type === 'suspend') { x.hold = r.status; x.status = 'suspended'; } else if (type === 'reinstate') { x.status = r.hold || 'active'; delete x.hold; }
+  else if (type === 'fclose') { x.status = 'recorded'; x.log.push({ u: S.me, a: 'Findings closed' }); } else if (type === 'cancel') x.status = 'cancelled';
+  return x; }
+function chTold(r, type) { if (type === 'submit') return []; let ids = [];
+  try { const t = targetsFor(chSim(r, type)); ids = t.ids || []; if (['suspend', 'withdraw', 'cancel'].includes(type)) { const w = targetsFor(r); if (!w.stuck) ids = [...ids, ...w.ids]; } } catch {}
+  return [...new Set(ids)].filter(u => u && u !== S.me).map(chName); }
+const CH_BUILD = {
+  open_page(a) { if (a.record) { const [r, e] = chOne(a.record); if (e) return e; return { tool: 'open_page', nochange: true, link: '#rec-' + r.id, label: r.no }; }
+    if (a.asset) { const h = chAsset(a.asset); if (!h.length) return chNF('asset', a.asset); return { tool: 'open_page', nochange: true, link: '#asset-' + h[0].id, label: h[0].no || h[0].name }; }
+    const pg = a.page; if (!CH_PAGES[pg]) return chAsk('page', ['home', 'register', 'actions', 'assets', 'weekly', 'notices']);
+    const gate = { dashboard: 'dashboard', weekly: 'weekly', activity: 'audit', settings: 'admin', org: 'org' }[pg]; if (gate && typeof paGate === 'function' && !paGate(gate)) return chRefuse('no_rights');
+    return { tool: 'open_page', nochange: true, link: CH_PAGES[pg], label: pg }; },
+  record_act(a) { const act = a.act === 'delete' ? 'cancel' : a.act, type = CH_TYPE[act]; if (!type) return chAsk('act');
+    if (!a.record) { const opts = chRecs().filter(r => r.no && canAct(r)[type]).map(r => r.no).sort(); return chAsk('record', opts.slice(0, 6), { act }); }
+    const [r, e] = chOne(a.record); if (e) return e;
+    if (!canAct(r)[type] || (type === 'fclose' && openActionsOf(r.id).length)) { const why = chWhyNot(r, type);
+      return chRefuse(why, { record: r.no || '(draft)', status: r.status, act, open: why === 'open_actions' ? openActionsOf(r.id).map(actTitle) : [], waiting: why === 'not_your_step' ? chWhoNo(r) : [] }); }
+    const note = String(a.note || '').trim(), s = chSum(r);
+    return { tool: 'record_act', act, record: { id: r.id, no: r.no || '(draft)', title: s.title, status: r.status, link: s.link, loc: s.loc }, note, note_req: CH_NOTE.has(type), sign: CH_SIGN.has(type), hand: CH_SIGN.has(type) ? 'sign' : type === 'submit' ? 'submit' : null,
+      second: type === 'cancel', notify: chTold(r, type), result: type === 'closeReq' ? (a.result || 'complete') : undefined, exec: { fn: 'act', rid: r.id, type } }; },
+  draft_form(a) { const fid = FORM[a.form] ? a.form : chForm(a.form || ''); if (!fid) return chAsk('form'); const f = FORM[fid];
+    if (readOnly()) return chRefuse('read_only'); if (isSub() ? !((member().forms || []).includes(fid)) : !(S.admin || f.flow.by.some(hasRole))) return chRefuse('not_raiser', { form: f.title });
+    const projs = chMyProjects(); let p = a.project || null; if (p && !projs.includes(p)) return chRefuse('no_project', { project: p });
+    if (!p) { if (projs.length !== 1 && !S.proj) return chAsk('project', projs, { form: fid }); p = S.proj && projs.includes(S.proj) ? S.proj : projs[0]; }
+    const keys = new Set(f.sec.flatMap(s => s.f.map(x => x[0]))), fields = {};
+    for (const k of ['location', 'date', 'from', 'to', 'desc']) if (a[k] && keys.has(k)) fields[k] = a[k];
+    return { tool: 'draft_form', form: fid, title: f.title, project: p, fields, hand: 'draft', exec: { fn: 'newDraft', form: fid, proj: p, data: fields } }; },
+  action_raise(a) { const title = String(a.title || '').trim(); if (!title) return chAsk('title'); let src = null, p = a.project || null;
+    if (readOnly() || isSub()) return chRefuse('read_only');
+    if (a.record) { const [r, e] = chOne(a.record); if (e) return e; src = { id: r.id, no: r.no, form: r.form }; p = r.proj; }
+    const mine = chMyProjects().filter(x => (member().roles || []).length && onProj(x)); if (!p) { if (mine.length !== 1) return chAsk('project', mine, { title }); p = mine[0]; }
+    if (!S.admin && !mine.includes(p)) return chRefuse('no_role_on_project', { project: p });
+    if (!a.owner) return chAsk('owner'); const h = a.owner === 'me' ? [{ id: S.me, name: S.myName }] : chPerson(a.owner, 'm'); if (!h.length) return chNF('owner', a.owner);
+    const on = h.filter(x => { const m = S.members[x.id]; return m && m.kind !== 'sub' && (m.admin || (m.status === 'approved' && (m.projects || []).some(q => q === 'ALL' || q === p))); });
+    if (!on.length) return chRefuse('owner_not_staff'); if (on.length > 1) return chAsk('owner', on.map(x => x.name));
+    const due = a.due && /^\d{4}-\d\d-\d\d$/.test(a.due) ? a.due : null; if (!due) return chAsk('due'); if (due < chToday()) return chAsk('due', [], { past: 1 });
+    const pr = { low: 'Low', medium: 'Medium', high: 'High' }[String(a.priority || 'medium').toLowerCase()] || 'Medium';
+    return { tool: 'action_raise', title, project: p, owner: on[0].name, due, priority: pr, src, notify: on[0].id !== S.me ? [on[0].name] : [], exec: { fn: 'raiseAction', proj: p, title, owner: on[0].id, due, priority: pr, src } }; },
+  action_assign(a) { const [x, e] = chOneAct(a.action); if (e) return e; if (x.status !== 'open') return chRefuse('action_closed', { action: actTitle(x) });
+    if (isSub() || !actCanEdit(x)) return chRefuse('not_action_editor', { action: actTitle(x) });
+    if (!a.owner) return chAsk('owner'); const h = chPerson(a.owner, 'm').filter(p => { const m = S.members[p.id]; return m && m.kind !== 'sub' && (m.admin || (m.status === 'approved' && (m.projects || []).some(q => q === 'ALL' || q === x.proj))); });
+    if (!h.length) return chPerson(a.owner, 'm').length ? chRefuse('owner_not_staff') : chNF('owner', a.owner); if (h.length > 1) return chAsk('owner', h.map(p => p.name));
+    return { tool: 'action_assign', action: { id: x.id, title: actTitle(x), link: '#act-' + x.id }, from: x.owner ? chName(x.owner) : '—', owner: h[0].name, notify: [h[0].name], exec: { fn: 'assignAction', id: x.id, owner: h[0].id } }; },
+  action_close(a) { const [x, e] = chOneAct(a.action); if (e) return e; if (x.status !== 'open') return chRefuse('action_closed', { action: actTitle(x) });
+    if (isSub() || !(x.owner === S.me || actCanEdit(x))) return chRefuse('not_action_closer', { action: actTitle(x) });
+    return { tool: 'action_close', action: { id: x.id, title: actTitle(x), link: '#act-' + x.id }, note: String(a.note || '').trim(), hand: 'photo', notify: x.by && x.by !== S.me ? [chName(x.by)] : [], exec: { fn: 'closeAction', id: x.id } }; },
+  asset_register(a) { const kind = a.kind === 'person' ? 'person' : 'eq', no = String(a.no || '').trim().toUpperCase(), name = String(a.name || '').trim();
+    if (kind === 'eq' && !no) return chAsk('asset_no'); const ps = asRegProjects(); let p = a.project || null;
+    if (!ps.length) return chRefuse(readOnly() ? 'read_only' : 'no_role_on_project', { project: p || '' }); if (p && !ps.includes(p)) return chRefuse('no_role_on_project', { project: p });
+    if (!p) { if (ps.length !== 1 && !(S.proj && ps.includes(S.proj))) return chAsk('project', ps); p = S.proj && ps.includes(S.proj) ? S.proj : ps[0]; }
+    if (no && chAsset(no).length) return chRefuse('already_registered', { no });
+    return { tool: 'asset_register', kind, no, name, project: p, hand: 'file', exec: { fn: 'openRegister', kind, no, name, proj: p } }; },
+  cert_renew(a) { let h = chAsset(a.asset); if (!h.length) h = chPerson(a.asset, 'a').map(p => asGet(p.id)).filter(Boolean);
+    if (!h.length) return chNF('asset', a.asset); if (h.length > 1) return chAsk('asset', h.map(x => x.no || x.name)); const x = h[0];
+    if (!asCanEdit(x)) return chRefuse('no_role_on_project', { project: x.proj }); const cur = asCerts(x).filter(c => c.c).sort((p, q) => String(p.c.to).localeCompare(String(q.c.to)));
+    const c = (a.cert && cur.find(q => q.t === a.cert)) || cur[0] || null;
+    return { tool: 'cert_renew', asset: { id: x.id, no: x.no || '', name: x.name || asLabel(x), link: '#asset-' + x.id }, cert: c ? certName(c.t) : '', old_to: c?.c?.to || null, hand: 'file', exec: { fn: 'renewCert', asset: x.id, t: c?.t || '' } }; },
+  notice_send(a) { if (!S.admin) return chRefuse('heads_only'); const title = String(a.title || '').trim(); if (!title) return chAsk('title');
+    let ps = (Array.isArray(a.projects) ? a.projects : a.projects ? [a.projects] : []).map(p => String(p).toUpperCase().replace(/\s/g, '')); if (!ps.length) return chAsk('projects', ['ALL', ...chMyProjects()], { title });
+    const all = ps.includes('ALL'); if (all) ps = ['ALL']; const bad = ps.filter(p => p !== 'ALL' && !S.cfg.projects.some(q => q.code === p)); if (bad.length) return chNF('project', bad.join(', '));
+    const until = chAdd(chToday(), 7), n = audience({ projects: ps, by: S.me }).length;
+    return { tool: 'notice_send', title, body: String(a.body || title), projects: ps, reach: n, until, second: all || ps.length > 2, notify: [n], exec: { fn: 'sendNotice', title, body: String(a.body || title), projects: ps, until } }; },
+  member_rights(a) { if (!a.person) return chAsk('person'); const h = chPerson(a.person, 'm'); if (!h.length) return chNF('person', a.person); if (h.length > 1) return chAsk('person', h.map(p => p.name));
+    const id = h[0].id, m = S.members[id] || {}; if (id === S.me) return chRefuse('own_rights');
+    const add_r = chRole(a.add_role), rem_r = chRole(a.remove_role), add_p = a.add_project ? String(a.add_project).toUpperCase() : null, rem_p = a.remove_project ? String(a.remove_project).toUpperCase() : null;
+    if (!add_r && !rem_r && !add_p && !rem_p) return chAsk('change');
+    if (!S.admin) { const mine = new Set(pprojects('people')); if (!mine.size) return chRefuse('no_rights'); const tp = (m.projects || []);
+      if (m.admin || m.kind === 'sub' || tp.includes('ALL') || tp.some(p => !mine.has(p))) return chRefuse('not_your_people', { person: m.name, other: tp.filter(p => !mine.has(p)) });
+      if ((add_p && !mine.has(add_p)) || (rem_p && !pcan(rem_p, 'remove'))) return chRefuse('not_your_project'); }
+    if ((add_p || rem_p) && ![add_p, rem_p].filter(Boolean).every(p => S.cfg.projects.some(q => q.code === p))) return chNF('project', add_p || rem_p);
+    if (add_r && (m.roles || []).includes(add_r)) return chRefuse('already_has', { person: m.name, role: add_r }); if (rem_r && !(m.roles || []).includes(rem_r)) return chRefuse('does_not_have', { person: m.name, role: rem_r });
+    return { tool: 'member_rights', person: m.name, add_role: add_r, remove_role: rem_r, add_project: add_p, remove_project: rem_p, second: true, notify: [], exec: { fn: 'saveMember', id, add_role: add_r, remove_role: rem_r, add_project: add_p, remove_project: rem_p } }; }
+};
+function chOneAct(ref) { const h = chAction(ref || ''); if (!h.length) return [null, /[A-Z]{2,5}-?\d/.test(chDig(ref || '').toUpperCase()) && String(ref).length < 20 ? chNF('action', ref) : chAsk('action', chActs().filter(a => a.status === 'open' && (a.owner === S.me || actCanEdit(a))).slice(0, 5).map(actTitle))];
+  const open = h.filter(a => a.status === 'open'); if (open.length > 1 || (!open.length && h.length > 1)) return [null, chAsk('action', (open.length ? open : h).map(actTitle).slice(0, 6))]; return [(open[0] || h[0]), null]; }
+function chBuild(tool, args) { const f = CH_BUILD[tool]; if (!f) return { error: 'unknown' }; const c = f({ ...(args || {}) }); if (c.exec) { c.id = 'c' + (++CHAT.seq) + Math.random().toString(36).slice(2, 7); c.uid = S.me; c.at = Date.now(); } return c; }
+
+/* ---------- 10. the model's arguments: typed, and only what is IN the message ---------- */
+const CH_SPEC = { my_waiting: {}, record: { record: 's' }, asset: { asset: 's' }, person_certs: { person: 's' }, actions: { project: 'p', owner: 's', overdue: 'b', about: 's' }, inspections: { date: 'd', asset: 's', project: 'p' },
+  incidents: { kind: ['first_aid', 'near_miss', 'all'], period: ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month'], project: 'p' }, live_permits: { project: 'p' }, expiring: { days: 'i' },
+  find_records: { permits: 'b', form: 's', status: ['draft', 'review', 'active', 'suspended', 'returned', 'closing', 'closed', 'findings', 'approved', 'recorded', 'cancelled'], period: ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month'], by: 's', project: 'p' },
+  weekly: { item: 'i', project: 'p' }, help: { query: 's', form: 's' }, open_page: { page: 's', record: 's', asset: 's' },
+  record_act: { record: 's', act: Object.keys(CH_TYPE), note: 's', result: ['complete', 'incomplete'] }, draft_form: { form: 's', project: 'p', location: 's', date: 's', from: 's', to: 's', desc: 's' },
+  action_raise: { title: 's', owner: 's', due: 's', priority: ['low', 'medium', 'high'], record: 's', project: 'p' }, action_assign: { action: 's', owner: 's' }, action_close: { action: 's', note: 's' },
+  asset_register: { kind: ['eq', 'person'], no: 's', name: 's', project: 'p' }, cert_renew: { asset: 's' }, notice_send: { title: 's', body: 's', projects: 'l' },
+  member_rights: { person: 's', add_role: 's', remove_role: 's', add_project: 'p', remove_project: 'p' }, none: {} };
+function chArgs(tool, args) { const sp = CH_SPEC[tool]; if (!sp || !args || typeof args !== 'object') return {}; const out = {};
+  for (const [k, ty] of Object.entries(sp)) { let v = args[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length) || ['none', 'null', 'n/a', 'unknown'].includes(String(v).trim().toLowerCase())) continue;
+    if (Array.isArray(ty)) { v = String(v).trim().toLowerCase().replace(/[\s-]/g, '_'); if (ty.includes(v)) out[k] = v; }
+    else if (ty === 's') out[k] = String(v).trim().slice(0, 160); else if (ty === 'i') { const m = String(v).match(/\d+/); if (m) out[k] = +m[0]; }
+    else if (ty === 'b') out[k] = v === true || /^(true|yes|1)$/i.test(String(v)); else if (ty === 'd') { const m = String(v).match(/20\d\d-\d\d-\d\d/); if (m) out[k] = m[0]; }
+    else if (ty === 'p') { const m = String(v).toUpperCase().match(/GS\s?\d{3}/); if (m) out[k] = m[0].replace(/\s/g, ''); }
+    else if (ty === 'l') out[k] = (Array.isArray(v) ? v : [v]).map(x => /^all( projects)?$/i.test(String(x).trim()) ? 'ALL' : (String(x).toUpperCase().match(/GS\s?\d{3}/) || [])[0]).filter(Boolean).map(x => x.replace(/\s/g, '')).slice(0, 20); }
+  return out; }
+// a write is offered only if the message carries a verb of that kind (any of the four languages): the model can pick the tool, not invent the intent
+function chVerbOk(tool, a, text) { const t = chT0(text), K = CHK;
+  if (tool === 'record_act') { const act = a.act === 'delete' ? 'cancel' : a.act; let w = K.ACTS[act] || []; if (CH_ACT_RX[act]?.test(t)) return true;
+    if (['approve_closeout', 'return_closeout', 'request_closeout'].includes(act)) w = [...w, ...K.ACTS.request_closeout, ...K.ACTS.approve, ...K.ACTS.return]; return !!chHit(t, w); }
+  if (tool === 'action_close') return !!(chHit(t, K.ACTION_CLOSE) || chHit(t, K.GEN_CLOSE));
+  if (tool === 'action_assign') return !!(chHit(t, K.ACTION_ASSIGN) || chHit(t, K.GEN_ASSIGN)) && !chHit(t, ['new', 'جديد', 'नया', 'नई', 'نیا', 'نئی']);
+  if (tool === 'action_raise') return !!(chHit(t, K.ACTION_RAISE) || chHit(t, K.GEN_RAISE));
+  if (tool === 'asset_register') return !!chHit(t, K.REGISTER); if (tool === 'cert_renew') return !!chHit(t, K.RENEW);
+  if (tool === 'notice_send') return !!(chHit(t, K.NOTICE) || /\b(tell|announce)\b|بلغ|ابلغ|बताओ|بتاؤ/.test(t));
+  if (tool === 'member_rights') return !!(chHit(t, K.RIGHTS) || /\bmake\b|خلي|बना|بنا/.test(t));
+  if (tool === 'draft_form') return !!chHit(t, K.VERB_DRAFT) && !chHit(t, K.ACTS.cancel);
+  return true; }
+function chGround(text, tool, args) { const a = { ...args }, E = chEnt(text), dg = new Set((chDig(text).match(/\d+/g) || []).map(d => d.replace(/^0+/, '') || '0'));
+  if (E.records.length) { const v = String(a.record || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); a.record = E.records.find(r => v && r.replace(/[^A-Z0-9]/g, '').endsWith(v.slice(-6))) || E.records[0]; }
+  else if (a.record) { const ds = (chDig(a.record).match(/\d+/g) || []).map(d => d.replace(/^0+/, '') || '0').filter(d => !/^4\d\d$/.test(d) || !/GS/i.test(a.record)); if (!/[A-Z]{2,5}\s*-?\s*\d/i.test(a.record) || !ds.length || !ds.every(d => dg.has(d))) delete a.record; }
+  if (a.asset && ['asset', 'open_page', 'inspections', 'cert_renew'].includes(tool)) { if (E.assets.length) a.asset = E.assets[0]; else if (/\d/.test(a.asset) || tool !== 'cert_renew') { if (!chFold(text).replace(/[^a-z0-9]/g, '').includes(chFold(a.asset).replace(/[^a-z0-9]/g, ''))) delete a.asset; } }
+  if (tool === 'cert_renew' && a.asset && !E.assets.length) { const p = chPeople(text).find(x => x.k === 'a'); if (p) a.asset = p.name; else delete a.asset; }
+  for (const k of ['person', 'owner', 'by']) { const v = a[k]; if (!v || v === 'me') continue; const ppl = chPeople(text); if (!ppl.length) { delete a[k]; continue; }
+    const sv = chSkel(v); a[k] = (ppl.find(p => p.name.split(/\s+/).some(x => chSkel(x) === sv) || chSkel(p.name).includes(sv)) || ppl[0]).name; }
+  if (tool === 'draft_form') { const f = chForm(text); if (f) a.form = f; else if (a.form && !FORM[a.form]) { const g = chForm(a.form); if (g) a.form = g; else delete a.form; } a.location = chLoc(text) || (a.location && chFold(text).includes(chFold(a.location)) ? a.location : undefined); delete a.desc; }
+  if (tool === 'inspections') a.date = chFindDate(text);
+  if (tool === 'incidents') a.period = chPeriod(text) || (a.period && CHK.PERIODS[a.period] ? a.period : 'this_month');
+  if (tool === 'find_records') { if (a.form && !FORM[a.form]) { const g = chForm(text) || chForm(a.form); if (g) a.form = g; else delete a.form; } if (a.period) a.period = chPeriod(text) || undefined; }
+  for (const k of ['project', 'add_project', 'remove_project']) if (a[k] && !E.projects.includes(a[k])) delete a[k];
+  if (['action_raise', 'draft_form'].includes(tool)) { const k = tool === 'action_raise' ? 'due' : 'date', d = chFindDue(text); if (d) a[k] = d; else delete a[k]; }
+  if (tool === 'asset_register') { if (E.assets.length) a.no = E.assets[0]; else if (!(a.no && chDig(text).toUpperCase().replace(/[^A-Z0-9]/g, '').includes(String(a.no).toUpperCase().replace(/[^A-Z0-9]/g, '')))) delete a.no; if (a.name && !chFold(text).includes(chFold(a.name))) delete a.name; }
+  if (tool === 'notice_send') { a.projects = chAllP(chT0(text)) ? ['ALL'] : E.projects; const own = chTail(text); if (own) { a.title = own; a.body = own; } else if (a.title && !text.includes(a.title)) { delete a.title; delete a.body; } }
+  if (tool === 'action_raise' && a.title && !chTail(text) && !chFold(text).includes(chFold(a.title).slice(0, 12))) { /* the model's own English title of the person's words: shown on the card, the person reads it */ }
+  if (['add_role', 'remove_role'].some(k => a[k])) for (const k of ['add_role', 'remove_role']) if (a[k] && !chRole(text.replace(/\b(give|add|remove|make)\b/gi, ' '))) delete a[k];
+  if (CH_ACTS.includes(tool) && tool !== 'open_page' && !chVerbOk(tool, a, text)) a._noverb = true;
+  return a; }
+
+/* ---------- 11. one message → one answer / card / question / refusal ---------- */
+function chResErr(tool, a, lang) { try { if (tool === 'help') return null; if (CH_READS.includes(tool)) return CH_READ[tool](a, lang).error || null;
+    if (CH_ACTS.includes(tool)) { if (a._noverb) return 'ask'; const c = chBuild(tool, a); return ['not_found', 'ask'].includes(c.error) ? c.error : null; } } catch (e) { return 'exception'; } return 'unknown'; }
+// the rules are sure when an intent word matched AND the tool ran cleanly on a resolved target (a refusal for rights is final; one for the
+// record's state is checked with the model — the verb may have been misread)
+function chSure(r) { if (r.tool === 'help') return true; if (r.conf !== 'kw') return false; if (chResErr(r.tool, r.args)) return false;
+  if (r.tool === 'record_act') { const c = chBuild(r.tool, r.args); if (c.error === 'forbidden' && c.why === 'state') return false; } return true; }
+const CH_LLM_MS = 6000;
+const CH_2ND = { member_rights: ['person', 'add_role', 'remove_role'], action_assign: ['owner'], action_raise: ['owner'] };
+async function chLLM(text, lang) {
+  if ((CHAT.llmOff || 0) > Date.now() || !navigator.onLine || typeof aiOn !== 'function' || !aiOn() || !aiUp()) return null;
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), CHAT.llmMs || CH_LLM_MS), t0 = performance.now();
+  try { const r = await fetch(AI.row.url.replace(/\/$/, '') + '/v1/chat', { method: 'POST', signal: c.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + await aiToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text.slice(0, 500), lang, today: chToday() }) });
+    if (!r.ok) { if (r.status >= 500 || r.status === 404) CHAT.llmOff = Date.now() + 60000; return null; }
+    const j = await r.json(); CHAT.llmLast = performance.now() - t0; return j && typeof j.tool === 'string' ? j : null; }
+  catch { CHAT.llmOff = Date.now() + 30000; return null; } finally { clearTimeout(tm); } }
+const chClean = s => String(s ?? '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+async function chDecide(text0, o = {}) {
+  const t0 = performance.now(), text = chClean(text0), lang = chLang(text, chPrefLang()), mode = o.mode || CHAT.mode;
+  let r = chRoute(text, lang), via = 'rules', llm = null, llmMs = null;
+  if (r && r.ctx && !r.args.record && o.ctx !== false && CHAT.ctx && Date.now() - CHAT.ctx.at < 5 * 6e4 && CH_PRON.test(chT0(text))) { r.args.record = CHAT.ctx.no; r.conf = 'kw'; }
+  if (mode !== 'rules' && (!r || !chSure(r))) { const tl = performance.now(), j = await chLLM(text, lang); llmMs = j ? performance.now() - tl : null;
+    if (j) { llm = j; const t2 = j.tool, a2 = t2 === 'help' ? { query: text } : chGround(text, t2, chArgs(t2, j.args));
+      if (!r) { if (t2 && t2 !== 'none' && (CH_READS.includes(t2) || CH_ACTS.includes(t2))) { r = { tool: t2, args: a2, conf: 'llm' }; via = 'model'; } }
+      else if (t2 && t2 !== 'none' && (CH_READS.includes(t2) || CH_ACTS.includes(t2)) && !chResErr(t2, a2) && !(t2 === 'record_act' && r.tool === 'record_act' && a2.act === r.args.act && chBuild(t2, a2).error === 'forbidden')) { r = { tool: t2, args: a2, conf: 'llm' }; via = 'rules+model'; } } }
+  // a second reader for the changes that rest on a name or a position read from free words (who gets an action, whose access, which position):
+  // when the model is reachable and reads a different person / position, the chat asks which one — it never guesses between two readings
+  let ask2 = null;
+  if (mode !== 'rules' && r && r.conf === 'kw' && CH_2ND[r.tool]) { const tl = performance.now(), j = llm || await chLLM(text, lang); if (j && !llm) { llm = j; llmMs = performance.now() - tl; }
+    if (j && j.tool === r.tool) { const a2 = chGround(text, j.tool, chArgs(j.tool, j.args));
+      for (const k of CH_2ND[r.tool]) { const x = r.args[k], y = a2[k], same = k.endsWith('role') ? chRole(x) === chRole(y) : chPerson(x, 'm')[0]?.id === chPerson(y, 'm')[0]?.id;
+        if (x && y && !same) { ask2 = { what: k, options: k.endsWith('role') ? [ROLES[chRole(x)], ROLES[chRole(y)]].filter(Boolean) : [chPerson(x, 'm')[0]?.name, chPerson(y, 'm')[0]?.name].filter(Boolean) }; break; } } } }
+  let out;
+  if (ask2 && ask2.options.length === 2) { const q = (CHQ[ask2.what.endsWith('role') ? 'change' : ask2.what === 'person' ? 'person' : 'owner'] || CHQ.act); out = { kind: 'ask', text: (q[lang] || q.en), links: [], options: ask2.options, pend: { tool: r.tool, args: r.args, what: ask2.what } }; via = 'rules+model'; }
+  else if (!r) out = { kind: 'refuse', text: chT(llm?.tool === 'none' ? 'not_in_system' : 'didnt_get', lang), links: [] };
+  else { try { out = chFinish(text, lang, r); } catch (e) { console.warn('chat', e); out = { kind: 'refuse', text: chT('didnt_get', lang), links: [], err: String(e) }; } }
+  return { ...out, lang, tool: r?.tool || llm?.tool || null, args: r?.args || {}, via, ms: performance.now() - t0, llmMs, llm: llm ? { tool: llm.tool, ms: llm.ms } : null };
+}
+function chFinish(text, lang, r) {
+  if (CH_READS.includes(r.tool)) { const res = CH_READ[r.tool](r.args, lang), [t, links] = chAnswer(res, lang); if ((res.items || []).length === 1 && res.items[0].link?.startsWith('#rec-')) CHAT.ctx = { no: res.items[0].no, at: Date.now() };
+    return { kind: res.error ? (res.error === 'ambiguous' ? 'ask' : 'refuse') : 'answer', text: t, links, res, options: res.error === 'ambiguous' ? res.options : null }; }
+  const c = r.args._noverb ? chAsk('act') : chBuild(r.tool, r.args);
+  if (c.record?.no) CHAT.ctx = { no: c.record.no, at: Date.now() };
+  return chCardOut(c, lang, r); }
+
+/* ---------- 12. the answer, written by code ---------- */
+function chT(key, L, p = {}) { let s = (CHT[key] || {})[L] ?? (CHT[key] || {}).en ?? key;
+  if (L === 'ar' && CH_AR_N[key] && Number.isInteger(p.n)) { const [one, many] = CH_AR_N[key], rest = s.split('{n}')[1] || ''; const cut = [' بانتظار توقيعك', ' إجراء تصحيحي مفتوح', ' سجل', ' تصريح قائم الآن'].find(w => rest.startsWith(w));
+    s = (p.n === 1 || p.n > 10 ? p.n + ' ' + one : p.n + ' ' + many) + (cut ? rest.slice(cut.length) : rest); }
+  if (L === 'ar' && Number.isInteger(p.d)) { const n = Math.abs(p.d); s = s.replace('{d} يوماً', n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? n + ' أيام' : n + ' يوماً'); }
+  if (L === 'en') { const one = p.n === 1; s = s.replace(/miss\(es\)/g, one ? 'miss' : 'misses').replace(/\(s\)/g, one ? '' : 's'); if (p.d === 1 || p.d === -1) s = s.replace(/\b1 days\b/, '1 day').replace('{d} days', '{d} day'); }
+  return s.replace(/\{(\w+)\}/g, (m, k) => chIso(p[k] ?? '', L)); }
+// in an Arabic / Urdu sentence, English data (names, numbers, titles: "Tower crane TC 7030 · 12 t") is isolated so its brackets and order stay as written
+const chIso = (v, L) => (L === 'ar' || L === 'ur') && /[A-Za-z0-9]/.test(String(v)) ? '\u2068' + v + '\u2069' : v;
+const chSep = L => L === 'ar' || L === 'ur' ? '، ' : ', ';
+const chFD = (iso, L) => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return d + ' ' + CH_MON[L][m - 1] + ' ' + y; };
+const chFDT = (ms, L) => { if (!ms) return ''; try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return chFD(`${p.year}-${p.month}-${p.day}`, L) + ' ' + p.hour + ':' + p.minute; } catch { return ''; } };
+const chGl = (en, L) => L === 'en' ? en : L === 'ar' ? (GLOSS[en]?.[0] || I18N.ar?.[en] || en) : L === 'hi' ? (GLOSS[en]?.[1] || I18N.hi?.[en] || en) : en;
+function chPos(code, L) { const en = roleName(code); return L === 'ur' ? (CH_UR.pos[code] || en) : chGl(en, L); }
+const CH_STK = { draft: 'Draft', review: 'In review', returned: 'Returned', active: 'Active — work may start', suspended: 'Work stopped', closing: 'Close-out in review', closed: 'Closed', approved: 'Approved', recorded: 'Recorded', findings: 'Open findings', cancelled: 'Cancelled', expired: 'Expired — close out', open: 'Open — to be closed out' };
+function chSt(s, L, sum) { const k = sum?.expired ? 'expired' : sum?.open ? 'open' : s, en = CH_STK[k] || k; if (L === 'ur') return CH_UR.st[k] || CH_UR.st[s] || en; const w = chGl(en, L); return L === 'en' ? w.charAt(0).toLowerCase() + w.slice(1) : w; }
+const chCertN = (t, L) => { const en = certName(t); return L === 'en' ? en : chGl(en, L); };
+function chAnswer(res, L) {
+  const S_ = chSep(L), it = res.items || [], links = it.filter(x => x && x.link).slice(0, 6).map(x => ({ label: x.no || x.title || x.name || '', href: x.link })), T = (k, p) => chT(k, L, p);
+  const e = res.error, tool = res.tool;
+  if (e === 'not_found') { if (tool === 'record') return [T('not_found_rec', { ref: res.ref }), []]; if (tool === 'asset') return [T('not_found_asset', { ref: res.ref }), []];
+    if (tool === 'person_certs') return [res.member ? T('member_no_cert', { name: res.member }) : T('not_found_person', { ref: res.ref }), []];
+    if (tool === 'actions' || tool === 'find_records') return [T('not_found_person', { ref: res.ref }).split(/[,،]/)[0] + '.', []]; return [T('not_in_system'), []]; }
+  if (e === 'ambiguous') return [T('which', { opts: res.options.join(S_) }), []];
+  if (e === 'no_access') return [tool === 'weekly' ? T('no_weekly_access', { ref: res.ref }) : T('no_project_access', { ref: res.ref }), []];
+  if (e === 'need_date' || e === 'need_period') return [T('need_date'), []]; if (e) return [T('didnt_get'), []];
+  if (tool === 'my_waiting') { const out = [];
+    out.push(it.length ? [T('waiting_n', { n: it.length }), ...it.map(x => '• ' + T('wait_line', { no: x.no, title: x.title, loc: x.loc, kind: T('k_' + x.waiting.kind) }))].join('\n') : T('none_waiting'));
+    if (res.ret.length) out.push(T('also_ret', { n: res.ret.length, list: res.ret.map(x => x.no).join(S_) }));
+    if (res.acts.n) out.push(T('also_act', { n: res.acts.n, m: res.acts.od })); if (!it.length && !res.ret.length && !res.acts.n) out.push(T('nothing_else'));
+    return [out.join('\n'), [...links, ...res.ret.slice(0, 3).map(x => ({ label: x.no, href: x.link })), ...(res.acts.n ? [{ label: T('l_my_actions'), href: '#actions' }] : [])]]; }
+  if (tool === 'record') { const x = it[0], out = [T('rec_head', { no: x.no, title: x.title, proj: x.proj, st: chSt(x.status, L, x) })], w = x.waiting;
+    if (w) out.push(w.me ? T('rec_wait_me') : w.names.length ? T('rec_wait', { pos: chPos(w.pos, L), names: w.names.join(S_) }) : T('rec_wait_none', { pos: chPos(w.pos, L) }));
+    if (x.returned) out.push(T(x.returned.taken ? 'rec_taken' : 'rec_ret', { by: x.returned.by, at: chFDT(x.returned.at, L), note: x.returned.note }));
+    if (x.stopped) out.push(T('rec_stop', { by: x.stopped.by, at: chFDT(x.stopped.at, L), note: x.stopped.note }));
+    if (x.expired) out.push(T('rec_expired')); else if (x.valid_to && x.status === 'active') out.push(T('rec_valid', { to: chFDT(x.valid_to, L) }));
+    if (x.last && !w) out.push(T('rec_last', { a: L === 'en' ? x.last.a : chGl(x.last.a, L), by: x.last.by, at: chFDT(x.last.at, L) }));
+    if (x.findings?.length) out.push(T('rec_findings', { n: x.findings.length })); if (x.open_actions) out.push(T('rec_open_act', { n: x.open_actions }));
+    return [out.join('\n'), links]; }
+  if (tool === 'asset' || tool === 'person_certs') { const x = it[0];
+    if (tool === 'person_certs' || x.kind === 'person') { const out = x.certs.map(c => c.days < 0 ? T('person_cert_exp', { name: x.name, t: chCertN(c.t, L), no: c.no, to: chFD(c.to, L), d: -c.days }) : T('person_cert', { name: x.name, t: chCertN(c.t, L), no: c.no, to: chFD(c.to, L), d: c.days }));
+      if (x.stop) out.unshift(T('person_stopped', { name: x.name, why: x.stop.why })); return [out.join(' ') || T('member_no_cert', { name: x.name }), links]; }
+    const out = [T(x.ok ? 'asset_ok' : 'asset_no', { no: x.no, name: x.name })];
+    if (x.stop) out.push(T('asset_stopped', { why: x.stop.why, at: chFD(x.stop.at ? new Date(x.stop.at).toISOString() : '', L) }));
+    if (x.status === 'out') out.push(T('asset_out'));
+    for (const c of x.certs) out.push(c.days < 0 ? T('cert_exp', { t: chCertN(c.t, L), no: c.no, to: chFD(c.to, L) }) : T('cert_line', { t: chCertN(c.t, L), no: c.no, to: chFD(c.to, L), d: c.days }));
+    if (x.state === 'missing') out.push(T('cert_missing', { what: x.why.join(S_) }));
+    if (x.insp) out.push(x.insp.late ? T('insp_over', { due: chFD(x.insp.due, L) }) : x.insp.last ? T('insp_line', { last: chFD(x.insp.last, L), rec: x.insp.rec, due: chFD(x.insp.due, L) }) : T('insp_first', { due: chFD(x.insp.due, L) }));
+    if (x.back) out.push(T('back_line', { at: chFDT(x.back.at, L), by: x.back.by, note: x.back.note })); return [out.join('\n'), links]; }
+  if (tool === 'actions') { const on = res.project ? T('on_p', { p: res.project }) : ''; if (!it.length) return [T('no_actions', { on }).trim(), []];
+    return [[T('actions_n', { n: it.length, on }).trim(), ...it.slice(0, 12).map(x => '• ' + T('act_line', { title: x.title, owner: x.owner, due: chFD(x.due, L), late: x.overdue ? T('late') : '' }))].join('\n'), links]; }
+  if (tool === 'inspections') { const d = chFD(res.date, L); if (!it.length) return [T('no_insp', { d }), []];
+    return [[T('insp_n', { d }), ...it.map(x => '• ' + (x.found?.length ? T('insp_found', { no: x.no, title: x.title, what: x.what, by: x.by, n: x.found.length, list: x.found.join(S_) }) : T('insp_clean', { no: x.no, title: x.title, what: x.what, by: x.by })))].join('\n'), links]; }
+  if (tool === 'incidents') { const kind = T('kind_' + res.kind, { n: res.count }), per = T('per', { a: chFD(res.from, L), b: chFD(res.to, L) }), projs = res.projects.join(S_);
+    if (!it.length) return [T('inc_0', { kind: T('kind_' + res.kind, { n: 2 }), per, projs }), []];
+    return [[T('inc_n', { n: res.count, kind, per, projs }), ...it.map(x => '• ' + T('inc_line', { date: chFD(x.date, L), no: x.no, where: x.where, inj: (x.injury || x.body) ? ' — ' + [x.injury, x.body].filter(Boolean).join(S_) : '' }))].join('\n'), links]; }
+  if (tool === 'live_permits') { if (!it.length) return [T('no_live'), []];
+    return [[T('live_n', { n: it.length }), ...it.map(x => '• ' + T('find_line', { no: x.no, title: x.title, loc: x.loc, st: chSt(x.status, L, x) + (x.valid_to && x.status === 'active' && !x.expired ? ' · ' + T('rec_valid', { to: chFDT(x.valid_to, L) }).replace(/[.。۔।]$/, '') : '') }))].join('\n'), links]; }
+  if (tool === 'expiring') { if (!it.length) return [T('exp_0', { d: res.days }), []];
+    return [[T('exp_n', { d: res.days }), ...it.slice(0, 15).map(x => '• ' + T('exp_line', { no: x.no, name: x.name, cert: chCertN(x.cert, L), to: chFD(x.to, L), d: x.days < 0 ? T('days_ago', { d: -x.days }) : T('days_left', { d: x.days }) }))].join('\n'), links]; }
+  if (tool === 'find_records') { if (!it.length) return [T('find_0'), []]; return [[T('find_n', { n: it.length + (res.more || 0) }), ...it.map(x => '• ' + T('find_line', { no: x.no, title: x.title, loc: x.loc, st: chSt(x.status, L, x) }))].join('\n'), links]; }
+  if (tool === 'weekly') { const nf_ = v => v == null ? '—' : Number(v).toLocaleString('en-US');
+    return [it.map(x => T('weekly_line', { name: T('wk_' + x.item) || ('#' + x.item), p: x.proj, w: chFD(x.week, L), v: nf_(x.w), y: nf_(x.y), c: nf_(x.c) })).join('\n'), [{ label: T('l_weekly'), href: '#weekly' }]]; }
+  if (tool === 'help') { const out = [], lk = [];
+    for (const h of it) { if (h.kind === 'howto') { const c = CH_HOW[h.topic]; out.push(c[L] || c.en); lk.push({ label: T('l_open'), href: c.link }); continue; }
+      const f = FORM[h.form], fh = typeof FHELP === 'object' ? FHELP[h.form] || [] : [], fl = baseFlow(f, chMyProjects()[0]), ar = L === 'ar';
+      out.push(T('help_form', { no: f.no, title: f.title, what: (ar ? fh[2] : fh[0]) || '', when: (ar ? fh[3] : fh[1]) || '', by: f.flow.by.map(b => chPos(b, L)).join(S_), steps: fl.steps.map(s => chPos(s.r, L)).join(' → ') || T('no_steps') }) + (['hi', 'ur'].includes(L) && fh[0] ? ' ' + T('en_only') : ''));
+      lk.push({ label: T('l_new_form', { title: f.title }), href: '#new-' + f.id }); }
+    return [out.join('\n'), lk]; }
+  return [T('didnt_get'), []];
+}
+// a card, a refusal or a question → what the chat shows
+function chCardOut(c, L, r) { const T = (k, p) => chT(k, L, p), S_ = chSep(L);
+  if (c.error === 'forbidden') { const k = CHR[c.why] ? c.why : 'no_rights', p = { record: c.record || '', status: chSt(c.status || '', L), open: (c.open || []).join(S_), form: c.form || '', project: c.project || '', action: c.action || '', no: c.no || '', person: c.person || '', other: (c.other || []).join(S_) };
+    let t = (CHR[k][L] || CHR[k].en).replace(/\{(\w+)\}/g, (m, x) => chIso(p[x] ?? '', L)); if (k === 'not_your_step' && c.waiting?.length) t += ' ' + T('it_waits', { names: c.waiting.join(S_) }); return { kind: 'refuse', text: t, links: [], card: c }; }
+  if (c.error === 'ask') { let q = (CHQ[c.what] || CHQ.act)[L] || (CHQ[c.what] || CHQ.act).en; if (c.past) q = T('due_past') + ' ' + q;
+    return { kind: 'ask', text: q, links: [], options: c.options?.length ? c.options : null, pend: c.options?.length ? { tool: r.tool, args: r.args, what: c.what } : null, card: c }; }
+  if (c.error === 'not_found') { const k = { record: 'not_found_rec', asset: 'not_found_asset', person: 'not_found_person', owner: 'not_found_person', action: 'not_found_action', project: 'no_project_access' }[c.what]; return { kind: 'refuse', text: k ? T(k, { ref: c.ref }) : T('not_in_system'), links: [], card: c }; }
+  if (c.error) return { kind: 'refuse', text: T('didnt_get'), links: [] };
+  if (c.nochange) return { kind: 'open', text: chT('opening', L, { label: c.label in CH_PAGES ? T('pg_' + c.label) : c.label }), links: [{ label: T('l_open') + ' ' + (c.label in CH_PAGES ? T('pg_' + c.label) : c.label), href: c.link }] };
+  return { kind: 'card', text: chCardTitle(c, L), lines: chCardLines(c, L), links: [], card: c }; }
+function chCardTitle(c, L) { const A = (k, p = {}) => ((typeof CHA[k] === 'object' && !CHA[k].en && p.sub ? CHA[k][p.sub] : CHA[k])?.[L] || '').replace(/\{(\w+)\}/g, (m, x) => chIso(p[x] ?? '', L)), S_ = chSep(L);
+  if (c.tool === 'record_act') return A('card_title', { sub: c.act === 'delete' ? 'cancel' : c.act, no: c.record.no }) + ' — ' + [c.record.title, c.record.loc].filter(Boolean).map(x => chIso(x, L)).join(S_);
+  if (c.tool === 'draft_form') return A('draft', { title: c.title, p: c.project });
+  if (c.tool === 'action_raise') return A('act_raise', { p: c.project, title: c.title, owner: c.owner, due: chFD(c.due, L) });
+  if (c.tool === 'action_assign') return A('act_assign', { title: c.action.title, owner: c.owner, frm: c.from });
+  if (c.tool === 'action_close') return A('act_close', { title: c.action.title });
+  if (c.tool === 'asset_register') return A('asset_reg', { no: c.no || c.name, name: c.no && c.name ? ' ' + c.name : '', p: c.project });
+  if (c.tool === 'cert_renew') return A('renew', { cert: c.cert || '', no: c.asset.no, name: c.asset.name });
+  if (c.tool === 'notice_send') return A('notice', { title: c.title, to: c.projects.includes('ALL') ? A('all_projects') : c.projects.join(S_), n: c.reach });
+  if (c.tool === 'member_rights') return A('rights', { person: c.person, what: [c.add_role && '+ ' + chPos(c.add_role, L), c.remove_role && '− ' + chPos(c.remove_role, L), c.add_project && '+ ' + c.add_project, c.remove_project && '− ' + c.remove_project].filter(Boolean).join(S_) });
+  return c.tool; }
+function chCardLines(c, L) { const A = k => CHA[k]?.[L] || CHA[k]?.en || '', T = (k, p) => chT(k, L, p), S_ = chSep(L), out = [];
+  if (c.tool === 'draft_form') { const f = Object.entries(c.fields).map(([k, v]) => T('f_' + k) + ': ' + (k === 'date' ? chFD(v, L) : v)); if (f.length) out.push(f.join(S_)); out.push(A('draft_note')); }
+  if (c.result) out.push(T(c.result === 'complete' ? 'work_complete' : 'work_incomplete'));
+  if (c.tool === 'notice_send') out.push(T('pinned_until', { d: chFD(c.until, L) }));
+  if (c.tool === 'cert_renew' && c.old_to) out.push(T('cert_now_to', { d: chFD(c.old_to, L) }));
+  if (c.notify && !['draft_form', 'asset_register', 'cert_renew', 'notice_send'].includes(c.tool)) out.push(A('tell').replace('{who}', c.notify.join(S_) || A('nobody')));
+  if (c.hand === 'sign') out.push(T('hand_sign')); if (c.hand === 'submit') out.push(T('hand_submit')); if (c.hand === 'photo') out.push(T('hand_photo')); if (c.hand === 'file') out.push(T('hand_file'));
+  if (c.second) out.push(A('second'));
+  return out; }
+
+/* ---------- 13. Confirm: the rule again on the row as it is now, then the app's own function, marked "via chat" ---------- */
+async function chVia(fn) { S.via = 'chat'; try { return await fn(); } finally { S.via = null; } }
+// called by act() (app.js) once a record move started from a chat card is saved — also after the hand-over to the record page's own "Approve & sign"
+function chatDone(rid, type, ok) { const h = CHAT.hand; if (!h || h.rid !== rid || h.type !== type) return; if (h.quiet) return; CHAT.hand = null; const r = (S.records || []).find(x => x.id === rid);
+  chSay({ who: 'bot', kind: ok ? 'done' : 'refuse', text: ok ? chT('done_rec', h.lang, { what: chCardTitle(h.card, h.lang) }) : chT('failed', h.lang, { why: '' }), lang: h.lang, links: r ? [{ label: r.no, href: '#rec-' + r.id }] : [] }); }
+const chHandVia = (rid, type) => CHAT.hand && CHAT.hand.rid === rid && CHAT.hand.type === type && CHAT.hand.until > Date.now() ? 'chat' : null;
+async function chExec(c, conf = {}) {
+  const L = conf.lang || 'en', T = (k, p) => chT(k, L, p), x = c?.exec || {};
+  if (!conf.tap) return { ok: false, text: T('cancelled') };   // nothing changes without the person's own tap
+  if (!c || c.uid !== S.me || Date.now() - (c.at || 0) > 10 * 6e4 || CHAT.used.has(c.id)) return { ok: false, text: T('card_old') };
+  if (c.second && !conf.second) return { ok: false, text: T('need_second') };
+  CHAT.used.add(c.id);
+  if (x.fn === 'act') { const r = (S.records || []).find(q => q.id === x.rid);
+    if (!r) return { ok: false, text: T('stale', { no: c.record.no, st: '—' }) };
+    if (!canAct(r)[x.type] || (x.type === 'fclose' && openActionsOf(r.id).length)) return { ok: false, text: T('stale', { no: r.no || c.record.no, st: chSt(r.status, L) }) };
+    const note = String(conf.note ?? c.note ?? '').trim(); if (CH_NOTE.has(x.type) && !note) { CHAT.used.delete(c.id); return { ok: false, text: T('need_reason'), again: 1 }; }
+    if (x.type === 'approve' || x.type === 'capprove' || x.type === 'submit') {   // signing and sending stay on the record's own screen
+      CHAT.hand = { rid: r.id, type: x.type, card: c, lang: L, note, until: Date.now() + 15 * 6e4 };
+      if (x.type === 'submit') { location.hash = '#edit-' + r.id; return { ok: true, hand: 1, text: T('handed_submit', { no: r.no || c.record.no }) }; }
+      chGoRec(r.id, note); return { ok: true, hand: 1, text: T('handed_sign', { no: r.no }) }; }
+    CHAT.hand = { rid: r.id, type: x.type, card: c, lang: L, until: Date.now() + 6e4, quiet: 1 };
+    const ok = await chVia(() => act(r, x.type, note, { via: 'chat', ...(x.type === 'closeReq' ? { result: conf.result || c.result || 'complete', reason: conf.result === 'incomplete' ? note : '' } : {}) }));
+    CHAT.hand = null; const nr = (S.records || []).find(q => q.id === r.id);
+    return ok ? { ok: true, text: T('done_rec', { what: chCardTitle(c, L) }), links: [{ label: nr?.no || r.no, href: '#rec-' + r.id }] } : { ok: false, text: T('failed', { why: '' }) }; }
+  if (x.fn === 'newDraft') { const f = FORM[x.form]; if (!f) return { ok: false, text: T('failed', { why: '' }) };
+    const d = { id: uid(), form: f.id, proj: x.proj, status: 'draft', step: 0, data: {}, log: [], by: S.me, at: Date.now(), upd: Date.now() };
+    f.sec.forEach(s => s.f.forEach(([k, , t, o = {}]) => { if (o.def) d.data[k] = o.def; if (t === 'd' && ['date', 'vdate', 'ddate'].includes(k)) d.data[k] = chToday(); }));
+    Object.assign(d.data, x.data || {}); const h = 'new-' + f.id; S.draft = d; S.editing = h; try { Draft.save(h, d); } catch {} chClose(); location.hash = '#' + h;
+    return { ok: true, hand: 1, text: T('handed_draft', { title: f.title }) }; }
+  if (x.fn === 'raiseAction') { if (!chMyProjects().includes(x.proj) && !S.admin) return { ok: false, text: T('failed', { why: '' }) };
+    const id = uid(), now = Date.now(), a = { proj: x.proj, title: x.title, detail: '', owner: x.owner, due: x.due, priority: x.priority, status: 'open', by: S.me, at: now, log: [{ u: S.me, a: 'Raised', at: now, via: 'chat' }], files: [], ...(x.src ? { src: x.src } : {}) };
+    const tell = x.owner && x.owner !== S.me ? { notes: [{ ids: [x.owner], data: { title: 'Corrective action assigned to you', body: `${projFull(x.proj)} · due ${fmtD(x.due)} — ${x.title.slice(0, 120)}`, href: '#act-' + id }, key: 'assign|' + id + '|' + x.owner + '|1' }] } : null;
+    try { const res = await chVia(() => putThen('actions', id, a, tell)); return { ok: true, text: T(res?.queued ? 'queued' : 'done_act', { what: chCardTitle(c, L) }), links: [{ label: T('l_open'), href: '#act-' + id }] }; } catch (e) { return { ok: false, text: T('failed', { why: e?.message || '' }) }; } }
+  if (x.fn === 'assignAction') { const a = (S.actions || []).find(q => q.id === x.id); if (!a || a.status !== 'open' || !actCanEdit(a)) return { ok: false, text: T('stale_act') };
+    const now = Date.now(), y = { ...a, owner: x.owner, log: [...(a.log || []), { u: S.me, a: 'Updated', at: now, via: 'chat' }] }; delete y.id;
+    const tell = x.owner !== S.me ? { notes: [{ ids: [x.owner], data: { title: 'Corrective action assigned to you', body: `${projFull(a.proj)} · due ${fmtD(a.due)} — ${actTitle(a).slice(0, 120)}`, href: '#act-' + a.id }, key: 'assign|' + a.id + '|' + x.owner + '|' + y.log.length }] } : null;
+    try { await chVia(() => putThen('actions', a.id, y, tell)); return { ok: true, text: T('done_act', { what: chCardTitle(c, L) }), links: [{ label: T('l_open'), href: '#act-' + a.id }] }; } catch (e) { return { ok: false, text: T('failed', { why: e?.message || '' }) }; } }
+  if (x.fn === 'closeAction') { const a = (S.actions || []).find(q => q.id === x.id); if (!a || a.status !== 'open' || !(a.owner === S.me || actCanEdit(a))) return { ok: false, text: T('stale_act') };
+    chClose(); location.hash = '#act-' + a.id; let n = 0; const go = () => { const el = $$('#v [data-aid]').find(e => e.dataset.aid === a.id); if (el && typeof closeAction === 'function') { closeAction(a, el); const ta = $('.aclose textarea', el); if (ta && c.note) ta.value = c.note; S.via = null; return; } if (++n < 40) setTimeout(go, 100); };
+    setTimeout(go, 150); return { ok: true, hand: 1, text: T('handed_photo') }; }
+  if (x.fn === 'openRegister') { chClose(); location.hash = '#assets'; setTimeout(() => { asOpenDlg({ mode: 'new', kind: x.kind, proj: x.proj, done: id => { location.hash = 'asset-' + id; } }); const D = S.asDlg; if (D) { if (x.no) D.no = x.no; if (x.name) D.name = x.name; asDrawDlg(); } }, 300);
+    return { ok: true, hand: 1, text: T('handed_file') }; }
+  if (x.fn === 'renewCert') { const a = asGet(x.asset); if (!a || !asCanEdit(a)) return { ok: false, text: T('failed', { why: '' }) }; chClose(); location.hash = '#asset-' + a.id;
+    setTimeout(() => asOpenDlg({ mode: 'cert', aid: a.id, t: x.t || '', done: () => { S.dirty = null; render(); } }), 300); return { ok: true, hand: 1, text: T('handed_file') }; }
+  if (x.fn === 'sendNotice') { if (!S.admin) return { ok: false, text: T('failed', { why: '' }) };
+    const id = uid(), n = { kind: 'notice', title: x.title, body: x.body, projects: x.projects, until: new Date(x.until + 'T23:59:59').getTime(), options: [], multi: false, open: false, by: S.me, at: Date.now() };
+    try { await chVia(() => Store.put('notices', id, n)); const who = audience({ ...n, id }); notify(who, { title: 'Instruction: ' + x.title, body: x.body.slice(0, 200), href: '#notice-' + id });
+      return { ok: true, text: T('done_notice', { n: who.length }), links: [{ label: T('l_open'), href: '#notice-' + id }] }; } catch (e) { return { ok: false, text: T('failed', { why: e?.message || '' }) }; } }
+  if (x.fn === 'saveMember') {
+    try { const m = await chVia(() => saveMember(x.id, m => { const roles = new Set(m.roles || []), ps = new Set(m.projects || []);
+        if (x.add_role) roles.add(x.add_role); if (x.remove_role) roles.delete(x.remove_role); if (x.add_project && !ps.has('ALL')) ps.add(x.add_project); if (x.remove_project) ps.delete(x.remove_project);
+        m.roles = [...roles]; m.projects = [...ps]; }));
+      return m ? { ok: true, text: T('done_rights', { what: chCardTitle(c, L) }) } : { ok: false, text: T('failed', { why: '' }) }; } catch (e) { return { ok: false, text: T('failed', { why: e?.message || '' }) }; } }
+  return { ok: false, text: T('failed', { why: '' }) }; }
+// the record page at its action band, the note in its comment box: the person taps the app's own "Approve & sign" there
+function chGoRec(id, note) { chClose(); location.hash = '#rec-' + id; let n = 0;
+  const go = () => { const b = $('#v [data-a="approve"], #v [data-a="capprove"]'); if (!b) { if (++n < 40) setTimeout(go, 100); return; }
+    const t = $('#note'); if (t && note && !t.value) { t.value = note; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    b.closest('.band')?.scrollIntoView({ block: 'center' }); b.classList.add('chflash'); setTimeout(() => b.classList.remove('chflash'), 2600); };
+  setTimeout(go, 120); }
+
+/* ---------- 14. the chat sheet: phone first, a key in the top bar of every screen ---------- */
+const CHAT = { open: false, msgs: [], busy: false, seq: 0, mode: 'hybrid', used: new Set(), cards: new Map(), ctx: null, hand: null };
+const CH_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>';
+const chDir = L => L === 'ar' || L === 'ur' ? 'rtl' : 'ltr';
+const chOn = () => !!(S.me && S.ready && typeof approved === 'function' && approved() && !document.body.classList.contains('out'));
+function chSay(m) { m.id = 'm' + (++CHAT.seq); CHAT.msgs.push(m); if (CHAT.msgs.length > 80) CHAT.msgs.splice(0, CHAT.msgs.length - 80); chDraw(); return m; }
+function chatOpen(text) { if (!chOn()) return; CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; setTimeout(() => $('#chin')?.focus(), 60); }
+function chClose() { CHAT.open = false; $('#chat')?.setAttribute('hidden', ''); document.documentElement.classList.remove('chopen'); $('#chatbtn')?.focus?.({ preventScroll: true }); }
+function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); return; }
+  const el = document.createElement('section'); el.id = 'chat'; el.dataset.notr = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cw('HSE assistant'));
+  el.innerHTML = `<div class="chh"><span class="chic" aria-hidden="true">${CH_ICON}</span><div class="cht"><b>${esc(cw('HSE assistant'))}</b><span class="sub" id="chst"></span></div>
+    <button type="button" class="ib chx" id="chclr" aria-label="${esc(cw('Clear the conversation'))}" title="${esc(cw('Clear the conversation'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    <button type="button" class="ib chx" id="chcl" aria-label="${esc(cw('Close'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="chlog" id="chlog" role="log" aria-live="polite"></div>
+    <form class="chf" id="chform" autocomplete="off"><textarea id="chin" rows="1" maxlength="500" placeholder="${esc(cw('Ask, or tell me what to do…'))}" aria-label="${esc(cw('Message'))}" dir="auto" enterkeyhint="send"></textarea>
+    <button class="btn chsend" type="submit" aria-label="${esc(cw('Send'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>`;
+  document.body.appendChild(el);
+  $('#chcl').onclick = chClose; $('#chclr').onclick = () => { CHAT.msgs = []; CHAT.ctx = null; CHAT.cards.clear(); chDraw(); $('#chin')?.focus(); };
+  const inp = $('#chin'), grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(120, inp.scrollHeight) + 'px'; };
+  inp.addEventListener('input', grow); inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chform').requestSubmit(); } if (e.key === 'Escape') chClose(); });
+  $('#chform').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v || CHAT.busy) return; inp.value = ''; grow(); chSend(v); };
+  el.addEventListener('click', chClick); el.addEventListener('keydown', e => { if (e.key === 'Escape') chClose(); }); }
+async function chSend(text, pre) {
+  chSay({ who: 'me', text, lang: chLang(text, chPrefLang()) }); CHAT.busy = true; const wait = chSay({ who: 'bot', kind: 'wait', text: '', lang: LANG });
+  let out; try { out = pre ? await pre() : await chDecide(text); } catch (e) { out = { kind: 'refuse', text: chT('didnt_get', chLang(text)), lang: chLang(text) }; }
+  CHAT.busy = false; CHAT.msgs = CHAT.msgs.filter(m => m !== wait); CHAT.last = out;
+  const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via };
+  if (out.kind === 'card') { m.card = out.card; CHAT.cards.set(out.card.id, out.card); }
+  chSay(m); }
+function chClick(e) {
+  const a = e.target.closest('a[href^="#"]'); if (a && a.closest('#chat')) { if (matchMedia('(max-width: 899px)').matches) chClose(); return; }
+  const ex = e.target.closest('[data-chex]'); if (ex) { chSend(ex.dataset.chex); return; }
+  const op = e.target.closest('[data-chopt]'); if (op) { const m = CHAT.msgs.find(x => x.id === op.dataset.chm); const p = m?.pend; if (!p) return; const args = { ...p.args, [p.what === 'person' ? 'person' : p.what]: op.dataset.chopt };
+    if (p.what === 'projects') args.projects = [op.dataset.chopt]; m.pend = null; m.options = null; chDraw();
+    chSend(op.dataset.chopt, async () => { const L = m.lang || 'en'; return { ...chCardOut(chBuild(p.tool, args), L, { tool: p.tool, args }), lang: L, tool: p.tool, via: 'rules' }; }); return; }
+  const b = e.target.closest('[data-chdo]'); if (!b) return; const m = CHAT.msgs.find(x => x.id === b.dataset.chm); if (!m?.card) return;
+  if (b.dataset.chdo === 'no') { m.state = 'cancelled'; m.res = chT('cancelled', m.lang); CHAT.used.add(m.card.id); chDraw(); return; }
+  const box = $(`#chat [data-chcard="${m.id}"]`), note = $('textarea', box)?.value, res = $('input[name="chres' + m.id + '"]:checked', box)?.value;
+  if (m.card.second && !m.armed) { m.armed = true; m.note = note; chDraw(); setTimeout(() => { if (m.armed && !m.state) { m.armed = false; chDraw(); } }, 30000); return; }
+  if (m.card.note_req && !String(note || '').trim()) { m.err = chT('need_reason', m.lang); m.note = note; chDraw(); $(`#chat [data-chcard="${m.id}"] textarea`)?.focus(); return; }
+  m.state = 'busy'; chDraw();
+  chExec(m.card, { tap: true, second: !!m.armed, note, result: res, lang: m.lang }).then(r => { if (r.again) { m.state = null; m.err = r.text; chDraw(); return; }
+    m.state = r.ok ? (r.hand ? 'hand' : 'done') : 'failed'; m.res = r.text; m.reslinks = r.links || []; chDraw(); }); }
+function chMsgHTML(m) {
+  const dir = chDir(m.lang), body = esc(m.text || '').replace(/\n/g, '<br>');
+  if (m.who === 'me') return `<div class="chm me" dir="${dir}"><p>${body}</p></div>`;
+  if (m.kind === 'wait') return `<div class="chm bot wait" aria-label="${esc(cw('Thinking…'))}"><span class="chdots"><i></i><i></i><i></i></span></div>`;
+  const links = (m.links || []).map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('');
+  const opts = m.options?.length && m.pend ? `<div class="chopts">${m.options.map(o => `<button type="button" class="chip chopt" data-chopt="${esc(o)}" data-chm="${m.id}">${esc(o)}</button>`).join('')}</div>` : m.options?.length ? `<div class="chopts sub">${m.options.map(esc).join(' · ')}</div>` : '';
+  if (m.kind !== 'card') return `<div class="chm bot ${m.kind === 'refuse' ? 'no' : m.kind === 'done' ? 'ok' : ''}" dir="${dir}"><p>${body}</p>${opts}${links ? `<div class="chlinks">${links}</div>` : ''}</div>`;
+  const c = m.card, T = k => chT(k, m.lang), done = m.state && m.state !== 'busy';
+  const res = done ? `<p class="chres ${m.state === 'failed' || m.state === 'cancelled' ? 'no' : 'ok'}" role="status">${m.state === 'done' || m.state === 'hand' ? '✓ ' : ''}${esc(m.res || '')}</p>${(m.reslinks || []).length ? `<div class="chlinks">${m.reslinks.map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('')}</div>` : ''}` : '';
+  const noteBox = !done && (c.note_req || c.tool === 'record_act' && ['return', 'stop_work', 'allow_work', 'return_closeout'].includes(c.act)) ? `<label class="chnl" for="chn${m.id}">${esc(T('reason'))}<b class="req">*</b></label><textarea id="chn${m.id}" rows="2" dir="auto" maxlength="400">${esc(m.note ?? c.note ?? '')}</textarea>` :
+    !done && c.note && c.tool !== 'action_raise' ? `<p class="chq" dir="auto">“${esc(c.note)}”</p>` : '';
+  const resPick = !done && c.result ? `<div class="chres2" role="radiogroup">${['complete', 'incomplete'].map(v => `<label class="ck"><input type="radio" name="chres${m.id}" value="${v}" ${c.result === v ? 'checked' : ''}><span>${esc(T(v === 'complete' ? 'work_complete' : 'work_incomplete'))}</span></label>`).join('')}</div>` : '';
+  const keys = done ? '' : m.state === 'busy' ? `<p class="sub"><span class="aispin"></span>${esc(cw('Working…'))}</p>` : `<div class="bar chkeys"><button type="button" class="btn ${m.armed ? 'chwarn' : ''}" data-chdo="yes" data-chm="${m.id}">${esc(m.armed ? cw('Yes — confirm again') : c.hand === 'sign' ? cw('Open to sign') : c.hand ? cw('Confirm and open') : cw('Confirm'))}</button><button type="button" class="ghost" data-chdo="no" data-chm="${m.id}">${esc(cw('Cancel'))}</button></div>`;
+  return `<div class="chm bot card" dir="${dir}" data-chcard="${m.id}"><p class="chct">${body}</p>${(m.lines || []).map(l => `<p class="chl">${esc(l)}</p>`).join('')}${resPick}${noteBox}${m.err && !done ? `<p class="err" role="alert">${esc(m.err)}</p>` : ''}${m.armed && !done ? `<p class="chl chwarnt" role="alert">${esc(T('confirm_twice'))}</p>` : ''}${keys}${res}</div>`; }
+const CH_EX = {"ex_waiting": "What is waiting for me?", "ex_actions": "Open corrective actions", "ex_crane": "Is crane TC-02 OK to use?", "ex_how": "How do I close a corrective action?", "ex_live": "Which permits are active now?", "ex_stop": "Expiring certificates", "ex_raise": "Raise a hot work permit for tomorrow"};
+function chExamples() { const L = LANG, ro = readOnly(), x = ro ? ['ex_waiting', 'ex_actions', 'ex_crane', 'ex_how'] : hasRole('HSE') || hasRole('CM') ? ['ex_waiting', 'ex_live', 'ex_crane', 'ex_stop'] : ['ex_waiting', 'ex_raise', 'ex_crane', 'ex_how'];
+  return `<div class="chhello"><p><b>${esc(cw('Hello {n}', { n: (S.myName || '').split(' ')[0] }))}</b></p><p class="sub">${esc(cw('Ask about your permits, equipment, certificates, corrective actions or weekly figures — or tell me what to do. I show you a card first; nothing changes until you confirm.'))}</p>
+    <div class="chexs">${x.map(k => `<button type="button" class="chip chex" data-chex="${esc(cw(CH_EX[k]))}">${esc(cw(CH_EX[k]))}</button>`).join('')}</div><p class="sub chlangs">${esc(cw('English · العربية · हिंदी · اردو'))}</p></div>`; }
+function chDraw() { const log = $('#chlog'); if (!log) return; const st = $('#chst');
+  if (st) { const llm = typeof aiOn === 'function' && aiOn() && aiUp() && !((CHAT.llmOff || 0) > Date.now()); st.textContent = !navigator.onLine ? cw('Offline — answers from this phone') : llm ? cw('Online') : cw('Quick answers — the AI helper is off'); st.className = 'sub ' + (llm ? 'on' : ''); }
+  log.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(chMsgHTML).join('') : chExamples();
+  log.scrollTop = log.scrollHeight; }
+function chDecorate() { if (!chOn()) { $('#chatbtn')?.remove(); if (CHAT.open) chClose(); return; }
+  const bell = $('#bell'); if (bell && !$('#chatbtn')) { bell.insertAdjacentHTML('beforebegin', `<button id="chatbtn" class="bell chb" type="button" aria-label="${esc(cw('HSE assistant'))}" title="${esc(cw('HSE assistant'))}" data-notr="1">${CH_ICON}</button>`); $('#chatbtn').onclick = () => CHAT.open ? chClose() : chatOpen(); } }
+let chDecT = 0;
+new MutationObserver(() => { if (!chDecT) chDecT = 1, queueMicrotask(() => { chDecT = 0; try { chDecorate(); } catch (e) { console.warn('chat', e); } }); }).observe(document.documentElement, { childList: true, subtree: true });
+addEventListener('hashchange', () => { if (CHAT.open && matchMedia('(max-width: 899px)').matches) chClose(); });
+addEventListener('online', () => { CHAT.llmOff = 0; chDraw(); }); addEventListener('offline', chDraw);
+document.head.insertAdjacentHTML('beforeend', `<style id="chcss">
+#chatbtn{color:#f4f2ec}
+#chat{position:fixed;z-index:75;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);inset:var(--hh,58px) 0 0 0;border-top:3px solid var(--y);box-shadow:0 -6px 30px rgb(0 0 0/.25);animation:rise .18s var(--ease,ease-out)}
+#chat[hidden]{display:none}
+html.chopen{overflow:hidden}
+@media (min-width:900px){#chat{inset:auto 24px 24px auto;top:calc(var(--hh,58px) + 16px);width:440px;border-radius:16px;border:1px solid var(--line);border-top:3px solid var(--y)}html.chopen{overflow:auto}}
+.chh{display:flex;align-items:center;gap:10px;padding:8px max(3.2vw,var(--pad));border-bottom:1px solid var(--line);min-height:56px}
+.chh .chic{width:36px;height:36px;border-radius:10px;background:var(--y);color:#1c2126;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cht{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:start;line-height:1.2}.cht b{font:700 20px/1.1 "Barlow Condensed",Barlow,sans-serif}.cht .sub{font-size:13px}.cht .sub.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-inline-end:6px}
+.chx{color:var(--mute)}.chx:active{background:var(--dnb)}
+.chlog{flex:1;overflow-y:auto;padding:14px max(3.2vw,var(--pad));display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.chm{max-width:88%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}.chm p{margin:0;white-space:normal}
+.chm.me{align-self:flex-end;background:var(--bar);color:#f4f2ec;border-end-end-radius:4px}
+.chm.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-end-start-radius:4px}
+.chm.bot.no{border-inline-start:4px solid var(--rv)}.chm.bot.ok{border-inline-start:4px solid var(--ok)}
+.chm.card{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--y);box-shadow:0 2px 10px rgb(0 0 0/.08);width:88%}
+.chct{font-weight:600;margin-bottom:6px!important}.chl{color:var(--mute);font-size:14px;margin:4px 0 0!important}.chq{margin:6px 0 0!important;font-style:italic}
+.chm textarea{width:100%;margin-top:4px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);color:var(--ink)}
+.chnl{display:block;margin-top:10px;font-size:14px;font-weight:600}
+.chkeys{margin-top:12px;gap:8px;flex-wrap:wrap}.chkeys button{min-height:44px;flex:1 1 auto}
+.chwarn{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important}.chwarnt{color:var(--bad)!important;font-weight:600}
+.chres{margin-top:10px!important;font-weight:600}.chres.ok{color:var(--ok)}.chres.no{color:var(--mute)}
+.chres2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chlinks,.chopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chlink{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--paper);text-decoration:none;font-weight:600;font-size:14px;unicode-bidi:plaintext}
+.chopt,.chex{min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:6px 14px;font-size:15px}
+.chhello{margin:auto 0 0;display:grid;gap:8px}.chhello p{margin:0}.chexs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chlangs{font-size:13px}
+.chf{display:flex;gap:8px;align-items:flex-end;padding:10px max(3.2vw,var(--pad)) calc(10px + var(--sab));border-top:1px solid var(--line);background:var(--paper)}
+.chf textarea{flex:1;resize:none;font-size:16px;line-height:1.4;min-height:46px;max-height:120px;padding:11px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chsend{min-width:48px;min-height:46px;border-radius:50%!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center}[dir=rtl] .chsend svg{transform:scaleX(-1)}
+.chdots{display:inline-flex;gap:5px;padding:4px 2px}.chdots i{width:8px;height:8px;border-radius:50%;background:var(--mute);animation:chb 1s infinite}.chdots i:nth-child(2){animation-delay:.15s}.chdots i:nth-child(3){animation-delay:.3s}
+@keyframes chb{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.chflash{outline:4px solid var(--y);outline-offset:3px;animation:chfl 1.2s 2}@keyframes chfl{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){#chat,.chdots i,.chflash{animation:none}}
+</style>`);
+window.__chat = { CHAT, fd: chFD, decide: chDecide, route: chRoute, build: chBuild, exec: chExec, open: chatOpen, close: chClose, lang: chLang, ent: chEnt, people: chPeople, due: chFindDue, date: chFindDate, ground: chGround, args: chArgs, answer: chAnswer, READ: CH_READ };
+
+/* ===== Chat assistant — the words of src/x996_chat.js =====
+   Answers are written by code in the language of the MESSAGE (English, Arabic, Hindi, Urdu — Urdu too, although the app's screens have no Urdu);
+   the chat's own keys and hints follow the app's language (LANG: en / ar / hi) like every other screen.
+   The answer templates, the card wording, the refusals, the questions, the how-to cards and the words the rules read in four languages come from
+   the chat study (ai-study/chat/hsechat: render.py, router.py, lang.py, helpkb.py — each read by its author; a native speaker should still confirm
+   them, study §9). Positions and statuses are NOT here: they come from the glossary (ROLES / ST in app.js, GLOSS in x999) so the chat uses the
+   one word of every other screen; Urdu, which the glossary does not hold, is CH_UR below. ===== */
+const CHT = {
+ "none_waiting": {"en":"Nothing is waiting for your signature right now.","ar":"لا يوجد شيء بانتظار توقيعك الآن.","hi":"अभी आपके हस्ताक्षर के लिए कुछ भी इंतज़ार में नहीं है।","ur":"ابھی آپ کے دستخط کے لیے کچھ بھی انتظار میں نہیں ہے۔"},
+ "waiting_n": {"en":"{n} waiting for your signature:","ar":"{n} بانتظار توقيعك:","hi":"{n} आपके हस्ताक्षर के इंतज़ार में:","ur":"{n} آپ کے دستخط کے انتظار میں:"},
+ "wait_line": {"en":"{no} — {title}, {loc} ({kind})","ar":"{no} — {title}، {loc} ({kind})","hi":"{no} — {title}, {loc} ({kind})","ur":"{no} — {title}، {loc} ({kind})"},
+ "k_approve": {"en":"approval","ar":"اعتماد","hi":"मंज़ूरी","ur":"منظوری"},
+ "k_close": {"en":"close-out","ar":"إغلاق","hi":"क्लोज़-आउट","ur":"کلوز آؤٹ"},
+ "rec_head": {"en":"{no} ({title}, {proj}) is {st}.","ar":"{no} ({title}، {proj}) — الحالة: {st}.","hi":"{no} ({title}, {proj}) की स्थिति: {st}।","ur":"{no} ({title}، {proj}) کی حالت: {st}۔"},
+ "rec_wait": {"en":"It is waiting for {pos}: {names}.","ar":"بانتظار {pos}: {names}.","hi":"यह {pos} के इंतज़ार में है: {names}।","ur":"یہ {pos} کے انتظار میں ہے: {names}۔"},
+ "rec_wait_me": {"en":"It is waiting for you.","ar":"وهو بانتظارك أنت.","hi":"यह आपके इंतज़ार में है।","ur":"یہ آپ کے انتظار میں ہے۔"},
+ "rec_ret": {"en":"Returned by {by} on {at}: \"{note}\".","ar":"أعاده {by} في {at}: \"{note}\".","hi":"{by} ने {at} को वापस भेजा: \"{note}\"।","ur":"{by} نے {at} کو واپس بھیجا: \"{note}\"۔"},
+ "rec_stop": {"en":"Work stopped by {by} on {at}: \"{note}\".","ar":"أوقف {by} العمل في {at}: \"{note}\".","hi":"{by} ने {at} को काम रोका: \"{note}\"।","ur":"{by} نے {at} کو کام روکا: \"{note}\"۔"},
+ "rec_last": {"en":"Last step: {a} by {by} on {at}.","ar":"آخر خطوة: {a} بواسطة {by} في {at}.","hi":"आख़िरी कदम: {a} — {by}, {at}।","ur":"آخری قدم: {a} — {by}، {at}۔"},
+ "rec_valid": {"en":"Valid until {to}.","ar":"صالح حتى {to}.","hi":"{to} तक मान्य।","ur":"{to} تک درست۔"},
+ "rec_expired": {"en":"Its time has passed: it is expired.","ar":"انتهى وقته: التصريح منتهي.","hi":"इसका समय निकल गया: यह एक्सपायर है।","ur":"اس کا وقت گزر گیا: یہ ختم ہو چکا ہے۔"},
+ "rec_open_act": {"en":"{n} corrective action(s) still open.","ar":"{n} إجراء تصحيحي ما زال مفتوحاً.","hi":"{n} करेक्टिव एक्शन अभी खुले हैं।","ur":"{n} کریکٹو ایکشن ابھی کھلے ہیں۔"},
+ "not_found_rec": {"en":"I can't find {ref} among the records you can see. Check the number — I won't guess.","ar":"لا أجد {ref} ضمن السجلات المتاحة لك. تأكد من الرقم — لن أخمّن.","hi":"आप जो रिकॉर्ड देख सकते हैं उनमें मुझे {ref} नहीं मिला। नंबर जाँचें — मैं अंदाज़ा नहीं लगाऊँगा।","ur":"آپ جو ریکارڈ دیکھ سکتے ہیں ان میں مجھے {ref} نہیں ملا۔ نمبر چیک کریں — میں اندازہ نہیں لگاؤں گا۔"},
+ "not_found_asset": {"en":"{ref} is not in the equipment register of your projects.","ar":"{ref} غير موجود في سجل معدات مشاريعك.","hi":"{ref} आपके प्रोजेक्ट्स के उपकरण रजिस्टर में नहीं है।","ur":"{ref} آپ کے پروجیکٹس کے آلات رجسٹر میں نہیں ہے۔"},
+ "not_found_person": {"en":"I don't find \"{ref}\" in the register of your projects, so I have no certificate for them.","ar":"لا أجد \"{ref}\" في سجل مشاريعك، لذلك لا توجد لدي شهادة له.","hi":"आपके प्रोजेक्ट्स के रजिस्टर में \"{ref}\" नहीं मिला, इसलिए उनका कोई सर्टिफ़िकेट मेरे पास नहीं है।","ur":"آپ کے پروجیکٹس کے رجسٹر میں \"{ref}\" نہیں ملا، اس لیے ان کا کوئی سرٹیفکیٹ میرے پاس نہیں ہے۔"},
+ "member_no_cert": {"en":"{name} has an account but is not registered with a certificate.","ar":"{name} لديه حساب لكنه غير مسجّل بشهادة.","hi":"{name} का अकाउंट है लेकिन सर्टिफ़िकेट के साथ दर्ज नहीं है।","ur":"{name} کا اکاؤنٹ ہے لیکن سرٹیفکیٹ کے ساتھ درج نہیں ہے۔"},
+ "which": {"en":"Which one do you mean: {opts}?","ar":"أيّهم تقصد: {opts}؟","hi":"आपका मतलब कौन-सा है: {opts}?","ur":"آپ کا مطلب کون سا ہے: {opts}؟"},
+ "asset_ok": {"en":"Yes — {no} ({name}) is in service and may be used.","ar":"نعم — {no} ({name}) في الخدمة ويمكن استخدامه.","hi":"हाँ — {no} ({name}) सेवा में है और इस्तेमाल किया जा सकता है।","ur":"جی ہاں — {no} ({name}) سروس میں ہے اور استعمال کیا جا سکتا ہے۔"},
+ "asset_no": {"en":"No — {no} ({name}) must not be used.","ar":"لا — {no} ({name}) لا يجوز استخدامه.","hi":"नहीं — {no} ({name}) इस्तेमाल नहीं करना है।","ur":"نہیں — {no} ({name}) استعمال نہیں کرنا ہے۔"},
+ "asset_stopped": {"en":"It is stopped: {why} ({at}).","ar":"المعدة متوقفة: {why} ({at}).","hi":"यह रुका हुआ है: {why} ({at})।","ur":"یہ رکا ہوا ہے: {why} ({at})۔"},
+ "cert_line": {"en":"{t} {no}: valid to {to} ({d} days left).","ar":"{t} {no}: سارية حتى {to} (باقي {d} يوماً).","hi":"{t} {no}: {to} तक मान्य ({d} दिन बाकी)।","ur":"{t} {no}: {to} تک درست ({d} دن باقی)۔"},
+ "cert_exp": {"en":"{t} {no}: EXPIRED on {to}.","ar":"{t} {no}: انتهت في {to}.","hi":"{t} {no}: {to} को एक्सपायर हो चुका।","ur":"{t} {no}: {to} کو ختم ہو چکا۔"},
+ "insp_line": {"en":"Last weekly inspection {last} ({rec}); next due {due}.","ar":"آخر فحص أسبوعي {last} ({rec})؛ الفحص التالي {due}.","hi":"आख़िरी साप्ताहिक निरीक्षण {last} ({rec}); अगला {due} को।","ur":"آخری ہفتہ وار معائنہ {last} ({rec})؛ اگلا {due} کو۔"},
+ "insp_over": {"en":"The weekly inspection is overdue (was due {due}).","ar":"الفحص الأسبوعي متأخر (كان موعده {due}).","hi":"साप्ताहिक निरीक्षण बाकी है (तारीख़ {due} थी)।","ur":"ہفتہ وار معائنہ باقی ہے (تاریخ {due} تھی)۔"},
+ "back_line": {"en":"Back in service since {at} ({by}: \"{note}\").","ar":"عادت للخدمة منذ {at} ({by}: \"{note}\").","hi":"{at} से फिर सेवा में ({by}: \"{note}\")।","ur":"{at} سے دوبارہ سروس میں ({by}: \"{note}\")۔"},
+ "person_cert": {"en":"{name}'s {t} ({no}) is valid to {to} — {d} days left.","ar":"شهادة {t} الخاصة بـ{name} ({no}) سارية حتى {to} — باقي {d} يوماً.","hi":"{name} का {t} ({no}) {to} तक मान्य है — {d} दिन बाकी।","ur":"{name} کا {t} ({no}) {to} تک درست ہے — {d} دن باقی۔"},
+ "person_cert_exp": {"en":"{name}'s {t} ({no}) EXPIRED on {to} ({d} days ago). They must not work in that role until it is renewed.","ar":"شهادة {t} الخاصة بـ{name} ({no}) انتهت في {to} (منذ {d} يوماً). لا يعمل بهذه الصفة حتى تُجدَّد.","hi":"{name} का {t} ({no}) {to} को एक्सपायर हो गया ({d} दिन पहले)। नवीनीकरण तक वे यह काम नहीं कर सकते।","ur":"{name} کا {t} ({no}) {to} کو ختم ہو گیا ({d} دن پہلے)۔ تجدید تک وہ یہ کام نہیں کر سکتے۔"},
+ "no_actions": {"en":"No open corrective actions{on}.","ar":"لا توجد إجراءات تصحيحية مفتوحة{on}.","hi":"{on} कोई खुला करेक्टिव एक्शन नहीं है।","ur":"{on} کوئی کھلا کریکٹو ایکشن نہیں ہے۔"},
+ "actions_n": {"en":"{n} open corrective action(s){on}:","ar":"{n} إجراء تصحيحي مفتوح{on}:","hi":"{on} {n} खुले करेक्टिव एक्शन:","ur":"{on} {n} کھلے کریکٹو ایکشن:"},
+ "on_p": {"en":" on {p}","ar":" في {p}","hi":"{p} पर","ur":"{p} پر"},
+ "act_line": {"en":"{title} — {owner}, due {due}{late}","ar":"{title} — {owner}، الموعد {due}{late}","hi":"{title} — {owner}, नियत {due}{late}","ur":"{title} — {owner}، مقررہ {due}{late}"},
+ "late": {"en":" (OVERDUE)","ar":" (متأخر)","hi":" (देर हो चुकी)","ur":" (تاخیر)"},
+ "no_insp": {"en":"No inspection or checklist on {d} in the records you can see.","ar":"لا يوجد فحص أو قائمة تحقق بتاريخ {d} في السجلات المتاحة لك.","hi":"आपके देखे जा सकने वाले रिकॉर्ड में {d} का कोई निरीक्षण या चेकलिस्ट नहीं है।","ur":"آپ کے دیکھے جا سکنے والے ریکارڈ میں {d} کا کوئی معائنہ یا چیک لسٹ نہیں ہے۔"},
+ "insp_n": {"en":"Inspections on {d}:","ar":"الفحوصات بتاريخ {d}:","hi":"{d} के निरीक्षण:","ur":"{d} کے معائنے:"},
+ "insp_found": {"en":"{no} ({title}, {what}) by {by}: found {n} problem(s) — {list}.","ar":"{no} ({title}، {what}) بواسطة {by}: عدد الملاحظات {n} — {list}.","hi":"{no} ({title}, {what}) — {by}: {n} कमी मिली — {list}।","ur":"{no} ({title}، {what}) — {by}: {n} خامی ملی — {list}۔"},
+ "insp_clean": {"en":"{no} ({title}, {what}) by {by}: nothing found, all OK.","ar":"{no} ({title}، {what}) بواسطة {by}: لا ملاحظات، كل شيء سليم.","hi":"{no} ({title}, {what}) — {by}: कोई कमी नहीं, सब ठीक।","ur":"{no} ({title}، {what}) — {by}: کوئی خامی نہیں، سب ٹھیک۔"},
+ "inc_n": {"en":"{n} {kind} {per} on {projs} (from the incident forms 062):","ar":"{n} {kind} {per} في {projs} (من نماذج الحوادث 062):","hi":"{projs} पर {per} {n} {kind} (घटना फ़ॉर्म 062 से):","ur":"{projs} پر {per} {n} {kind} (حادثہ فارم 062 سے):"},
+ "inc_0": {"en":"No {kind} {per} on {projs} (incident forms 062).","ar":"لا توجد {kind} {per} في {projs} (نماذج الحوادث 062).","hi":"{projs} पर {per} कोई {kind} नहीं (घटना फ़ॉर्म 062)।","ur":"{projs} پر {per} کوئی {kind} نہیں (حادثہ فارم 062)۔"},
+ "kind_first_aid": {"en":"first-aid case(s)","ar":"حالات إسعاف أولي","hi":"प्राथमिक उपचार केस","ur":"ابتدائی طبی امداد کے کیس"},
+ "kind_near_miss": {"en":"near miss(es)","ar":"حوادث وشيكة","hi":"नियर मिस","ur":"نیئر مس"},
+ "kind_all": {"en":"incident report(s)","ar":"بلاغات حوادث","hi":"घटना रिपोर्ट","ur":"حادثے کی رپورٹیں"},
+ "per": {"en":"from {a} to {b}","ar":"من {a} إلى {b}","hi":"{a} से {b} तक","ur":"{a} سے {b} تک"},
+ "inc_line": {"en":"{date}: {no}, {where}{inj}","ar":"{date}: {no}، {where}{inj}","hi":"{date}: {no}, {where}{inj}","ur":"{date}: {no}، {where}{inj}"},
+ "no_live": {"en":"No permit is active or stopped right now on your projects.","ar":"لا يوجد تصريح ساري أو متوقف الآن في مشاريعك.","hi":"अभी आपके प्रोजेक्ट्स पर कोई परमिट चालू या रुका हुआ नहीं है।","ur":"ابھی آپ کے پروجیکٹس پر کوئی پرمٹ چالو یا رکا ہوا نہیں ہے۔"},
+ "live_n": {"en":"{n} permit(s) live now:","ar":"{n} تصريح قائم الآن:","hi":"अभी {n} परमिट लागू:","ur":"ابھی {n} پرمٹ لاگو:"},
+ "exp_0": {"en":"No certificate on your projects ends in the next {d} days.","ar":"لا توجد شهادة في مشاريعك تنتهي خلال {d} يوماً القادمة.","hi":"अगले {d} दिनों में आपके प्रोजेक्ट्स पर कोई सर्टिफ़िकेट ख़त्म नहीं हो रहा।","ur":"اگلے {d} دنوں میں آپ کے پروجیکٹس پر کوئی سرٹیفکیٹ ختم نہیں ہو رہا۔"},
+ "exp_n": {"en":"Certificates ending within {d} days, or already expired:","ar":"شهادات تنتهي خلال {d} يوماً أو منتهية:","hi":"{d} दिनों में ख़त्म होने वाले या एक्सपायर सर्टिफ़िकेट:","ur":"{d} دنوں میں ختم ہونے والے یا ختم شدہ سرٹیفکیٹ:"},
+ "exp_line": {"en":"{no} {name}: {cert} — {to} ({d})","ar":"{no} {name}: {cert} — {to} ({d})","hi":"{no} {name}: {cert} — {to} ({d})","ur":"{no} {name}: {cert} — {to} ({d})"},
+ "days_left": {"en":"{d} days left","ar":"باقي {d} يوماً","hi":"{d} दिन बाकी","ur":"{d} دن باقی"},
+ "days_ago": {"en":"expired {d} days ago","ar":"منتهية منذ {d} يوماً","hi":"{d} दिन पहले एक्सपायर","ur":"{d} دن پہلے ختم"},
+ "find_0": {"en":"No matching records in what you can see.","ar":"لا توجد سجلات مطابقة ضمن ما يمكنك رؤيته.","hi":"आपके देखे जा सकने वाले रिकॉर्ड में कुछ मेल नहीं खाता।","ur":"آپ کے دیکھے جا سکنے والے ریکارڈ میں کچھ میل نہیں کھاتا۔"},
+ "find_n": {"en":"{n} record(s):","ar":"{n} سجل:","hi":"{n} रिकॉर्ड:","ur":"{n} ریکارڈ:"},
+ "find_line": {"en":"{no} — {title}, {loc}: {st}","ar":"{no} — {title}، {loc}: {st}","hi":"{no} — {title}, {loc}: {st}","ur":"{no} — {title}، {loc}: {st}"},
+ "weekly_line": {"en":"{name} on {p}, week of {w}: {v} this week, {y} this year, {c} in total.","ar":"{name} في {p}، أسبوع {w}: {v} هذا الأسبوع، {y} هذا العام، {c} إجمالاً.","hi":"{p} पर {name}, {w} का हफ़्ता: इस हफ़्ते {v}, इस साल {y}, कुल {c}।","ur":"{p} پر {name}، {w} کا ہفتہ: اس ہفتے {v}، اس سال {y}، کل {c}۔"},
+ "no_weekly_access": {"en":"You don't have access to the weekly reports of {ref}. HSE on the project or a person with the weekly permission can see them.","ar":"ليست لديك صلاحية على التقارير الأسبوعية لـ{ref}. يراها مسؤول السلامة في المشروع أو من لديه صلاحية التقارير الأسبوعية.","hi":"आपको {ref} की साप्ताहिक रिपोर्ट देखने की अनुमति नहीं है। प्रोजेक्ट का HSE या साप्ताहिक अनुमति वाला व्यक्ति देख सकता है।","ur":"آپ کو {ref} کی ہفتہ وار رپورٹ دیکھنے کی اجازت نہیں ہے۔ پروجیکٹ کا HSE یا ہفتہ وار اجازت والا شخص دیکھ سکتا ہے۔"},
+ "no_project_access": {"en":"You don't have access to {ref}, so I can't show anything from it.","ar":"ليست لديك صلاحية على {ref}، لذلك لا أستطيع عرض شيء منه.","hi":"आपकी {ref} तक पहुँच नहीं है, इसलिए मैं उससे कुछ नहीं दिखा सकता।","ur":"آپ کی {ref} تک رسائی نہیں ہے، اس لیے میں اس سے کچھ نہیں دکھا سکتا۔"},
+ "not_in_system": {"en":"That is not in the system, so I don't know. I only answer from the HSE Hub records you can see.","ar":"هذا غير موجود في النظام، لذلك لا أعرف. أجيب فقط من سجلات المنصة المتاحة لك.","hi":"यह सिस्टम में नहीं है, इसलिए मुझे नहीं पता। मैं सिर्फ़ उन्हीं HSE Hub रिकॉर्ड से जवाब देता हूँ जो आप देख सकते हैं।","ur":"یہ سسٹم میں نہیں ہے، اس لیے مجھے نہیں معلوم۔ میں صرف انہی HSE Hub ریکارڈز سے جواب دیتا ہوں جو آپ دیکھ سکتے ہیں۔"},
+ "need_date": {"en":"Which day? (e.g. \"Tuesday\" or \"14 Jul\")","ar":"أي يوم؟ (مثلاً \"الثلاثاء\" أو \"14 يوليو\")","hi":"कौन-सा दिन? (जैसे \"मंगलवार\" या \"14 जुलाई\")","ur":"کون سا دن؟ (جیسے \"منگل\" یا \"14 جولائی\")"},
+ "help_form": {"en":"Form {no} — {title}. What it is: {what} When: {when} Raised by: {by}. Signed by: {steps}.","ar":"نموذج {no} — {title}. ما هو: {what} متى: {when} يُنشئه: {by}. يوقّعه: {steps}.","hi":"फ़ॉर्म {no} — {title}। यह क्या है: {what} कब: {when} कौन भरता है: {by}। कौन साइन करता है: {steps}।","ur":"فارم {no} — {title}۔ یہ کیا ہے: {what} کب: {when} کون بھرتا ہے: {by}۔ کون دستخط کرتا ہے: {steps}۔"},
+ "en_only": {"en":"","ar":"","hi":"(फ़ॉर्म की मदद अभी अंग्रेज़ी में है)","ur":"(فارم کی مدد ابھی انگریزی میں ہے)"},
+ "mt": {"en":"","ar":"","hi":"(मशीन अनुवाद)","ur":"(مشینی ترجمہ)"},
+ "no_steps": {"en":"nobody (it is recorded on submit)","ar":"لا أحد (يُسجّل عند الإرسال)","hi":"कोई नहीं (भेजते ही दर्ज होता है)","ur":"کوئی نہیں (بھیجتے ہی درج ہوتا ہے)"},
+ "not_staff": {"en":"Your account has no access yet.","ar":"حسابك ليس لديه صلاحية بعد.","hi":"आपके अकाउंट को अभी पहुँच नहीं है।","ur":"آپ کے اکاؤنٹ کو ابھی رسائی نہیں ہے۔"},
+ "didnt_get": {"en":"I didn't understand that. You can ask about your permits, equipment, certificates, corrective actions, inspections or incidents — or how to do something in the app.","ar":"لم أفهم الطلب. يمكنك السؤال عن تصاريحك أو المعدات أو الشهادات أو الإجراءات التصحيحية أو الفحوصات أو الحوادث — أو كيف تعمل شيئاً في التطبيق.","hi":"मैं समझ नहीं पाया। आप अपने परमिट, उपकरण, सर्टिफ़िकेट, करेक्टिव एक्शन, निरीक्षण या घटनाओं के बारे में पूछ सकते हैं — या ऐप में कुछ कैसे करें।","ur":"میں سمجھ نہیں پایا۔ آپ اپنے پرمٹ، آلات، سرٹیفکیٹ، کریکٹو ایکشن، معائنے یا حادثات کے بارے میں پوچھ سکتے ہیں — یا ایپ میں کچھ کیسے کریں۔"}
+};
+const CHA = {
+ "card_title": {"approve":{"en":"Approve & sign {no}","ar":"اعتماد وتوقيع {no}","hi":"{no} मंज़ूर और साइन करें","ur":"{no} منظور اور دستخط کریں"},"return":{"en":"Return {no} for correction","ar":"إرجاع {no} للتصحيح","hi":"{no} सुधार के लिए वापस भेजें","ur":"{no} درستی کے لیے واپس بھیجیں"},"submit":{"en":"Submit {no}","ar":"إرسال {no}","hi":"{no} भेजें","ur":"{no} بھیجیں"},"take_back":{"en":"Take back {no}","ar":"سحب {no}","hi":"{no} वापस लें","ur":"{no} واپس لیں"},"stop_work":{"en":"STOP WORK on {no}","ar":"إيقاف العمل في {no}","hi":"{no} पर काम रोकें","ur":"{no} پر کام روکیں"},"allow_work":{"en":"Allow work again on {no}","ar":"السماح بالعمل مجدداً في {no}","hi":"{no} पर काम फिर शुरू करने दें","ur":"{no} پر کام دوبارہ شروع کرنے دیں"},"request_closeout":{"en":"Request close-out of {no}","ar":"طلب إغلاق {no}","hi":"{no} का क्लोज़-आउट माँगें","ur":"{no} کا کلوز آؤٹ مانگیں"},"approve_closeout":{"en":"Approve & sign the close-out of {no}","ar":"اعتماد وتوقيع إغلاق {no}","hi":"{no} का क्लोज़-आउट मंज़ूर और साइन करें","ur":"{no} کا کلوز آؤٹ منظور اور دستخط کریں"},"return_closeout":{"en":"Return the close-out of {no} — not ready","ar":"إرجاع إغلاق {no} — غير جاهز","hi":"{no} का क्लोज़-आउट लौटाएँ — तैयार नहीं","ur":"{no} کا کلوز آؤٹ واپس کریں — تیار نہیں"},"close_findings":{"en":"Mark the findings of {no} closed","ar":"إغلاق ملاحظات {no}","hi":"{no} की कमियाँ बंद करें","ur":"{no} کی خامیاں بند کریں"},"cancel":{"en":"CANCEL {no}","ar":"إلغاء {no}","hi":"{no} रद्द करें","ur":"{no} منسوخ کریں"}},
+ "draft": {"en":"Create a draft {title} on {p}","ar":"إنشاء مسودة {title} في {p}","hi":"{p} पर {title} का ड्राफ़्ट बनाएँ","ur":"{p} پر {title} کا ڈرافٹ بنائیں"},
+ "draft_note": {"en":"It stays a draft until you check it and tap Submit yourself.","ar":"يبقى مسودة حتى تراجعه وتضغط إرسال بنفسك.","hi":"यह तब तक ड्राफ़्ट रहेगा जब तक आप इसे जाँचकर ख़ुद Submit न करें।","ur":"یہ تب تک ڈرافٹ رہے گا جب تک آپ اسے دیکھ کر خود Submit نہ کریں۔"},
+ "act_raise": {"en":"Raise a corrective action on {p}: \"{title}\" — {owner}, due {due}","ar":"إنشاء إجراء تصحيحي في {p}: \"{title}\" — {owner}، الموعد {due}","hi":"{p} पर करेक्टिव एक्शन: \"{title}\" — {owner}, नियत {due}","ur":"{p} پر کریکٹو ایکشن: \"{title}\" — {owner}، مقررہ {due}"},
+ "act_assign": {"en":"Give \"{title}\" to {owner} (now {frm})","ar":"تحويل \"{title}\" إلى {owner} (حالياً {frm})","hi":"\"{title}\" {owner} को दें (अभी {frm})","ur":"\"{title}\" {owner} کو دیں (ابھی {frm})"},
+ "act_close": {"en":"Close \"{title}\"","ar":"إغلاق \"{title}\"","hi":"\"{title}\" बंद करें","ur":"\"{title}\" بند کریں"},
+ "asset_reg": {"en":"Register {no}{name} on {p}","ar":"تسجيل {no}{name} في {p}","hi":"{p} पर {no}{name} दर्ज करें","ur":"{p} پر {no}{name} درج کریں"},
+ "renew": {"en":"Renew {cert} of {no} {name}","ar":"تجديد {cert} لـ{no} {name}","hi":"{no} {name} का {cert} नवीनीकरण","ur":"{no} {name} کا {cert} تجدید"},
+ "notice": {"en":"Send the instruction \"{title}\" to {to} ({n} people)","ar":"إرسال التعليمات \"{title}\" إلى {to} ({n} شخص)","hi":"\"{title}\" निर्देश {to} को भेजें ({n} लोग)","ur":"\"{title}\" ہدایت {to} کو بھیجیں ({n} لوگ)"},
+ "rights": {"en":"Change {person}'s access: {what}","ar":"تغيير صلاحيات {person}: {what}","hi":"{person} की पहुँच बदलें: {what}","ur":"{person} کی رسائی بدلیں: {what}"},
+ "all_projects": {"en":"ALL projects","ar":"جميع المشاريع","hi":"सभी प्रोजेक्ट","ur":"تمام پروجیکٹس"},
+ "tell": {"en":"Who is told: {who}","ar":"من سيُبلَّغ: {who}","hi":"किसे बताया जाएगा: {who}","ur":"کسے بتایا جائے گا: {who}"},
+ "nobody": {"en":"nobody","ar":"لا أحد","hi":"कोई नहीं","ur":"کوئی نہیں"},
+ "need_sig": {"en":"You will sign with your signature on file (one more tap).","ar":"ستوقّع بتوقيعك المحفوظ (ضغطة إضافية).","hi":"आप अपने सेव किए हस्ताक्षर से साइन करेंगे (एक और टैप)।","ur":"آپ اپنے محفوظ دستخط سے دستخط کریں گے (ایک اور ٹیپ)۔"},
+ "need_note": {"en":"Write the reason (required).","ar":"اكتب السبب (مطلوب).","hi":"कारण लिखें (ज़रूरी)।","ur":"وجہ لکھیں (ضروری)۔"},
+ "need_photo": {"en":"A photo of the fixed place is required.","ar":"صورة للمكان بعد الإصلاح مطلوبة.","hi":"ठीक की गई जगह की फ़ोटो ज़रूरी है।","ur":"درست کی گئی جگہ کی تصویر ضروری ہے۔"},
+ "need_file": {"en":"Attach the certificate (photo or PDF).","ar":"أرفق الشهادة (صورة أو PDF).","hi":"सर्टिफ़िकेट लगाएँ (फ़ोटो या PDF)।","ur":"سرٹیفکیٹ لگائیں (تصویر یا PDF)۔"},
+ "second": {"en":"This is a big change: you will be asked to confirm twice.","ar":"هذا تغيير كبير: سيُطلب منك التأكيد مرتين.","hi":"यह बड़ा बदलाव है: दो बार पुष्टि माँगी जाएगी।","ur":"یہ بڑی تبدیلی ہے: دو بار تصدیق مانگی جائے گی۔"},
+ "open": {"en":"Opening {label}.","ar":"جارٍ فتح {label}.","hi":"{label} खोल रहा हूँ।","ur":"{label} کھول رہا ہوں۔"}
+};
+const CHR = {
+ "not_your_step": {"en":"You can't do that on {record}: it is not waiting for you.","ar":"لا يمكنك ذلك على {record}: ليس بانتظارك.","hi":"{record} पर आप यह नहीं कर सकते: यह आपके इंतज़ार में नहीं है।","ur":"{record} پر آپ یہ نہیں کر سکتے: یہ آپ کے انتظار میں نہیں ہے۔"},
+ "own": {"en":"You raised {record}, so you can't approve it yourself.","ar":"أنت من أنشأ {record}، لذلك لا يمكنك اعتماده بنفسك.","hi":"{record} आपने बनाया है, इसलिए आप ख़ुद इसे मंज़ूर नहीं कर सकते।","ur":"{record} آپ نے بنایا ہے، اس لیے آپ خود اسے منظور نہیں کر سکتے۔"},
+ "state": {"en":"That is not possible on {record} now: it is {status}.","ar":"غير ممكن على {record} الآن، حالته: {status}.","hi":"{record} पर अभी यह संभव नहीं: स्थिति {status} है।","ur":"{record} پر ابھی یہ ممکن نہیں: حالت {status} ہے۔"},
+ "role": {"en":"Only HSE or the Construction Manager of the project can do that on {record}.","ar":"فقط مسؤول السلامة أو مدير الإنشاءات في المشروع يمكنه ذلك على {record}.","hi":"{record} पर यह सिर्फ़ प्रोजेक्ट का HSE या कंस्ट्रक्शन मैनेजर कर सकता है।","ur":"{record} پر یہ صرف پروجیکٹ کا HSE یا کنسٹرکشن مینیجر کر سکتا ہے۔"},
+ "not_yours": {"en":"{record} is not yours: only the person who raised it can do that.","ar":"{record} ليس لك: فقط من أنشأه يمكنه ذلك.","hi":"{record} आपका नहीं है: यह सिर्फ़ बनाने वाला कर सकता है।","ur":"{record} آپ کا نہیں ہے: یہ صرف بنانے والا کر سکتا ہے۔"},
+ "not_permit": {"en":"{record} is not a permit, so there is no work to stop.","ar":"{record} ليس تصريحاً، فلا يوجد عمل لإيقافه.","hi":"{record} परमिट नहीं है, रोकने को कोई काम नहीं।","ur":"{record} پرمٹ نہیں ہے، روکنے کو کوئی کام نہیں۔"},
+ "open_actions": {"en":"Close the corrective actions of {record} first: {open}.","ar":"أغلق الإجراءات التصحيحية لـ{record} أولاً: {open}.","hi":"पहले {record} के करेक्टिव एक्शन बंद करें: {open}।","ur":"پہلے {record} کے کریکٹو ایکشن بند کریں: {open}۔"},
+ "read_only": {"en":"Your account is read-only: you can look, not change.","ar":"حسابك للقراءة فقط: يمكنك الاطلاع دون تعديل.","hi":"आपका अकाउंट सिर्फ़ देखने के लिए है: बदल नहीं सकते।","ur":"آپ کا اکاؤنٹ صرف دیکھنے کے لیے ہے: بدل نہیں سکتے۔"},
+ "not_raiser": {"en":"Your position can't raise the {form}.","ar":"منصبك لا يسمح بإنشاء {form}.","hi":"आपका पद {form} नहीं बना सकता।","ur":"آپ کا عہدہ {form} نہیں بنا سکتا۔"},
+ "no_project": {"en":"You are not on {project}.","ar":"أنت لست على مشروع {project}.","hi":"आप {project} पर नहीं हैं।","ur":"آپ {project} پر نہیں ہیں۔"},
+ "no_role_on_project": {"en":"You have no position on {project}.","ar":"ليس لديك منصب في {project}.","hi":"{project} पर आपका कोई पद नहीं है।","ur":"{project} پر آپ کا کوئی عہدہ نہیں ہے۔"},
+ "owner_not_staff": {"en":"A corrective action can only be given to staff.","ar":"الإجراء التصحيحي يُسند للموظفين فقط.","hi":"करेक्टिव एक्शन सिर्फ़ स्टाफ़ को दिया जा सकता है।","ur":"کریکٹو ایکشن صرف اسٹاف کو دیا جا سکتا ہے۔"},
+ "action_closed": {"en":"\"{action}\" is already closed.","ar":"\"{action}\" مغلق بالفعل.","hi":"\"{action}\" पहले से बंद है।","ur":"\"{action}\" پہلے سے بند ہے۔"},
+ "not_action_editor": {"en":"Only HSE on the project or whoever raised \"{action}\" can reassign it.","ar":"فقط مسؤول السلامة في المشروع أو من أنشأ \"{action}\" يمكنه تحويله.","hi":"\"{action}\" को सिर्फ़ प्रोजेक्ट का HSE या बनाने वाला दूसरे को दे सकता है।","ur":"\"{action}\" کو صرف پروجیکٹ کا HSE یا بنانے والا کسی اور کو دے سکتا ہے۔"},
+ "not_action_closer": {"en":"Only the person it is assigned to, whoever raised it, or HSE on the project can close \"{action}\".","ar":"فقط المسؤول عنه أو من أنشأه أو مسؤول السلامة في المشروع يمكنه إغلاق \"{action}\".","hi":"\"{action}\" सिर्फ़ जिसे सौंपा गया है, बनाने वाला या प्रोजेक्ट का HSE बंद कर सकता है।","ur":"\"{action}\" صرف جسے سونپا گیا، بنانے والا یا پروجیکٹ کا HSE بند کر سکتا ہے۔"},
+ "already_registered": {"en":"{no} is already registered.","ar":"{no} مسجّل بالفعل.","hi":"{no} पहले से दर्ज है।","ur":"{no} پہلے سے درج ہے۔"},
+ "heads_only": {"en":"Only a department head can send announcements.","ar":"فقط رئيس القسم يمكنه إرسال التعاميم.","hi":"घोषणाएँ सिर्फ़ विभाग प्रमुख भेज सकते हैं।","ur":"اعلانات صرف شعبہ سربراہ بھیج سکتے ہیں۔"},
+ "own_rights": {"en":"Nobody changes their own access.","ar":"لا أحد يغيّر صلاحياته بنفسه.","hi":"कोई अपनी पहुँच ख़ुद नहीं बदलता।","ur":"کوئی اپنی رسائی خود نہیں بدلتا۔"},
+ "no_rights": {"en":"You don't have the right to do that.","ar":"ليست لديك صلاحية لذلك.","hi":"आपको यह करने का अधिकार नहीं है।","ur":"آپ کو یہ کرنے کا اختیار نہیں ہے۔"},
+ "not_your_people": {"en":"You can't change {person}'s access: they also work on {other}, which you don't manage.","ar":"لا يمكنك تغيير صلاحيات {person}: يعمل أيضاً في {other} الذي لا تديره.","hi":"आप {person} की पहुँच नहीं बदल सकते: वे {other} पर भी काम करते हैं, जिसे आप नहीं संभालते।","ur":"آپ {person} کی رسائی نہیں بدل سکتے: وہ {other} پر بھی کام کرتے ہیں، جسے آپ نہیں سنبھالتے۔"},
+ "not_your_project": {"en":"You don't manage that project.","ar":"أنت لا تدير هذا المشروع.","hi":"आप वह प्रोजेक्ट नहीं संभालते।","ur":"آپ وہ پروجیکٹ نہیں سنبھالتے۔"},
+ "already_has": {"en":"{person} already holds that position.","ar":"{person} يشغل هذا المنصب بالفعل.","hi":"{person} के पास यह पद पहले से है।","ur":"{person} کے پاس یہ عہدہ پہلے سے ہے۔"},
+ "does_not_have": {"en":"{person} doesn't hold that position.","ar":"{person} لا يشغل هذا المنصب.","hi":"{person} के पास यह पद नहीं है।","ur":"{person} کے پاس یہ عہدہ نہیں ہے۔"},
+ "not_staff": {"en":"Your account has no access yet.","ar":"حسابك ليس لديه صلاحية بعد.","hi":"आपके अकाउंट को अभी पहुँच नहीं है।","ur":"آپ کے اکاؤنٹ کو ابھی رسائی نہیں ہے۔"}
+};
+const CHQ = {
+ "record": {"en":"Which record? Give its number (e.g. GS400-HWP-00xx).","ar":"أي سجل؟ اذكر رقمه (مثلاً GS400-HWP-00xx).","hi":"कौन-सा रिकॉर्ड? उसका नंबर बताएँ (जैसे GS400-HWP-00xx)।","ur":"کون سا ریکارڈ؟ اس کا نمبر بتائیں (جیسے GS400-HWP-00xx)۔"},
+ "person": {"en":"Which person?","ar":"أي شخص؟","hi":"कौन-सा व्यक्ति?","ur":"کون سا شخص؟"},
+ "owner": {"en":"Who should do it?","ar":"من المسؤول عن التنفيذ؟","hi":"यह कौन करेगा?","ur":"یہ کون کرے گا؟"},
+ "due": {"en":"By when? (a date from today on)","ar":"حتى متى؟ (تاريخ من اليوم فصاعداً)","hi":"कब तक? (आज या आगे की तारीख़)","ur":"کب تک؟ (آج یا آگے کی تاریخ)"},
+ "project": {"en":"On which project?","ar":"في أي مشروع؟","hi":"किस प्रोजेक्ट पर?","ur":"کس پروجیکٹ پر؟"},
+ "form": {"en":"Which form or permit?","ar":"أي نموذج أو تصريح؟","hi":"कौन-सा फ़ॉर्म या परमिट?","ur":"کون سا فارم یا پرمٹ؟"},
+ "title": {"en":"What should it say?","ar":"ماذا يجب أن يكتب فيه؟","hi":"इसमें क्या लिखा जाए?","ur":"اس میں کیا لکھا جائے؟"},
+ "action": {"en":"Which corrective action?","ar":"أي إجراء تصحيحي؟","hi":"कौन-सा करेक्टिव एक्शन?","ur":"کون سا کریکٹو ایکشن؟"},
+ "asset": {"en":"Which item?","ar":"أي معدة؟","hi":"कौन-सा उपकरण?","ur":"کون سا آلہ؟"},
+ "asset_no": {"en":"What is its number (e.g. TC-03)?","ar":"ما رقمها (مثلاً TC-03)؟","hi":"उसका नंबर क्या है (जैसे TC-03)?","ur":"اس کا نمبر کیا ہے (جیسے TC-03)؟"},
+ "act": {"en":"What should I do with it?","ar":"ماذا أفعل به؟","hi":"इसके साथ क्या करूँ?","ur":"اس کے ساتھ کیا کروں؟"},
+ "change": {"en":"What should change?","ar":"ما الذي يتغير؟","hi":"क्या बदलना है?","ur":"کیا بدلنا ہے؟"},
+ "projects": {"en":"To which projects?","ar":"إلى أي مشاريع؟","hi":"किन प्रोजेक्ट्स को?","ur":"کن پروجیکٹس کو؟"},
+ "page": {"en":"Which page?","ar":"أي صفحة؟","hi":"कौन-सा पेज?","ur":"کون سا صفحہ؟"},
+ "crane": {"en":"Which crane?","ar":"أي كرين؟","hi":"कौन-सी क्रेन?","ur":"کون سی کرین؟"},
+ "operator": {"en":"Which operator?","ar":"أي مشغّل؟","hi":"कौन-सा ऑपरेटर?","ur":"کون سا آپریٹر؟"}
+};
+const CH_MON = {"en":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"ar":["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],"hi":["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"],"ur":["جنوری","فروری","مارچ","اپریل","مئی","جون","جولائی","اگست","ستمبر","اکتوبر","نومبر","دسمبر"]};
+const CH_AR_N = {"waiting_n":["نموذج بانتظار توقيعك","نماذج بانتظار توقيعك"],"actions_n":["إجراء تصحيحي مفتوح","إجراءات تصحيحية مفتوحة"],"find_n":["سجل","سجلات"],"live_n":["تصريح قائم الآن","تصاريح قائمة الآن"]};
+const CH_UR = { pos: {"ENG":"سائٹ انجینئر","HSE":"HSE آفیسر","CM":"کنسٹرکشن مینیجر","PM":"پروجیکٹ مینیجر","QC":"QA/QC انجینئر","LS":"لفٹنگ سپروائزر","LOG":"لاجسٹکس مینیجر","ELE":"الیکٹریشن","SUP":"سپروائزر","SEC":"سیکیورٹی گارڈ","MGR":"لائن مینیجر"}, st: {"draft":"ڈرافٹ","review":"ریویو میں","active":"چالو — کام چل سکتا ہے","suspended":"کام رکا ہوا","returned":"واپس بھیجا گیا","closing":"کلوز آؤٹ میں","closed":"بند","approved":"منظور شدہ","recorded":"درج","findings":"خامیوں کے ساتھ کھلا","cancelled":"منسوخ"} };
+const CH_HOW = {
+ "raise": {"k":["raise","new form","new permit","create","open a permit","fill a form","أفتح تصريح","اعمل تصريح","أعمل تصريح","ارفع تصريح","فتح تصريح","نموذج جديد","تصريح جديد","परमिट बनाना","परमिट कैसे","नया फॉर्म","फॉर्म कैसे भरें","پرمٹ کیسے","نیا فارم","پرمٹ بنانا","فارم کیسے"],"link":"#new","en":"Tap the \"+\" key, pick the form (permits come first), fill it in, check \"Who signs this\", then tap Submit. Until you submit it stays a draft on your phone.","ar":"اضغط زر \"+\"، اختر النموذج (التصاريح أولاً)، املأ البيانات، راجع \"مين يوقّع\"، ثم اضغط إرسال. قبل الإرسال يبقى مسودة على جهازك.","hi":"\"+\" बटन दबाएँ, फ़ॉर्म चुनें (परमिट सबसे ऊपर), उसे भरें, \"Who signs this\" देखें, फिर Submit दबाएँ। Submit करने तक यह आपके फ़ोन पर ड्राफ़्ट रहता है।","ur":"\"+\" بٹن دبائیں، فارم چنیں (پرمٹ سب سے اوپر)، اسے بھریں، \"Who signs this\" دیکھیں، پھر Submit دبائیں۔ Submit کرنے تک یہ آپ کے فون پر ڈرافٹ رہتا ہے۔"},
+ "approve": {"k":["approve","sign","signature","أوقع","اوقع","أعتمد","اعتمد","موافقة","توقيع","साइन","हस्ताक्षर","मंज़ूरी","अप्रूव","دستخط","منظور","اپروو"],"link":"#home","en":"Open \"My actions\" → \"Waiting for you to sign\", open the form, read the \"You are approving\" card, then tap \"Approve & sign\". Your signature on file is added; you confirm it with one tap.","ar":"افتح \"إجراءاتي\" ← \"بانتظار توقيعك\"، افتح النموذج، اقرأ بطاقة \"أنت توافق على\"، ثم اضغط \"اعتماد وتوقيع\". يُضاف توقيعك المحفوظ وتؤكده بضغطة واحدة.","hi":"\"My actions\" → \"Waiting for you to sign\" खोलें, फ़ॉर्म खोलें, \"You are approving\" कार्ड पढ़ें, फिर \"Approve & sign\" दबाएँ। आपका सेव किया हुआ हस्ताक्षर लगता है; आप एक टैप से पुष्टि करते हैं।","ur":"\"My actions\" → \"Waiting for you to sign\" کھولیں، فارم کھولیں، \"You are approving\" کارڈ پڑھیں، پھر \"Approve & sign\" دبائیں۔ آپ کا محفوظ دستخط لگتا ہے؛ آپ ایک ٹیپ سے تصدیق کرتے ہیں۔"},
+ "return": {"k":["return","send back","reject","أرجع","ارجع","إرجاع","رفض","वापस भेज","लौटा","واپس بھیج","لوٹا"],"link":"#home","en":"Open the form waiting for you and tap \"Return\". Write what must be corrected — the originator gets it with your note and can send it again.","ar":"افتح النموذج المنتظر توقيعك واضغط \"إرجاع\". اكتب ما يجب تصحيحه — يصل لصاحب النموذج مع ملاحظتك ويمكنه إرساله من جديد.","hi":"आपके इंतज़ार में फ़ॉर्म खोलें और \"Return\" दबाएँ। लिखें कि क्या ठीक करना है — बनाने वाले को आपका नोट मिलता है और वह इसे फिर भेज सकता है।","ur":"آپ کے انتظار والا فارم کھولیں اور \"Return\" دبائیں۔ لکھیں کہ کیا درست کرنا ہے — بنانے والے کو آپ کا نوٹ ملتا ہے اور وہ اسے دوبارہ بھیج سکتا ہے۔"},
+ "stop": {"k":["stop work","suspend","stop the permit","إيقاف العمل","ايقاف العمل","أوقف الشغل","اوقف الشغل","وقف العمل","काम रोक","सस्पेंड","کام روک","معطل"],"link":"#register","en":"HSE or the Construction Manager on the project: open the permit and tap \"Stop work\", give the reason. It can be done in review, while active or in close-out; \"Allow work again\" puts it back where it was.","ar":"مسؤول السلامة أو مدير الإنشاءات في المشروع: افتح التصريح واضغط \"إيقاف العمل\" واكتب السبب. يمكن ذلك أثناء المراجعة أو وهو ساري أو أثناء الإغلاق؛ و\"السماح بالعمل مجدداً\" يعيده لما كان عليه.","hi":"प्रोजेक्ट का HSE या Construction Manager: परमिट खोलें, \"Stop work\" दबाएँ, कारण लिखें। यह रिव्यू में, चालू रहते या क्लोज़-आउट में हो सकता है; \"Allow work again\" उसे वहीं लौटाता है जहाँ वह था।","ur":"پروجیکٹ کا HSE یا Construction Manager: پرمٹ کھولیں، \"Stop work\" دبائیں، وجہ لکھیں۔ یہ ریویو میں، چالو ہونے پر یا کلوز آؤٹ میں ہو سکتا ہے؛ \"Allow work again\" اسے وہیں لوٹاتا ہے جہاں وہ تھا۔"},
+ "closeout": {"k":["close out","close-out","closeout","finish the permit","إغلاق التصريح","اقفل التصريح","أقفل التصريح","قفل التصريح","परमिट बंद","क्लोज़ आउट","क्लोज आउट","پرمٹ بند","کلوز آؤٹ"],"link":"#register","en":"When the work is done, open the active permit and tap \"Request close-out\", say whether the work is complete. The close-out signers are told and sign in turn; then it is Closed.","ar":"عند انتهاء العمل افتح التصريح الساري واضغط \"طلب الإغلاق\" وحدد هل اكتمل العمل. يُبلَّغ الموقّعون على الإغلاق ويوقعون بالترتيب، ثم يصبح مغلقاً.","hi":"काम पूरा होने पर चालू परमिट खोलें, \"Request close-out\" दबाएँ और बताएँ कि काम पूरा हुआ या नहीं। क्लोज़-आउट साइन करने वालों को सूचना जाती है, वे बारी-बारी साइन करते हैं; फिर यह Closed हो जाता है।","ur":"کام ختم ہونے پر چالو پرمٹ کھولیں، \"Request close-out\" دبائیں اور بتائیں کہ کام مکمل ہوا یا نہیں۔ کلوز آؤٹ کے دستخط کرنے والوں کو اطلاع جاتی ہے، وہ باری باری دستخط کرتے ہیں؛ پھر یہ Closed ہو جاتا ہے۔"},
+ "close_action": {"k":["close the action","close action","corrective action","close a corrective","إغلاق الإجراء","اقفل الإجراء","الإجراء التصحيحي","إجراء تصحيحي","करेक्टिव एक्शन","सुधारात्मक","कार्रवाई बंद","एक्शन","کریکٹو ایکشن","اصلاحی","ایکشن"],"link":"#actions","en":"Open Corrective actions, open the action, tap \"Close with photo\", take a photo of the fixed place and write what was done. A photo is required; the person who raised it is told.","ar":"افتح الإجراءات التصحيحية، افتح الإجراء، اضغط \"إغلاق مع صورة\"، صوّر المكان بعد الإصلاح واكتب ما تم. الصورة مطلوبة، ويُبلَّغ من أنشأ الإجراء.","hi":"Corrective actions खोलें, एक्शन खोलें, \"Close with photo\" दबाएँ, ठीक की गई जगह की फ़ोटो लें और लिखें क्या किया। फ़ोटो ज़रूरी है; बनाने वाले को सूचना जाती है।","ur":"Corrective actions کھولیں، ایکشن کھولیں، \"Close with photo\" دبائیں، درست کی گئی جگہ کی تصویر لیں اور لکھیں کیا کیا گیا۔ تصویر ضروری ہے؛ بنانے والے کو اطلاع جاتی ہے۔"},
+ "register": {"k":["register","add a crane","add equipment","new equipment","add a person","certificate","تسجيل معدة","سجل المعدات","أضيف كرين","اضيف معدة","شهادة","उपकरण दर्ज","रजिस्टर","सर्टिफिकेट","آلات درج","رجسٹر","سرٹیفکیٹ"],"link":"#assets","en":"Open Equipment register → \"+ Register\", choose Equipment or Person, type the number and name, add each certificate with its dates and a photo or PDF of it. From then on the system follows the expiry and tells you at 30, 7 and 0 days.","ar":"افتح سجل المعدات ← \"+ تسجيل\"، اختر معدة أو شخص، اكتب الرقم والاسم، وأضف كل شهادة بتواريخها مع صورة أو PDF لها. بعدها يتابع النظام الانتهاء وينبهك قبل 30 و7 أيام ويوم الانتهاء.","hi":"Equipment register → \"+ Register\" खोलें, Equipment या Person चुनें, नंबर और नाम लिखें, हर सर्टिफ़िकेट उसकी तारीख़ों और फ़ोटो या PDF के साथ जोड़ें। उसके बाद सिस्टम एक्सपायरी देखता है और 30, 7 और 0 दिन पर बताता है।","ur":"Equipment register → \"+ Register\" کھولیں، Equipment یا Person چنیں، نمبر اور نام لکھیں، ہر سرٹیفکیٹ اس کی تاریخوں اور تصویر یا PDF کے ساتھ شامل کریں۔ اس کے بعد سسٹم ایکسپائری دیکھتا ہے اور 30، 7 اور 0 دن پر بتاتا ہے۔"},
+ "renew": {"k":["renew","new certificate","expired certificate","تجديد","جدد الشهادة","रिन्यू","नवीनीकरण","رینیو","تجدید"],"link":"#assets","en":"Open the item's card in the Equipment register, tap \"Renew\" on that certificate, enter the new number and dates and attach the new certificate. The old one stays in the history.","ar":"افتح بطاقة المعدة في سجل المعدات، اضغط \"تجديد\" على الشهادة، أدخل الرقم والتواريخ الجديدة وأرفق الشهادة الجديدة. القديمة تبقى في السجل.","hi":"Equipment register में उस आइटम का कार्ड खोलें, उस सर्टिफ़िकेट पर \"Renew\" दबाएँ, नया नंबर और तारीख़ें भरें और नया सर्टिफ़िकेट लगाएँ। पुराना इतिहास में रहता है।","ur":"Equipment register میں اس آئٹم کا کارڈ کھولیں، اس سرٹیفکیٹ پر \"Renew\" دبائیں، نیا نمبر اور تاریخیں بھریں اور نیا سرٹیفکیٹ لگائیں۔ پرانا تاریخ میں رہتا ہے۔"},
+ "weekly": {"k":["weekly report","upload the weekly","form 009","التقرير الأسبوعي","التقرير الاسبوعي","साप्ताहिक रिपोर्ट","वीकली रिपोर्ट","ہفتہ وار رپورٹ","ویکلی رپورٹ"],"link":"#weekly","en":"Weekly report → pick the project and week → \"Upload Excel\" (form 009) or type the figures. Check the \"Figures to review\" table, choose for each, then Save.","ar":"التقرير الأسبوعي ← اختر المشروع والأسبوع ← \"رفع ملف Excel\" (نموذج 009) أو اكتب الأرقام. راجع جدول \"أرقام للمراجعة\" واختر لكل رقم، ثم احفظ.","hi":"Weekly report → प्रोजेक्ट और हफ़्ता चुनें → \"Upload Excel\" (फ़ॉर्म 009) या आँकड़े टाइप करें। \"Figures to review\" तालिका देखें, हर एक के लिए चुनें, फिर Save करें।","ur":"Weekly report → پروجیکٹ اور ہفتہ چنیں → \"Upload Excel\" (فارم 009) یا اعداد ٹائپ کریں۔ \"Figures to review\" جدول دیکھیں، ہر ایک کے لیے چنیں، پھر Save کریں۔"},
+ "signature": {"k":["change my signature","my signature","new signature","تغيير توقيعي","توقيعي","मेरा हस्ताक्षर","हस्ताक्षर बदल","میرا دستخط","دستخط بدل"],"link":"#mysig","en":"Your signature is drawn once. To change it: More → My signature → \"Ask to change my signature\"; your line manager and a department head approve it.","ar":"التوقيع يُرسم مرة واحدة. لتغييره: المزيد ← توقيعي ← \"طلب تغيير توقيعي\"؛ يوافق مديرك المباشر ورئيس القسم.","hi":"हस्ताक्षर एक बार बनता है। बदलने के लिए: More → My signature → \"Ask to change my signature\"; आपके लाइन मैनेजर और विभाग प्रमुख मंज़ूरी देते हैं।","ur":"دستخط ایک بار بنتا ہے۔ بدلنے کے لیے: More → My signature → \"Ask to change my signature\"؛ آپ کے لائن مینیجر اور شعبہ سربراہ منظوری دیتے ہیں۔"},
+ "offline": {"k":["offline","no internet","no network","no signal","بدون إنترنت","مفيش نت","لا يوجد انترنت","इंटरनेट नहीं","नेटवर्क नहीं","انٹرنیٹ نہیں","نیٹ ورک نہیں"],"link":"#unsent","en":"Keep working: what you save is kept on the phone and sent when the connection returns; the signers are told then. Anything the database refuses appears under \"Not sent\" with the reason.","ar":"استمر في العمل: ما تحفظه يبقى على الهاتف ويُرسل عند عودة الاتصال، ويُبلَّغ الموقّعون حينها. أي شيء يرفضه النظام يظهر في \"لم يُرسل\" مع السبب.","hi":"काम जारी रखें: जो आप सेव करते हैं वह फ़ोन पर रहता है और कनेक्शन लौटने पर भेजा जाता है; तभी साइन करने वालों को सूचना जाती है। जो डेटाबेस मना करे वह \"Not sent\" में कारण के साथ दिखता है।","ur":"کام جاری رکھیں: جو آپ محفوظ کرتے ہیں وہ فون پر رہتا ہے اور کنکشن واپس آنے پر بھیجا جاتا ہے؛ تب دستخط کرنے والوں کو اطلاع جاتی ہے۔ جو ڈیٹا بیس رد کرے وہ \"Not sent\" میں وجہ کے ساتھ دکھتا ہے۔"},
+ "password": {"k":["forgot password","reset password","نسيت كلمة","نسيت الباسورد","पासवर्ड भूल","پاس ورڈ بھول"],"link":"#login","en":"On the sign-in page tap \"Forgot password?\" and follow the email. If no email comes, a department head or your project's System Lead can allow a new password.","ar":"في صفحة الدخول اضغط \"نسيت كلمة المرور؟\" واتبع الرسالة. إن لم تصل رسالة، يمكن لرئيس القسم أو مسؤول النظام في مشروعك السماح بكلمة مرور جديدة.","hi":"साइन-इन पेज पर \"Forgot password?\" दबाएँ और ईमेल का पालन करें। ईमेल न आए तो विभाग प्रमुख या आपके प्रोजेक्ट का System Lead नया पासवर्ड दे सकता है।","ur":"سائن ان صفحے پر \"Forgot password?\" دبائیں اور ای میل پر عمل کریں۔ ای میل نہ آئے تو شعبہ سربراہ یا آپ کے پروجیکٹ کا System Lead نیا پاس ورڈ دے سکتا ہے۔"},
+ "language": {"k":["change language","arabic","hindi","language","تغيير اللغة","اللغة","भाषा","زبان"],"link":"#more","en":"More → Language: English, العربية or हिन्दी. The official forms stay in English.","ar":"المزيد ← اللغة: English أو العربية أو हिन्दी. النماذج الرسمية تبقى بالإنجليزية.","hi":"More → Language: English, العربية या हिन्दी। आधिकारिक फ़ॉर्म अंग्रेज़ी में ही रहते हैं।","ur":"More → Language: English، العربية یا हिन्दी۔ سرکاری فارم انگریزی میں ہی رہتے ہیں۔"},
+ "take_back": {"k":["take back","withdraw","undo submit","أسحب","اسحب","سحب النموذج","वापस ले","واپس لے"],"link":"#register","en":"While your form is still in review, open it and tap \"Take back\". It returns to you to edit; whoever was asked to sign is told it no longer waits for them.","ar":"طالما النموذج قيد المراجعة، افتحه واضغط \"سحب\". يعود إليك للتعديل، ويُبلَّغ من كان مطلوباً منه التوقيع أنه لم يعد ينتظره.","hi":"जब तक आपका फ़ॉर्म रिव्यू में है, उसे खोलें और \"Take back\" दबाएँ। वह संपादन के लिए आपके पास लौटता है; जिससे साइन माँगा गया था उसे बताया जाता है।","ur":"جب تک آپ کا فارم ریویو میں ہے، اسے کھولیں اور \"Take back\" دبائیں۔ وہ ترمیم کے لیے آپ کے پاس لوٹتا ہے؛ جس سے دستخط مانگا گیا تھا اسے بتایا جاتا ہے۔"},
+ "findings": {"k":["findings","close the findings","inspection with no","ملاحظات","الملاحظات","फाइंडिंग","कमियाँ","فائنڈنگ","خامیاں"],"link":"#register","en":"An inspection with a \"No / Bad / ✗\" answer opens as Findings and raises a corrective action for each. Close the actions (with photos) first, then open the inspection and tap \"Mark findings closed\".","ar":"الفحص الذي فيه إجابة \"لا / سيئ / ✗\" يُفتح كملاحظات ويُنشئ إجراءً تصحيحياً لكل منها. أغلق الإجراءات (بالصور) أولاً، ثم افتح الفحص واضغط \"إغلاق الملاحظات\".","hi":"जिस निरीक्षण में \"No / Bad / ✗\" जवाब हो वह Findings के रूप में खुलता है और हर एक के लिए करेक्टिव एक्शन बनता है। पहले एक्शन (फ़ोटो के साथ) बंद करें, फिर निरीक्षण खोलकर \"Mark findings closed\" दबाएँ।","ur":"جس معائنے میں \"No / Bad / ✗\" جواب ہو وہ Findings کے طور پر کھلتا ہے اور ہر ایک کے لیے کریکٹو ایکشن بنتا ہے۔ پہلے ایکشن (تصویر کے ساتھ) بند کریں، پھر معائنہ کھول کر \"Mark findings closed\" دبائیں۔"},
+ "who_signs": {"k":["who signs","choose who signs","signer","مين يوقع","من يوقع","कौन साइन","کون دستخط"],"link":"#new","en":"In the form, \"Who signs this\" shows each step with the people who can sign it on your project; pick one or leave \"Any <position>\". The confirmation screen lists the whole route before you send.","ar":"في النموذج، \"مين يوقّع\" يعرض كل خطوة ومن يمكنه توقيعها في مشروعك؛ اختر شخصاً أو اترك \"أي <منصب>\". شاشة التأكيد تعرض المسار كاملاً قبل الإرسال.","hi":"फ़ॉर्म में \"Who signs this\" हर चरण और आपके प्रोजेक्ट पर उसे साइन कर सकने वाले लोग दिखाता है; किसी को चुनें या \"Any <position>\" रहने दें। भेजने से पहले पुष्टि स्क्रीन पूरा रूट दिखाती है।","ur":"فارم میں \"Who signs this\" ہر مرحلہ اور آپ کے پروجیکٹ پر اس پر دستخط کر سکنے والے لوگ دکھاتا ہے؛ کسی کو چنیں یا \"Any <position>\" رہنے دیں۔ بھیجنے سے پہلے تصدیقی اسکرین پورا روٹ دکھاتی ہے۔"}
+};
+// the words the rules read (any language); a longer match wins
+const CHK = {
+ INTENTS: {"my_waiting":["waiting for me","waiting for my","need my signature","needs my signature","to sign","for me to sign","pending for me","waiting on me","my approval","for my approval","awaiting me","awaiting my","مستنيني","مستنية","مستني توقيعي","بانتظار توقيعي","تنتظر توقيعي","تنتظرني","منتظرة توقيعي","محتاجة توقيعي","محتاج توقيعي","بانتظاري","تحتاج توقيعي","للتوقيع عندي","عندي للتوقيع","मेरे साइन","मेरा इंतज़ार","मेरा इंतजार","मेरे हस्ताक्षर","मेरी मंज़ूरी","मेरी मंजूरी","मेरे लिए पेंडिंग","मुझे साइन","मुझसे साइन","میرے دستخط","میرا انتظار","میری منظوری","میرے لیے پینڈنگ","مجھے دستخط","mere sign","mera intezar"],"asset_ok":["ok to use","okay to use","safe to use","can i use","can we use","is it ok","in service","usable","allowed to use","fit for use","ينفع نستخدم","ينفع استخدم","ينفع أستخدم","صالح للاستخدام","سليم","شغال","هل يمكن استخدام","مسموح","نقدر نشغل","ينفع يشتغل","ينفع نشغل","इस्तेमाल कर सकते","इस्तेमाल कर सकता","ठीक है","चालू है","चला सकते","استعمال کر سکتے","استعمال کر سکتا","ٹھیک ہے","چلا سکتے","چالو ہے"],"cert":["certificate","expire","expires","expiry","card","licence","license","valid until","valid till","competency","cop","شهادة","شهادته","رخصة","رخصته","تنتهي","بتخلص","تخلص","صلاحية","انتهاء","सर्टिफिकेट","सर्टिफ़िकेट","प्रमाणपत्र","लाइसेंस","एक्सपायर","ख़त्म","खत्म","सर्टिफिकेट","سرٹیفکیٹ","لائسنس","ختم","ایکسپائر","میعاد"],"actions":["corrective action","corrective actions","open actions","actions open","action items","إجراءات تصحيحية","الإجراءات التصحيحية","اجراءات تصحيحية","الاجراءات التصحيحية","إجراءات مفتوحة","करेक्टिव एक्शन","सुधारात्मक कार्रवाई","खुले एक्शन","کریکٹو ایکشن","اصلاحی اقدامات","کھلے ایکشن"],"inspection":["inspection","inspections","checklist","what did the inspection find","inspected","الفحص","فحص","التفتيش","المعاينة","निरीक्षण","जांच","जाँच","इंस्पेक्शन","معائنہ","معائنے","انسپیکشن"],"incidents":["first aid","first-aid","near miss","near-miss","near misses","incident","incidents","accident","injury","injuries","إسعاف","اسعاف","إسعافات","حادث","حوادث","إصابة","اصابة","إصابات","كاد أن","وشيك","प्राथमिक उपचार","फर्स्ट एड","फ़र्स्ट एड","दुर्घटना","घटना","चोट","नियर मिस","ابتدائی طبی","فرسٹ ایڈ","حادثہ","حادثے","چوٹ","نیئر مس"],"live_permits":["active permits","live permits","permits active","permits open now","which permits are active","running permits","التصاريح السارية","تصاريح سارية","التصاريح الشغالة","चालू परमिट","सक्रिय परमिट","چالو پرمٹ","فعال پرمٹ"],"expiring":["expiring","expire soon","expiring soon","certificates expiring","ending soon","شهادات تنتهي","قربت تخلص","हो रहे एक्सपायर","जल्द ख़त्म","जल्द खत्म","جلد ختم"],"status":["status","where is","what happened to","state of","حالة","وضع","فين","وصل لفين","स्थिति","कहाँ है","کہاں ہے","حالت","اسٹیٹس","स्टेटस"],"weekly":["man-hours","man hours","manhours","manpower","ساعات العمل","عدد العمال","मैन-ऑवर","मैन ऑवर","मैनपावर","مین آور","افرادی قوت"],"help":["how do i","how can i","how to","what is form","what is the form","when do i use","when to use","what is a","what is the","explain","كيف","ازاي","إزاي","ازاى","ما هو نموذج","إيه هو","ايه هو","امتى استخدم","متى أستخدم","متى استخدم","طريقة","कैसे","क्या है","कब इस्तेमाल","کیسے","کیا ہے","کب استعمال"]},
+ ACTS: {"stop_work":["stop work","stop the work","suspend","أوقف العمل","اوقف العمل","وقف الشغل","أوقف الشغل","اوقف الشغل","إيقاف العمل","काम रोक","काम बंद करो","सस्पेंड","کام روک","کام بند کرو"],"allow_work":["allow work","reinstate","resume work","restart work","اسمح بالعمل","رجع الشغل","استئناف العمل","كمل الشغل","काम फिर","काम दोबारा","دوبارہ کام","کام پھر"],"approve_closeout":["approve the close-out","approve close-out","sign the close-out","sign close-out","approve closeout","اعتمد الإغلاق","وقع الإغلاق","وقّع الإغلاق","क्लोज़-आउट मंज़ूर","क्लोज आउट मंजूर","کلوز آؤٹ منظور"],"return_closeout":["return the close-out","close-out not ready","ارجع الإغلاق","الإغلاق مش جاهز","क्लोज़-आउट वापस","کلوز آؤٹ واپس"],"request_closeout":["request close-out","request closeout","close out","close-out","closeout","work is finished","work finished","work is done","اطلب الإغلاق","اقفل التصريح","أقفل التصريح","خلصنا الشغل","الشغل خلص","क्लोज़-आउट","क्लोज आउट","काम पूरा","کلوز آؤٹ","کام مکمل","کام ختم"],"close_findings":["close the findings","close findings","mark findings closed","اقفل الملاحظات","أغلق الملاحظات","फाइंडिंग बंद","कमियाँ बंद","فائنڈنگ بند","خامیاں بند"],"take_back":["take back","withdraw","pull back","اسحب","أسحب","वापस ले","واپس لے"],"return":["return","send back","reject","ارجع","أرجع","رجّع","رجع","ارفض","वापस भेज","लौटा","रिजेक्ट","واپس بھیج","لوٹا","ریجیکٹ"],"approve":["approve","sign","اعتمد","وقع","وقّع","أوقع","اوقع","وافق","मंज़ूर","मंजूर","अप्रूव","साइन कर","منظور","اپروو","دستخط کر"],"submit":["submit","send it","ابعت","أرسل","ارسل","सबमिट","भेज दो","سبمٹ","بھیج دو"],"cancel":["cancel","delete","الغي","ألغي","امسح","احذف","रद्द","डिलीट","منسوخ","ڈیلیٹ"]},
+ VERB_DRAFT: ["raise","open a","create","new","start a","prepare","make a","افتح","اعمل","أعمل","جهز","جهّز","انشئ","أنشئ","تصريح جديد","बनाओ","बनाएँ","बना दो","खोलो","تیار کرو","بناؤ","بنا دو","کھولو"],
+ ACTION_RAISE: ["raise a corrective action","raise an action","new corrective action","add a corrective action","create a corrective action","create an action","raise action","افتح إجراء","أنشئ إجراء","اعمل إجراء","إجراء تصحيحي جديد","नया करेक्टिव एक्शन","करेक्टिव एक्शन बनाओ","نیا کریکٹو ایکشن","کریکٹو ایکشن بناؤ"],
+ ACTION_ASSIGN: ["assign","give the action","reassign","حوّل الإجراء","حول الإجراء","اسند","أسند","सौंप","सौंपो","سونپ","سونپو"],
+ ACTION_CLOSE: ["close the action","close action","close the corrective","mark the action","اقفل الإجراء","أغلق الإجراء","اغلق الإجراء","एक्शन बंद","ایکشن بند"],
+ REGISTER: ["register","add the crane","add a crane","add equipment","سجّل","سجل الكرين","سجل معدة","سجّل معدة","دخّل الكرين","रजिस्टर कर","दर्ज कर","رجسٹر کر","درج کر"],
+ RENEW: ["renew","جدد","جدّد","تجديد","रिन्यू","नवीनीकरण","رینیو","تجدید"],
+ NOTICE: ["announcement","announce","send an instruction","send instruction","notice to","تعميم","إعلان","اعلان","ابعت تعليمات","घोषणा","निर्देश भेज","اعلان","ہدایت بھیج"],
+ RIGHTS: ["give","add","remove","take off","role","position","access","اعطي","أعطي","ادي","إدي","شيل","صلاحية","منصب","दो","हटाओ","पद","رول","دو","ہٹاؤ","عہدہ"],
+ OPEN: ["open the","open my","show me the","go to","take me to","افتح","وريني","روح على","खोलो","दिखाओ","کھولو","دکھاؤ"],
+ PAGES: {"register":["register","permits page","سجل التصاريح","परमिट रजिस्टर","پرمٹ رجسٹر"],"actions":["corrective actions","الإجراءات التصحيحية","करेक्टिव एक्शन","کریکٹو ایکشن"],"assets":["equipment register","equipment","سجل المعدات","المعدات","उपकरण","آلات"],"weekly":["weekly","الأسبوعي","साप्ताहिक","ہفتہ وار"],"home":["my actions","home","إجراءاتي","الرئيسية","होम","ہوم"],"notices":["announcements","التعاميم","घोषणाएँ","اعلانات"],"dashboard":["dashboard","لوحة","डैशबोर्ड","ڈیش بورڈ"]},
+ STOP: ["a","all","an","and","any","are","at","can","card","certificate","crane","did","do","does","find","for","how","i","in","is","it","its","licence","license","many","me","much","my","of","on","or","permit","please","show","tell","that","the","there","this","to","was","we","what","when","which","who","with","you","إجراء","إلى","إيه","الإجراء","التصريح","الكرين","اللي","الونش","الى","امتى","اور","ايه","بتاع","بتاعة","بھی","تبع","تصريح","ده","دي","رخصة","رخصته","ساري","سارية","سرٹیفکیٹ","سے","شهادة","شهادته","على","عن","عندنا","عندي","في","فين","كام","كرين","كل","لائسنس","لو","ما","مع","من","مين","میرا","میری","میرے","میں","هذا","هل","ونش","وہ","يا","پر","پرمٹ","کا","کارڈ","کب","کتنی","کتنے","کرین","کو","کون","کی","کیا","کے","ہیں","ہے","یہ","और","कब","का","कार्ड","कितनी","कितने","की","के","को","कौन","क्या","क्रेन","पर","परमिट","भी","में","मेरा","मेरी","मेरे","यह","लाइसेंस","वह","सर्टिफिकेट","से","है","हैं"],
+ WD: {"0":["monday","mon","الاثنين","الإثنين","الاتنين","सोमवार","پیر","somvar","peer"],"1":["tuesday","tue","الثلاثاء","التلات","الثلاث","मंगलवार","منگل","mangal","mangalvar"],"2":["wednesday","wed","الأربعاء","الاربعاء","الاربع","बुधवार","بدھ","budh"],"3":["thursday","thu","الخميس","गुरुवार","बृहस्पतिवार","جمعرات","jumerat"],"4":["friday","fri","الجمعة","الجمعه","शुक्रवार","جمعہ","jumma"],"5":["saturday","sat","السبت","शनिवार","ہفتہ","ہفتے","shanivar"],"6":["sunday","sun","الأحد","الاحد","الحد","रविवार","اتوار","itwar"]},
+ LMON: {"jan":1,"feb":2,"mar":3,"apr":4,"may":5,"jun":6,"jul":7,"aug":8,"sep":9,"oct":10,"nov":11,"dec":12,"يناير":1,"فبراير":2,"مارس":3,"أبريل":4,"ابريل":4,"مايو":5,"يونيو":6,"يوليو":7,"أغسطس":8,"اغسطس":8,"سبتمبر":9,"أكتوبر":10,"اكتوبر":10,"نوفمبر":11,"ديسمبر":12,"जनवरी":1,"फ़रवरी":2,"फरवरी":2,"मार्च":3,"अप्रैल":4,"मई":5,"जून":6,"जुलाई":7,"अगस्त":8,"सितंबर":9,"अक्टूबर":10,"नवंबर":11,"दिसंबर":12,"جنوری":1,"فروری":2,"مارچ":3,"اپریل":4,"مئی":5,"جون":6,"جولائی":7,"اگست":8,"ستمبر":9,"اکتوبر":10,"نومبر":11,"دسمبر":12},
+ PERIODS: {"today":["today","اليوم","النهارده","النهاردة","آج","आज","aaj","aj"],"yesterday":["yesterday","أمس","امس","امبارح","إمبارح","البارحة","कल","کل","kal"],"tomorrow":["tomorrow","غدا","غداً","بكرة","بكره","परसों"],"this_week":["this week","هذا الأسبوع","هذا الاسبوع","الأسبوع ده","الاسبوع ده","الأسبوع دا","इस हफ़्ते","इस हफ्ते","इस सप्ताह","اس ہفتے","is hafte"],"last_week":["last week","الأسبوع الماضي","الاسبوع الماضي","الأسبوع اللي فات","الاسبوع اللي فات","पिछले हफ़्ते","पिछले हफ्ते","پچھلے ہفتے","pichle hafte"],"this_month":["this month","هذا الشهر","الشهر ده","الشهر دا","الشهر الحالي","इस महीने","इस माह","اس مہینے","اس ماہ","is mahine"],"last_month":["last month","الشهر الماضي","الشهر اللي فات","पिछले महीने","پچھلے مہینے","pichle mahine"]},
+ UR_WORDS: ["اور","دو","سے","میری","میرے","میں","نہیں","وہ","پر","کب","کتنی","کتنے","کرو","کریں","کو","کون","کی","کیا","کے","ہو","ہیں","ہے","یہ"],
+ FORM_SYN: {"F008":["hot work","hotwork","welding","grinding","hwp","عمل ساخن","أعمال ساخنة","اعمال ساخنة","الأعمال الساخنة","تصريح ساخن","لحام","هوت ورك","हॉट वर्क","वेल्डिंग","गरम काम","ہاٹ ورک","ویلڈنگ","گرم کام"],"F066":["work at height","working at height","height permit","wah","العمل على ارتفاع","على ارتفاع","العمل في المرتفعات","شغل على ارتفاع","ऊंचाई पर काम","ऊँचाई","اونچائی پر کام","اونچائی"],"F069":["confined space","csp","الأماكن المغلقة","مكان مغلق","الأماكن الضيقة","बंद जगह","कन्फाइंड स्पेस","بند جگہ","کنفائنڈ اسپیس"],"F020":["excavation","trench","digging","ewp","حفر","الحفر","खुदाई","کھدائی"],"F014":["lifting assessment and crane","crane co-ordination","crane coordination","lcf","lifting permit","تصريح رفع","تصريح الرفع","رفع بالكرين","लिफ्टिंग परमिट","क्रेन परमिट","لفٹنگ پرمٹ","کرین پرمٹ"],"F012":["ladder","سلم","سلالم","सीढ़ी","سیڑھی"],"F080":["mewp","scissor lift","boom lift","رافعة مقصية","سيزر","कैंची लिफ्ट","سیزر لفٹ"],"F081":["general work permit","general permit","تصريح عام","सामान्य परमिट","جنرل پرمٹ"],"F062":["incident notification","incident report","accident report","بلاغ حادث","تقرير حادث","إصابة","दुर्घटना रिपोर्ट","घटना रिपोर्ट","حادثے کی رپورٹ"],"F009":["housekeeping","النظافة والترتيب","نظافة الموقع","हाउसकीपिंग","صفائی"],"F052A":["crane inspection","weekly crane","crane checklist","فحص الكرين","فحص الرافعة","क्रेन निरीक्षण","क्रेन जांच","کرین معائنہ","کرین کا معائنہ"],"F088":["ncr","non-conformance","non conformance","عدم مطابقة","नॉन कन्फॉर्मेंस","نان کنفارمنس"],"F016":["heat stress","summer break","midday break","الإجهاد الحراري","استراحة الظهيرة","गर्मी","گرمی"],"F013":["extended work hours","overtime permit","night work permit","ساعات إضافية","ओवरटाइम","اوور ٹائم"],"F047":["pressure test","اختبار ضغط","प्रेशर टेस्ट","پریشر ٹیسٹ"],"F091":["roof access","الدخول إلى السطح","छत","چھت"],"F011":["de-shuttering","deshuttering","formwork removal","فك الشدة","शटरिंग हटाना","شٹرنگ"],"F017P":["concrete pour","صب الخرسانة","كونكريت","कंक्रीट डालना","کنکریٹ"],"F083":["edge protection removal","إزالة حماية الحواف","एज प्रोटेक्शन","ایج پروٹیکشن"]},
+ ROLE_WORDS: {"HSE":["hse","safety","سلامة","السلامة","सेफ्टी","سیفٹی"],"CM":["construction manager","cm","مدير الإنشاءات","مدير المشروع الانشائي"],"ENG":["engineer","site engineer","مهندس","इंजीनियर","انجینئر"],"SUP":["supervisor","foreman","مشرف","सुपरवाइज़र","سپروائزر"],"LS":["lifting supervisor","مشرف الرفع"],"QC":["qa/qc","qc","جودة"],"PM":["project manager","مدير المشروع"],"LOG":["logistics"],"ELE":["electrician","كهربائي"]},
+ GEN_CLOSE: ["close","closed","done","fixed","اقفل","أغلق","اغلق","قفل","اتصلح","خلص","बंद","ठीक","بند","ٹھیک"],
+ GEN_ASSIGN: ["assign","give","hand","over to","حول","حوّل","اسند","أسند","اعطي","ادي","सौंप","दे दो","दो","سونپ","دے دو","دو"],
+ GEN_RAISE: ["new","raise","create","add","open","جديد","افتح","اعمل","أنشئ","سجل","नया","बनाओ","नई","نیا","بناؤ","نئی"]
+};
+
+/* ---- added for the app (not in the study): the "also for you" lines, hand-overs to the app's own screens, results of a confirmed card ---- */
+{ const W = (k, en, ar, hi, ur) => { CHT[k] = { en, ar, hi, ur }; };
+  W('also_ret', 'Returned to you to correct ({n}): {list}.', 'معاد إليك للتصحيح ({n}): {list}.', 'सुधार के लिए आपको लौटाए गए ({n}): {list}।', 'درستی کے لیے آپ کو واپس ({n}): {list}۔');
+  W('also_act', '{n} corrective action(s) are on you ({m} overdue).', 'عليك {n} من الإجراءات التصحيحية ({m} متأخر).', 'आप पर {n} करेक्टिव एक्शन हैं ({m} देर से)।', 'آپ پر {n} کریکٹو ایکشن ہیں ({m} تاخیر سے)۔');
+  W('nothing_else', 'Nothing else is waiting for you.', 'لا يوجد شيء آخر بانتظارك.', 'आपके लिए और कुछ इंतज़ार में नहीं है।', 'آپ کے لیے اور کچھ انتظار میں نہیں ہے۔');
+  W('l_my_actions', 'My corrective actions', 'إجراءاتي التصحيحية', 'मेरे करेक्टिव एक्शन', 'میرے کریکٹو ایکشن');
+  W('rec_wait_none', 'It is waiting for {pos}, but nobody can sign that step now — the department heads are told.', 'بانتظار {pos}، لكن لا أحد يستطيع توقيع هذه الخطوة الآن — تم إبلاغ رؤساء القسم.', 'यह {pos} के इंतज़ार में है, पर अभी कोई यह चरण साइन नहीं कर सकता — विभाग प्रमुखों को बताया गया है।', 'یہ {pos} کے انتظار میں ہے، مگر ابھی کوئی یہ مرحلہ دستخط نہیں کر سکتا — شعبہ سربراہوں کو بتایا گیا ہے۔');
+  W('rec_taken', 'Taken back by {by} on {at}: "{note}".', 'سحبه {by} في {at}: "{note}".', '{by} ने {at} को वापस लिया: "{note}"।', '{by} نے {at} کو واپس لیا: "{note}"۔');
+  W('rec_findings', '{n} line(s) answered No / ✗.', '{n} بند بإجابة لا / ✗.', '{n} लाइन में No / ✗ जवाब।', '{n} لائن میں No / ✗ جواب۔');
+  W('person_stopped', '{name} is stopped: {why}.', '{name} موقوف: {why}.', '{name} रोका गया है: {why}।', '{name} روکا گیا ہے: {why}۔');
+  W('asset_out', 'It is marked off site.', 'مسجّلة خارج الموقع.', 'यह साइट से बाहर दर्ज है।', 'یہ سائٹ سے باہر درج ہے۔');
+  W('cert_missing', 'Missing: {what}.', 'ناقص: {what}.', 'कमी: {what}।', 'کمی: {what}۔');
+  W('insp_first', 'First inspection due {due}.', 'أول فحص مطلوب في {due}.', 'पहला निरीक्षण {due} को।', 'پہلا معائنہ {due} کو۔');
+  W('not_found_action', 'I can\'t find the corrective action "{ref}" among the ones you can see.', 'لا أجد الإجراء التصحيحي "{ref}" ضمن الإجراءات المتاحة لك.', 'आप जो एक्शन देख सकते हैं उनमें "{ref}" नहीं मिला।', 'آپ جو ایکشن دیکھ سکتے ہیں ان میں "{ref}" نہیں ملا۔');
+  W('wk_1', 'Manpower', 'عدد العمال', 'मैनपावर', 'افرادی قوت'); W('wk_2', 'Man-hours', 'ساعات العمل', 'मैन-ऑवर', 'مین آور');
+  W('wk_22', 'Near misses', 'الحوادث الوشيكة', 'नियर मिस', 'نیئر مس'); W('wk_23', 'First-aid cases', 'حالات الإسعاف الأولي', 'प्राथमिक उपचार के मामले', 'ابتدائی طبی امداد کے کیس'); W('wk_26', 'Lost-time injuries', 'إصابات مضيعة للوقت', 'काम छूटने वाली चोटें', 'کام چھوٹنے والی چوٹیں');
+  W('l_weekly', 'Weekly reports', 'التقارير الأسبوعية', 'साप्ताहिक रिपोर्ट', 'ہفتہ وار رپورٹس'); W('l_open', 'Open', 'فتح', 'खोलें', 'کھولیں');
+  W('l_new_form', 'Raise: {title}', 'إنشاء: {title}', 'भरें: {title}', 'بھریں: {title}');
+  W('opening', 'Tap to open {label}.', 'اضغط لفتح {label}.', '{label} खोलने के लिए दबाएँ।', '{label} کھولنے کے لیے دبائیں۔');
+  const pg = { home: ['My actions', 'إجراءاتي', 'मेरे काम', 'میرے کام'], register: ['Permits & checklists', 'التصاريح والقوائم', 'परमिट और चेकलिस्ट', 'پرمٹ اور چیک لسٹ'], actions: ['Corrective actions', 'الإجراءات التصحيحية', 'करेक्टिव एक्शन', 'کریکٹو ایکشن'],
+    assets: ['Equipment & competences', 'المعدات والكفاءات', 'उपकरण और योग्यताएँ', 'آلات اور اہلیت'], weekly: ['Weekly reports', 'التقارير الأسبوعية', 'साप्ताहिक रिपोर्ट', 'ہفتہ وار رپورٹس'], dashboard: ['HSE dashboard', 'لوحة السلامة', 'HSE डैशबोर्ड', 'HSE ڈیش بورڈ'],
+    notices: ['Announcements', 'التعاميم', 'घोषणाएँ', 'اعلانات'], new: ['Raise a form', 'إنشاء نموذج', 'फ़ॉर्म भरें', 'فارم بھریں'], forms: ['Raise a form', 'إنشاء نموذج', 'फ़ॉर्म भरें', 'فارم بھریں'], more: ['More', 'المزيد', 'और', 'مزید'],
+    mysig: ['My signature', 'توقيعي', 'मेरा हस्ताक्षर', 'میرا دستخط'], settings: ['Settings', 'الإعدادات', 'सेटिंग्स', 'سیٹنگز'], notes: ['Notifications', 'الإشعارات', 'सूचनाएँ', 'اطلاعات'], activity: ['Activity log', 'سجل النشاط', 'गतिविधि लॉग', 'سرگرمی لاگ'],
+    org: ['Organisation chart', 'الهيكل التنظيمي', 'संगठन चार्ट', 'تنظیمی چارٹ'], routes: ['Approval routes', 'مسارات الاعتماد', 'मंज़ूरी के रास्ते', 'منظوری کے راستے'] };
+  Object.entries(pg).forEach(([k, v]) => W('pg_' + k, ...v));
+  W('it_waits', 'It waits for: {names}.', 'بانتظار: {names}.', 'यह इनके इंतज़ार में है: {names}।', 'یہ ان کے انتظار میں ہے: {names}۔');
+  W('due_past', 'That date has passed.', 'هذا التاريخ مضى.', 'वह तारीख़ निकल चुकी है।', 'وہ تاریخ گزر چکی ہے۔');
+  W('f_location', 'Location', 'الموقع', 'जगह', 'جگہ'); W('f_date', 'Date', 'التاريخ', 'तारीख़', 'تاریخ'); W('f_from', 'From', 'من', 'से', 'سے'); W('f_to', 'To', 'إلى', 'तक', 'تک'); W('f_desc', 'Work', 'العمل', 'काम', 'کام');
+  W('work_complete', 'Work complete', 'العمل مكتمل', 'काम पूरा', 'کام مکمل'); W('work_incomplete', 'Work not complete', 'العمل غير مكتمل', 'काम अधूरा', 'کام نامکمل');
+  W('pinned_until', 'Pinned on everyone\'s "My actions" until {d}.', 'مثبّت في "إجراءاتي" لدى الجميع حتى {d}.', 'सबके "My actions" पर {d} तक।', 'سب کے "My actions" پر {d} تک۔');
+  W('cert_now_to', 'The current one ends {d}.', 'الحالية تنتهي في {d}.', 'मौजूदा {d} को खत्म होता है।', 'موجودہ {d} کو ختم ہوتا ہے۔');
+  W('hand_sign', 'Confirm opens the form at "Approve & sign": you read it and sign there with your signature on file.', 'التأكيد يفتح النموذج عند "اعتماد وتوقيع": تراجعه وتوقّع هناك بتوقيعك المحفوظ.', 'पुष्टि करने पर फ़ॉर्म "Approve & sign" पर खुलेगा: वहीं पढ़कर अपने सेव हस्ताक्षर से साइन करें।', 'تصدیق پر فارم "Approve & sign" پر کھلے گا: وہیں پڑھ کر اپنے محفوظ دستخط سے دستخط کریں۔');
+  W('hand_submit', 'Confirm opens the form: check it and tap Submit there.', 'التأكيد يفتح النموذج: راجعه واضغط إرسال هناك.', 'पुष्टि करने पर फ़ॉर्म खुलेगा: जाँचें और वहीं Submit दबाएँ।', 'تصدیق پر فارم کھلے گا: دیکھیں اور وہیں Submit دبائیں۔');
+  W('hand_photo', 'Confirm opens the action with its photo box: take the photo of the fix there.', 'التأكيد يفتح الإجراء مع خانة الصورة: صوّر الإصلاح هناك.', 'पुष्टि करने पर एक्शन फ़ोटो बॉक्स के साथ खुलेगा: वहीं सुधार की फ़ोटो लें।', 'تصدیق پر ایکشن تصویر کے خانے کے ساتھ کھلے گا: وہیں درستی کی تصویر لیں۔');
+  W('hand_file', 'Confirm opens the register dialog: add the dates and the certificate file there.', 'التأكيد يفتح نافذة السجل: أضف التواريخ وملف الشهادة هناك.', 'पुष्टि करने पर रजिस्टर खुलेगा: तारीख़ें और सर्टिफ़िकेट फ़ाइल वहीं जोड़ें।', 'تصدیق پر رجسٹر کھلے گا: تاریخیں اور سرٹیفکیٹ فائل وہیں شامل کریں۔');
+  W('done_rec', 'Done — {what}. Logged as made from the chat.', 'تم — {what}. مسجّل أنه من المحادثة.', 'हो गया — {what}। चैट से किया गया दर्ज है।', 'ہو گیا — {what}۔ چیٹ سے کیا گیا درج ہے۔');
+  W('done_act', 'Done — {what}. Logged as made from the chat.', 'تم — {what}. مسجّل أنه من المحادثة.', 'हो गया — {what}। चैट से किया गया दर्ज है।', 'ہو گیا — {what}۔ چیٹ سے کیا گیا درج ہے۔');
+  W('done_notice', 'Sent to {n} people. Logged as made from the chat.', 'أُرسل إلى {n} شخص. مسجّل أنه من المحادثة.', '{n} लोगों को भेजा गया। चैट से किया गया दर्ज है।', '{n} لوگوں کو بھیجا گیا۔ چیٹ سے کیا گیا درج ہے۔');
+  W('done_rights', 'Done — {what}. Logged as made from the chat.', 'تم — {what}. مسجّل أنه من المحادثة.', 'हो गया — {what}। चैट से किया गया दर्ज है।', 'ہو گیا — {what}۔ چیٹ سے کیا گیا درج ہے۔');
+  W('queued', 'Saved on this phone — it is sent when the connection returns: {what}.', 'حُفظ على هذا الهاتف — يُرسل عند عودة الاتصال: {what}.', 'इस फ़ोन पर सेव — कनेक्शन आने पर भेजा जाएगा: {what}।', 'اس فون پر محفوظ — کنکشن آنے پر بھیجا جائے گا: {what}۔');
+  W('failed', 'Not done — nothing changed. {why}', 'لم يتم — لم يتغير شيء. {why}', 'नहीं हुआ — कुछ नहीं बदला। {why}', 'نہیں ہوا — کچھ نہیں بدلا۔ {why}');
+  W('cancelled', 'Cancelled — nothing changed.', 'أُلغي — لم يتغير شيء.', 'रद्द — कुछ नहीं बदला।', 'منسوخ — کچھ نہیں بدلا۔');
+  W('card_old', 'This card is no longer valid — ask again.', 'هذه البطاقة لم تعد صالحة — اسأل من جديد.', 'यह कार्ड अब मान्य नहीं — फिर से पूछें।', 'یہ کارڈ اب درست نہیں — دوبارہ پوچھیں۔');
+  W('need_second', 'This needs your second confirmation.', 'هذا يحتاج تأكيدك الثاني.', 'इसके लिए दूसरी पुष्टि चाहिए।', 'اس کے لیے دوسری تصدیق چاہیے۔');
+  W('need_reason', 'Write the reason first.', 'اكتب السبب أولاً.', 'पहले कारण लिखें।', 'پہلے وجہ لکھیں۔');
+  W('stale', 'Not done — {no} has changed since (it is now: {st}). Nothing changed.', 'لم يتم — تغيّر {no} منذ ذلك (الآن: {st}). لم يتغير شيء.', 'नहीं हुआ — {no} तब से बदल गया (अब: {st})। कुछ नहीं बदला।', 'نہیں ہوا — {no} تب سے بدل گیا (اب: {st})۔ کچھ نہیں بدلا۔');
+  W('stale_act', 'Not done — the action has changed since, or is no longer yours to change. Nothing changed.', 'لم يتم — تغيّر الإجراء أو لم يعد من حقك تعديله. لم يتغير شيء.', 'नहीं हुआ — एक्शन बदल गया या अब आप इसे नहीं बदल सकते। कुछ नहीं बदला।', 'نہیں ہوا — ایکشن بدل گیا یا اب آپ اسے نہیں بدل سکتے۔ کچھ نہیں بدلا۔');
+  W('handed_sign', '{no} is open at "Approve & sign" — sign there.', 'تم فتح {no} عند "اعتماد وتوقيع" — وقّع هناك.', '{no} "Approve & sign" पर खुला है — वहीं साइन करें।', '{no} "Approve & sign" پر کھلا ہے — وہیں دستخط کریں۔');
+  W('handed_submit', '{no} is open — check it and tap Submit.', 'تم فتح {no} — راجعه واضغط إرسال.', '{no} खुला है — जाँचें और Submit दबाएँ।', '{no} کھلا ہے — دیکھیں اور Submit دبائیں۔');
+  W('handed_draft', 'The {title} is open as a draft, filled in — check it and tap Submit when ready.', 'تم فتح {title} كمسودة معبأة — راجعها واضغط إرسال عند الجاهزية.', '{title} ड्राफ़्ट के रूप में भरा हुआ खुला है — जाँचें और तैयार होने पर Submit दबाएँ।', '{title} ڈرافٹ کے طور پر بھرا ہوا کھلا ہے — دیکھیں اور تیار ہونے پر Submit دبائیں۔');
+  W('handed_photo', 'The action is open with its photo box — take the photo of the fix to close it.', 'تم فتح الإجراء مع خانة الصورة — صوّر الإصلاح لإغلاقه.', 'एक्शन फ़ोटो बॉक्स के साथ खुला है — बंद करने के लिए सुधार की फ़ोटो लें।', 'ایکشن تصویر کے خانے کے ساتھ کھلا ہے — بند کرنے کے لیے درستی کی تصویر لیں۔');
+  W('handed_file', 'The register dialog is open — add the dates and the certificate file, then Save.', 'تم فتح نافذة السجل — أضف التواريخ وملف الشهادة ثم احفظ.', 'रजिस्टर खुला है — तारीख़ें और सर्टिफ़िकेट फ़ाइल जोड़ें, फिर Save करें।', 'رجسٹر کھلا ہے — تاریخیں اور سرٹیفکیٹ فائل شامل کریں، پھر Save کریں۔');
+  W('reason', 'Reason', 'السبب', 'कारण', 'وجہ');
+  W('confirm_twice', 'A big change — tap again to confirm.', 'تغيير كبير — اضغط مرة أخرى للتأكيد.', 'बड़ा बदलाव — पुष्टि के लिए फिर दबाएँ।', 'بڑی تبدیلی — تصدیق کے لیے دوبارہ دبائیں۔');
+}
+// the chat's own keys and hints, in the app's language (Arabic, Hindi) — rendered already translated, like the AI words (aw, x995)
+const CHW = { ar: {}, hi: {} };
+function cw(s, p) { const L = typeof LANG === 'string' ? LANG : 'en', t = (L !== 'en' && CHW[L]?.[s]) || s; return p ? t.replace(/\{(\w+)\}/g, (m, k) => p[k] ?? '') : t; }
+{ const W = (en, ar, hi) => { CHW.ar[en] = ar; CHW.hi[en] = hi; };
+  W('HSE assistant', 'مساعد السلامة', 'HSE सहायक'); W('Clear the conversation', 'مسح المحادثة', 'बातचीत साफ़ करें'); W('Close', 'إغلاق', 'बंद करें');
+  W('Ask, or tell me what to do…', 'اسأل، أو قل لي ماذا أفعل…', 'पूछें, या बताएँ क्या करना है…'); W('Message', 'الرسالة', 'संदेश'); W('Send', 'إرسال', 'भेजें');
+  W('Thinking…', 'جارٍ التفكير…', 'सोच रहा है…'); W('Working…', 'جارٍ التنفيذ…', 'हो रहा है…'); W('Yes — confirm again', 'نعم — تأكيد مرة أخرى', 'हाँ — फिर से पुष्टि करें');
+  W('Open to sign', 'افتح للتوقيع', 'साइन करने के लिए खोलें'); W('Confirm and open', 'تأكيد وفتح', 'पुष्टि करें और खोलें'); W('Confirm', 'تأكيد', 'पुष्टि करें'); W('Cancel', 'إلغاء', 'रद्द करें');
+  W('Hello {n}', 'أهلاً {n}', 'नमस्ते {n}');
+  W('Ask about your permits, equipment, certificates, corrective actions or weekly figures — or tell me what to do. I show you a card first; nothing changes until you confirm.',
+    'اسأل عن تصاريحك أو المعدات أو الشهادات أو الإجراءات التصحيحية أو الأرقام الأسبوعية — أو قل لي ماذا أفعل. أعرض عليك بطاقة أولاً، ولا يتغير شيء قبل أن تؤكد.',
+    'अपने परमिट, उपकरण, सर्टिफ़िकेट, करेक्टिव एक्शन या साप्ताहिक आँकड़ों के बारे में पूछें — या बताएँ क्या करना है। पहले मैं एक कार्ड दिखाता हूँ; आपकी पुष्टि तक कुछ नहीं बदलता।');
+  W('What is waiting for me?', 'إيه اللي مستنيني؟', 'मेरे साइन के लिए क्या बाकी है?'); W('Open corrective actions', 'الإجراءات التصحيحية المفتوحة', 'खुले करेक्टिव एक्शन');
+  W('Is crane TC-02 OK to use?', 'هل الكرين TC-02 ينفع نستخدمه؟', 'क्या क्रेन TC-02 इस्तेमाल कर सकते हैं?'); W('How do I close a corrective action?', 'إزاي أقفل إجراء تصحيحي؟', 'करेक्टिव एक्शन कैसे बंद करें?');
+  W('Which permits are active now?', 'إيه التصاريح السارية دلوقتي؟', 'अभी कौन से परमिट चालू हैं?'); W('Expiring certificates', 'شهادات تنتهي قريباً', 'जल्द खत्म होने वाले सर्टिफ़िकेट');
+  W('Raise a hot work permit for tomorrow', 'افتح تصريح أعمال ساخنة لبكرة', 'कल के लिए हॉट वर्क परमिट बनाओ');
+  W('English · العربية · हिंदी · اردو', 'English · العربية · हिंदी · اردو', 'English · العربية · हिंदी · اردو');
+  W('Offline — answers from this phone', 'بدون اتصال — إجابات من هذا الهاتف', 'ऑफ़लाइन — इसी फ़ोन से जवाब'); W('Online', 'متصل', 'ऑनलाइन');
+  W('Quick answers — the AI helper is off', 'إجابات سريعة — مساعد الذكاء الاصطناعي متوقف', 'तेज़ जवाब — AI सहायक बंद है'); }
+// words added for this app (after the study's run of the evaluation; each a word people use, not a sentence)
+{ const add = (l, ...w) => l.push(...w.filter(x => !l.includes(x)));
+  add(CHK.INTENTS.my_waiting, 'waiting on my', 'waiting on me', "what's waiting", 'what is waiting', 'my signature', 'مستنياني', 'مستنياه مني', 'साइन करना बाकी', 'दस्तख़त बाकी', 'دستخط باقی', 'mere sign ke liye');
+  add(CHK.INTENTS.cert, 'کارڈ', 'कार्ड', 'वैध', 'valid', 'کب تک', 'कब तक', 'لحد امتى', 'لغاية امتى', 'میعاد', 'صالحة', 'سارية لحد', 'certificate kab', 'card kab');
+  add(CHK.ACTS.stop_work, 'stop', 'रोको', 'روکو', 'اوقف', 'أوقف', 'وقف');
+  add(CHK.ACTS.allow_work, 'allow', 'फिर से काम', 'काम की अनुमति', 'दोबारा काम', 'کام کی اجازت', 'دوبارہ کام', 'السماح بالعمل', 'اسمح بالشغل');
+  add(CHK.ACTS.approve_closeout, 'close-out approved', 'approve the closeout', 'اعتمد اغلاق', 'وقع اغلاق');
+  add(CHK.ACTION_ASSIGN, 'حول اجراء', 'حوّل إجراء', 'اسند اجراء', 'أسند إجراء', 'hand over', 'hand the', 'give the action', 'सौंप दो', 'دے دو');
+  add(CHK.ACTION_RAISE, 'new action', 'raise an action for', 'raise a new action', 'إجراء جديد', 'اجراء جديد', 'नया एक्शन', 'نیا ایکشن');
+  add(CHK.GEN_ASSIGN, 'hand', 'reassign', 'pass');
+  add(CHK.ROLE_WORDS.LS, 'مشرف رفع', 'مشرف الرافعة', 'lifting', 'लिफ्टिंग सुपरवाइज़र', 'لفٹنگ سپروائزر'); add(CHK.ROLE_WORDS.CM, 'مدير انشاءات', 'कंस्ट्रक्शन मैनेजर', 'کنسٹرکشن مینیجر');
+  add(CHK.ROLE_WORDS.HSE, 'مسؤول سلامة', 'سيفتي', 'एचएसई'); add(CHK.ROLE_WORDS.QC, 'مهندس جودة', 'क्वालिटी'); add(CHK.ROLE_WORDS.LOG, 'لوجستيات', 'लॉजिस्टिक्स');
+  CHK.OPEN = CHK.OPEN.filter(w => !['show me the', 'وريني', 'दिखाओ', 'دکھاؤ'].includes(w));   // "show me …" asks for the data, it does not open a page
+  add(CH_HOW.closeout.k, 'بند کرتے', 'بند کریں', 'بند کیسے', 'बंद करते', 'बंद करें', 'बंद कैसे', 'close a permit', 'close the permit', 'close out a permit', 'اقفل تصريح', 'اقفل التصريح');
+}
+// the words of a corrective action's English title in the other languages (the titles are stored as written, mostly English)
+const CH_AW = { skip: ['حاوية', 'الحاوية', 'كونتينر', 'سكب', 'اسکپ', 'स्किप', 'कचरा', 'कूड़ा', 'کچرا', 'کچرے', 'نفايات', 'زبالة'], waste: ['نفايات', 'زبالة', 'कचरा', 'कूड़ा', 'کچرا', 'کچرے'],
+  ladder: ['سلم', 'السلم', 'سلالم', 'सीढ़ी', 'सीढी', 'سیڑھی'], edge: ['حافة', 'الحافة', 'الحواف', 'एज', 'किनारा', 'ایج', 'کنارے'], trench: ['خندق', 'الخندق', 'ट्रेंच', 'खाई', 'کھائی', 'ٹرینچ'],
+  access: ['ممر', 'الممر', 'ممرات', 'الممرات', 'रास्ता', 'راستہ', 'راستے'], scaffold: ['سقالة', 'السقالة', 'मचान', 'سکیفولڈ', 'پاڑ'], barricade: ['حاجز', 'الحاجز', 'حواجز', 'बैरिकेड', 'رکاوٹ'],
+  hook: ['خطاف', 'هوك', 'हुक', 'ہک'], 'first-aid': ['إسعاف', 'اسعاف', 'फर्स्ट एड', 'فرسٹ ایڈ'] };
 
 /* ===== THE GLOSSARY in Arabic and Hindi — one word for each thing, in every language (docs/GLOSSARY.md is the same table, with what each
    word means and where it is used). The English words live where the app writes them, each in ONE place:
