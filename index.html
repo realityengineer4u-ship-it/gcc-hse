@@ -836,6 +836,40 @@ details.parties>.flds{padding:4px 0 12px}
 .pzoom{margin-top:10px}.pzoom .ghost.sm{min-width:48px;font-size:18px}.pzoom #pz_fit{font-size:15px}
 /* one card for two numbers of the same checklist */
 .fcard .falt{display:inline-flex;align-items:center;justify-self:start;padding:0 2px;font-size:14px;position:relative;z-index:1}
+/* ---------- alignment pass (owner, 2026-12-19: "there must be horizontal and vertical alignment"; tests/align_audit.py measures it, tests/align_shots.py pictures it) ---------- */
+/* numbers line up digit under digit: tables, counts, tiles, record numbers, dates */
+:is(td,th,.n,.adtn,.stats b,.fno,.meta,.pill,.wkhw b,.mxprog,.flow .sub){font-variant-numeric:tabular-nums}
+.reg td:first-child a{white-space:nowrap}
+/* fields side by side: label, box and hint each on one shared line of the row — a hint under one box no longer lifts it above its neighbours,
+   a short label sits on its box when the label beside it takes two lines (subgrid; a field with more than three parts keeps its own block, spanning the same lines) */
+@supports (grid-template-rows:subgrid){
+  .flds:not(.ro):not(.rtbox .flds):not(.pdfsheet .flds)>.fld:not(.wide):not(.rv){grid-row:span 3}
+  .flds:not(.ro):not(.rtbox .flds):not(.pdfsheet .flds)>.fld:not(.wide):not(.rv):has(>label:first-child):not(:has(>:nth-child(4))){display:grid;grid-template-rows:subgrid;row-gap:4px;align-content:start}
+  .flds:not(.ro):not(.rtbox .flds):not(.pdfsheet .flds)>.fld:not(.wide):not(.rv):has(>label:first-child):not(:has(>:nth-child(4)))>label{align-self:end}
+  /* dashboard figures: the label, the number and the change on three shared lines */
+  .kpis>.kpi:not(:has(>:nth-child(4))){display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:2px;align-content:start}
+  .kpis>.kpi:not(:has(>:nth-child(4)))>span:first-child{align-self:end}
+}
+/* tick boxes in columns, not a ragged run of different widths */
+.chks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px}
+@media (max-width:699px){.chks{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}}
+/* "Project / Week starting / Open" and the other label + box filters: the label stays on one line; on a phone every box starts at the same x */
+@media (min-width:601px){.filters>label{white-space:nowrap}.filters>label>:is(select,input){white-space:normal}}
+@media (max-width:600px){.filters>label:has(>:is(select,input:not([type=checkbox]):not([type=radio]))){flex:1 1 100%;display:grid;grid-template-columns:minmax(6.5em,auto) minmax(0,1fr);gap:10px}
+  .filters:has(>label>select)>label>:is(select,input){width:100%;max-width:none}}
+/* count badges: one size beside a heading and on a folded row */
+.lane h3 .n,h2 .n,.old h3 .n{padding:2px 10px;min-width:28px;display:inline-block;text-align:center;line-height:1.35}
+/* tiles: the number and its words start at the top, whatever the length of the words beside them */
+.stats>*{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+.adt{align-items:flex-start}.adt>.adti{margin-top:1px}.adt>.adtn,.adt>.adtc{align-self:center}
+/* cards side by side (My actions, a laptop): number, state, title on the same lines in every card */
+@media (min-width:700px){.cards>.card>.cardh{flex-direction:column;align-items:flex-start;gap:4px}}
+/* Arabic: the app's own parts inside the left-to-right form read right to left like "Who signs this" (the form's fields stay as on the paper) */
+[dir=rtl] #ed>.flds.top,[dir=rtl] #ed>.sbar,[dir=rtl] .asbox{direction:rtl;text-align:start}
+[dir=rtl] #ed>.flds.top select,[dir=rtl] .asbox select{background-position:left 12px center}
+[dir=rtl] :is(.paper .mxprog,#body>.roempty,.rtbox p.sub){unicode-bidi:plaintext}
+/* Arabic: English data keeps its punctuation (unicode-bidi: plaintext, above) but lines up on the right edge with the Arabic lines around it, not on the left */
+[dir=rtl] :is(.lede,.card b,.card .sub,.card .meta,.card .why,.ncard .nh b,.ncard .nbody,.ncard .sub,.fold .fsub,.hrow .ht,.remind p,.nt b,.nt span,.adtt .sub,.adhub .lede,.adsec .lede,.pst,.pedit .pf>.sub,.pedit .lbl,#signt>.sub,#cover>.sub,.olm,.posr .sub,.rtbox p.sub){text-align:right}
 </style></head><body>
 <div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
 <svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -3262,7 +3296,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '314aa672218d';
+const BUILD = '1b9dd6f12c73';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -9499,7 +9533,7 @@ const hmLastLog = (r, rx) => [...(r.log || [])].reverse().find(q => rx.test(q.a 
 function hmReturnWhy(r) { if (r.status !== 'returned') return ''; const e = hmLastLog(r, /^Returned for correction|^Taken back/); if (!e) return '';
   return /^Taken back/.test(e.a) ? 'You took it back — change it and send it again' : (e.n ? `${nm(e.u)}: ${String(e.n).slice(0, 100)}` : `Returned by ${nm(e.u)} — open it to see what to fix`); }
 const hmAsCard = ({ a, k, w }) => { const p = { stopped: ['Stopped', 'st-ret', 'ret'], expired: ['Expired', 'st-ret', 'ret'], insp: ['Inspection due', 'st-rev', 'rev'], soon: ['Expiring', 'st-rev', 'rev'] }[k];
-  return `<a class="card ascard" data-st="${p[2]}" href="#asset-${esc(a.id)}"><div class="cardh"><span class="fno">${esc(asTypeName(a))} · ${esc(a.proj)}</span><span class="pill ${p[1]}">${esc(p[0])}</span></div><b dir="auto">${esc(asShort(a))}</b><span class="sub" dir="auto">${esc(w)}</span></a>`; };
+  return `<a class="card ascard ic" data-st="${p[2]}" href="#asset-${esc(a.id)}"><span class="fi">${svgI('<path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M9.5 13.5l2 2 3.5-4"/>')}</span><div class="cardh"><span class="fno">${esc(asTypeName(a))} · ${esc(a.proj)}</span><span class="pill ${p[1]}">${esc(p[0])}</span></div><b dir="auto">${esc(asShort(a))}</b><span class="sub" dir="auto">${esc(w)}</span></a>`; };
 // equipment and people needing attention: ONE card per item, the worst first, every reason on it (an item can be expired AND due an inspection)
 function hmAssets() { const by = new Map(); (isSub() ? [] : asAttention()).forEach(x => { const o = by.get(x.a.id); if (o) { if (!o.w.includes(x.w)) o.w += ' · ' + x.w; } else by.set(x.a.id, { ...x }); }); return [...by.values()]; }
 // one full-width row: a fact with a link (≥ 48 px, the whole row is the key)
@@ -10894,6 +10928,11 @@ RX.ar = [...GLOSS_AR_BY.map(([en, ar]) => [glossRx(en), m => ar + glossRest(m[1]
 PFX.ar.unshift(...GLOSS_AR_BY.map(([en, ar]) => [en, ar, glossRest]));   // the same, should a language lose its patterns
 RX.hi.unshift(...GLOSS_WHO.map(([en, , hi]) => [glossRx(en), (m, T) => hi + T(m[1])]));
 window.__gl = { GLOSS, ROLES, ROLES_PAPER, ST, STW, ACT, LOG_WORD, stepName, roleName, tr: (l, k) => I18N[l]?.[k] };   // for tests (test_forms_ux: one glossary)
+// "Who signs this": the choose key and its hint (alignment pass found them in English in Arabic / Hindi)
+Object.assign(I18N.ar, { 'Choose…': 'اختر…', 'Choose the project first — the people who sign depend on it.': 'اختر المشروع أولاً — من يوقّع يعتمد عليه.' });
+Object.assign(I18N.hi, { 'Choose…': 'चुनें…', 'Choose the project first — the people who sign depend on it.': 'पहले प्रोजेक्ट चुनें — हस्ताक्षर करने वाले उसी पर निर्भर हैं।' });
+RX.ar.unshift([/^Pick the person for each signature on (.+)\. You will see the whole route again before you submit\.$/, m => `اختر الشخص لكل توقيع في ${m[1]}. سترى المسار كاملاً مرة أخرى قبل الإرسال.`]);
+RX.hi.unshift([/^Pick the person for each signature on (.+)\. You will see the whole route again before you submit\.$/, m => `${m[1]} पर हर हस्ताक्षर के लिए व्यक्ति चुनें। भेजने से पहले आप पूरा रास्ता फिर देखेंगे।`]);
 
 
 window.__t={FORM,expiryProblems,systemCounts,mondayOf,Store,S};
