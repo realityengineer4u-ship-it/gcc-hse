@@ -739,7 +739,13 @@ details.pgrp{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;bac
 @media (max-width:899px){body.editing #offbar{bottom:calc(70px + var(--sab));padding-bottom:5px}}
 /* Arabic: the form box stays left to right, so its selects keep the arrow on the right; "Who signs this" reads right to left */
 [dir=rtl] .paper select{background-position:right 12px center}[dir=rtl] .rtbox{direction:rtl;text-align:start}[dir=rtl] .rtbox select{background-position:left 12px center}
-#ed .fld[hidden],#ed fieldset[hidden]{display:none!important}.rtbox.slim{padding-block:10px}.rtbox.slim p{margin:0}
+#ed .fld[hidden],#ed fieldset[hidden]{display:none!important}
+/* missing weeks: the dates in one column, the two keys in two columns below each other (owner: horizontal and vertical alignment) */
+.wkhw{display:grid;grid-template-columns:max-content max-content max-content;gap:8px 12px;align-items:center;justify-content:start}.wkhw>.bar{display:contents}.wkhw>.bar>b{white-space:nowrap}
+@media (max-width:520px){.wkhw{grid-template-columns:1fr 1fr}.wkhw>.bar>b{grid-column:1/-1;margin-top:6px}}
+/* "Who signs this": the route in order, one step per row (owner, 2026-12-19: the steps were not on one line — a ragged grid of different heights) */
+.rtbox .flds{grid-template-columns:1fr;gap:0;max-width:820px}.rtbox .flds>.fld{justify-content:flex-start;padding:10px 0;border-top:1px solid var(--line)}.rtbox .flds>.fld:first-child{border-top:0}
+@media (min-width:700px){.rtbox .flds>.fld{display:grid;grid-template-columns:minmax(180px,260px) 1fr;column-gap:16px;align-items:start}.rtbox .flds>.fld>label{padding-top:12px}.rtbox .flds>.fld>:not(label){grid-column:2}}.rtbox.slim{padding-block:10px}.rtbox.slim p{margin:0}
 #rt_find ul{margin:6px 0 0;padding-inline-start:1.2em}
 /* ---------- administration (x985; UX review of 2026-12-18): Settings as an index of sections, one Save per person, Who signs on a phone, the org list ---------- */
 .adtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
@@ -3256,7 +3262,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '1a2cebb6be54';
+const BUILD = '314aa672218d';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
