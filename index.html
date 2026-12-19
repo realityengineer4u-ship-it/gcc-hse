@@ -2885,7 +2885,7 @@ function viewDash(v) {
   const lmax = Object.fromEntries(LT.map(([sn]) => [sn, Math.max(1, ...D.map(d => d.items?.[sn]?.w || 0))]));
   const neg = new Set(wkItems(i => i.bad)), issues = D.flatMap(d => (d.issues || []).map(i => [d.proj, i]));
   const cost = wkItems(i => i.pay === 'c').reduce((s, sn) => s + (T(sn) || 0), 0), pen = wkItems(i => i.pay === 'p').reduce((s, sn) => s + (T(sn) || 0), 0);
-  v.innerHTML = `<div class="band head dash"><div><span class="fno">Form GCC/HSE/forms-065 · consolidated from ${D.length} project reports</span><h1>${T(26) ? `${nf(T(26))} lost-time injury this week` : 'No lost-time injury this week'} — ${nf(T(23))} first-aid cases across ${D.length} projects</h1>
+  v.innerHTML = `<div class="band head dash"><div><span class="fno">Form GCC/HSE/forms-065 · consolidated from ${D.length} project reports</span><h1>${T(26) ? `${nf(T(26))} lost-time ${T(26) === 1 ? 'injury' : 'injuries'} this week` : 'No lost-time injury this week'} — ${nf(T(23))} first-aid ${T(23) === 1 ? 'case' : 'cases'} across ${D.length} ${D.length === 1 ? 'project' : 'projects'}</h1>
      <div class="filters"><label>Week <select id="wk">${ws.map(w => `<option value="${w}" ${w === S.wk ? 'selected' : ''}>${wkLabel(w)}</option>`).join('')}</select></label><button class="btn" id="xl65">Excel report (form 065, with charts)</button><button class="ghost" id="xl">Plain table + data checks</button><a class="ghost" href="#weekly">Upload / enter reports</a></div>
      ${miss.length ? `<p class="note bad">Not received this week: ${miss.map(c => esc(c + ' ' + projName(c))).join(', ')}</p>` : ''}</div></div>
    <div class="band">${wkLikeNoteHTML(LK)}<div class="kpis">${kpi(1, 'Average manpower on site', null)}${kpi(2, 'Man-hours worked this week', null)}<div class="kpi"><span>Cumulative safe man-hours</span><b>${nf(T(3, 'c'))}</b></div><div class="kpi"><span>LTI frequency rate (cumulative, per 1M h)</span><b>${nf(ltifr, 3)}</b><i class="sub">${nf(cumLTI)} LTI / ${nf(cumMH)} h${CO.left.length ? ` · ${CO.n} of ${D.length} projects` : ''}</i></div>
@@ -3296,7 +3296,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '1b9dd6f12c73';
+const BUILD = '70acd4731563';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -3697,7 +3697,7 @@ const RX = { hi: [
   [/^asked for (.+) on (.+)$/, (m, T) => 'माँगा: ' + T(m[1]) + ' — ' + T(m[2])],
   [/^Engineers, HSE officers and construction managers prepare them for the sub-contractors working under them\. (\d+) stopped, ended or without an engineer\.$/, m => `इंजीनियर, HSE अधिकारी और कंस्ट्रक्शन मैनेजर इन्हें अपने नीचे काम करने वाले सब-कॉन्ट्रैक्टर के लिए बनाते हैं। ${m[1]} रुके, खत्म या बिना इंजीनियर के।`],
   [/^Form (\S+) · consolidated from (\d+) project reports$/, m => `फ़ॉर्म ${m[1]} · ${m[2]} प्रोजेक्ट रिपोर्टों से समेकित`],
-  [/^(.+) — (\d+) first-aid cases across (\d+) projects$/, (m, T) => `${T(m[1])} — ${m[3]} प्रोजेक्ट में ${m[2]} प्राथमिक उपचार मामले`],
+  [/^(?:No lost-time injury|([\d,.]+) lost-time injur(?:y|ies)) this week — ([\d,.–]+) first-aid cases? across ([\d,]+) projects?$/, m => `${m[1] ? `इस सप्ताह ${m[1]} काम छूटने वाली ${m[1] === '1' ? 'चोट' : 'चोटें'}` : 'इस सप्ताह कोई काम छूटने वाली चोट नहीं'} — ${m[3]} प्रोजेक्ट में ${m[2]} प्राथमिक उपचार ${m[2] === '1' ? 'मामला' : 'मामले'}`],   // the dashboard headline: the noun agrees with its count
   [/^([▲▼]) ([\d.,]+%) vs prev\. week$/, m => `${m[1]} ${m[2]} पिछले सप्ताह से`], [/^No incidents in (\d+)\.$/, m => `${m[1]} में कोई घटना नहीं।`],
   [/^period “(.+)”$/, m => `अवधि “${m[1]}”`], [/^Your sign-off: (.+)$/, (m, T) => 'आपका हस्ताक्षर: ' + T(m[1])],
   [/^close-out (.+)$/, (m, T) => 'क्लोज़-आउट ' + T(m[1])], [/^(.+) ·$/, (m, T) => T(m[1]) + ' ·'],
@@ -10240,7 +10240,7 @@ Object.assign(I18N.ar, {
   [/^(.+) \(item (\d+)\)$/, (m, T) => `${T(m[1])} (البند ${m[2]})`], [/^report (\d+)$/, m => `التقرير ${m[1]}`], [/^forms (\d+)$/, m => `النماذج ${m[1]}`], [/^\((\d+) forms?\)([,.]?)$/, m => `(${m[1]} نموذج)${m[2] === ',' ? '،' : m[2]}`],
   [/^reports to (.+)$/, m => 'يتبع ' + m[1]], [/^engineer in charge: (.+)$/, m => 'المهندس المسؤول: ' + m[1]], [/^Raised by (.+)$/, (m, T) => 'رفعه ' + T(m[1])], [/^to (.+ \/ .+)$/, (m, T) => 'إلى ' + T(m[1])], [/^— Ends (.+)$/, m => '— ينتهي ' + m[1]],
   [/^Entered online · period “(.+)” · (.+)$/, m => `أُدخل مباشرة · الفترة «${m[1]}» · ${m[2]}`], [/^Form (\S+) · consolidated from (\d+) project reports?$/, m => `نموذج ${m[1]} · موحّد من ${m[2]} تقرير مشروع`],
-  [/^No lost-time injury this week — (\d+) first-aid cases? across (\d+) projects?$/, m => `لا إصابة مضيّعة للوقت هذا الأسبوع — ${m[1]} حالة إسعاف أولي في ${m[2]} مشاريع`],
+  [/^(?:No lost-time injury|([\d,.]+) lost-time injur(?:y|ies)) this week — ([\d,.–]+) first-aid cases? across ([\d,]+) projects?$/, m => `${m[1] ? arCount(m[1], 'إصابة مضيّعة للوقت واحدة', 'إصابتان مضيّعتان للوقت', 'إصابات مضيّعة للوقت', 'إصابة مضيّعة للوقت') : 'لا إصابة مضيّعة للوقت'} هذا الأسبوع — ${arCount(m[2], 'حالة إسعاف أولي واحدة', 'حالتا إسعاف أولي', 'حالات إسعاف أولي', 'حالة إسعاف أولي')} في ${arCount(m[3], 'مشروع واحد', 'مشروعين', 'مشاريع', 'مشروعاً')}`],
   [/^Nobody holds this role on (.+) yet — the department head sets it in Settings$/, m => `لا أحد يشغل هذه الوظيفة في ${m[1]} بعد — يحددها رئيس القسم في الإعدادات`],
   [/^The time on this permit has already passed \((.+)\)\. Approving it now makes it active and expired at once — return it so the originator sets the new date and time\.$/, m => `وقت هذا التصريح انقضى (${m[1]}). اعتماده الآن يجعله سارياً ومنتهياً في نفس الوقت — أعده ليحدد صاحبه التاريخ والوقت الجديد.`],
   [/^Sub-contractor accounts \((\d+)\) are prepared by engineers, HSE officers and construction managers for the sub-contractors working under them\. (\d+) stopped, ended or without an engineer\.$/, m => `حسابات مقاولي الباطن (${m[1]}) يجهّزها المهندسون ومسؤولو السلامة ومديرو الإنشاءات لمقاولي الباطن العاملين تحتهم. ${m[2]} موقوفة أو منتهية أو بلا مهندس.`],
@@ -10289,6 +10289,8 @@ Object.assign(I18N.ar, { '→': '←', '⟶': '⟵', '›': '›' });
 RX.ar.push([/^(.+?) (→|⟶) (.+)$/, (m, T) => T(m[1]) + (m[2] === '→' ? ' ← ' : ' ⟵ ') + T(m[3])]);
 Object.assign(I18N.hi, { 'Construction': 'निर्माण', 'Other': 'अन्य', 'Planning': 'योजना', 'Forklift': 'फ़ोर्कलिफ़्ट', 'Ladder': 'सीढ़ी', 'Mobile crane': 'मोबाइल क्रेन', 'Power tool': 'पावर टूल',
   'Telehandler': 'टेलीहैंडलर', 'Not accepted': 'स्वीकार नहीं', '— upload': '— अपलोड' });
+// Arabic counted noun (the dashboard headline): 1 = the noun + "one", 2 = the dual, 3–10 = the plural, 11 and up = the singular; 0 and "–" take the plural
+function arCount(s, one, two, few, many) { const n = Number(String(s).replace(/,/g, '')), h = n % 100; return n === 1 ? one : n === 2 ? two : !isFinite(n) || n === 0 || (h >= 3 && h <= 10) ? `${s} ${few}` : `${s} ${many}`; }
 
 /* ---------- forms & the record page, phone first (UX review of 2026-12-18, area "forms & record page"; docs/UX_FIX_PLAN.md wave 1) ----------
    The bar: a site person, on a phone, with gloves, in a second language, understands each screen in 5 seconds.
@@ -10859,6 +10861,450 @@ Object.assign(FXW.hi, {
   'Size of the sheet': 'शीट का आकार', 'Smaller': 'छोटा', 'Bigger': 'बड़ा', 'Fit to screen': 'स्क्रीन जितना', 'also form {n}': 'फ़ॉर्म {n} भी', 'Use form {n}': 'फ़ॉर्म {n} इस्तेमाल करें'
 });
 ['ar', 'hi'].forEach(l => Object.entries(FXW[l]).forEach(([k, v]) => { if (!k.includes('{') && !(k in I18N[l])) I18N[l][k] = v; }));
+
+/* ===== AI help: read a certificate / a card from a photo, dictate in your own language, answer a checklist by voice (ai-study/REPORT.md; supabase/29; gcc-hse-ai docs/API.md) =====
+   The AI service runs on a company machine (no AI company sees anything); the phone finds it through the one-row table ai_endpoint (29), which the machine
+   keeps up to date. AI only FILLS the screen — the person checks it and saves through the same paths and database rules as before. It never signs, approves
+   or closes anything. When the service cannot be reached the photo / recording waits on this phone (IndexedDB `gcc-ai`) and is read later with the SAME
+   client_id (the server never reads it twice); "N readings are ready — check them" then shows them; nothing is applied by itself.
+   Pieces: endpoint + queue (1), photo / audio on the phone (2), certificate & card scan in the register dialog (3), dictation on free-text fields (4),
+   checklist by voice (5), "My dictation language" + "AI reading" on More (6), the AI server card for department heads (7), the words (8). */
+
+/* ---------- 8 (first: everything below speaks through it). Words — Arabic and Hindi for every string of this file ---------- */
+const AIW = { ar: {}, hi: {} };
+function aw(s, p) { const L = typeof LANG === 'string' ? LANG : 'en', t = (L !== 'en' && AIW[L]?.[s]) || s; return p ? t.replace(/\{(\w+)\}/g, (m, k) => p[k] ?? '') : t; }
+{ const W = (en, ar, hi) => { AIW.ar[en] = ar; AIW.hi[en] = hi; };
+  W('Scan & fill', 'امسح واملأ', 'स्कैन करके भरें');
+  W('Reading the photo…', 'جارٍ قراءة الصورة…', 'फ़ोटो पढ़ी जा रही है…');
+  W('Listening… tap to stop', 'أستمع… اضغط للإيقاف', 'सुन रहा है… रोकने के लिए दबाएँ');
+  W('Reading your voice…', 'جارٍ قراءة صوتك…', 'आपकी आवाज़ पढ़ी जा रही है…');
+  W('Dictate', 'إملاء', 'बोलकर लिखें');
+  W('Stop', 'إيقاف', 'रोकें');
+  W('Read from the photo — check every value against the paper', 'مقروء من الصورة — طابق كل قيمة مع الورقة', 'फ़ोटो से पढ़ा गया — हर मान काग़ज़ से मिलाएँ');
+  W('from: {l}', 'من: {l}', 'यहाँ से: {l}');
+  W('Valid to', 'صالحة حتى', 'मान्य तक');
+  W('{n} days left', 'باقي {n} يوم', '{n} दिन बाकी');
+  W('ends today', 'تنتهي اليوم', 'आज खत्म');
+  W('expired {n} days ago', 'انتهت منذ {n} يوم', '{n} दिन पहले खत्म');
+  W('Not sure of: {l}', 'غير متأكد من: {l}', 'इन पर पक्का नहीं: {l}');
+  W('Details are right', 'التفاصيل صحيحة', 'विवरण सही हैं');
+  W('Checked ✓', 'تم التحقق ✓', 'जाँच लिया ✓');
+  W('Check the details read from the photo, then tap “Details are right”.', 'راجع التفاصيل المقروءة من الصورة ثم اضغط «التفاصيل صحيحة».', 'फ़ोटो से पढ़े विवरण जाँचें, फिर “विवरण सही हैं” दबाएँ।');
+  W('The photo is kept as the certificate file.', 'الصورة محفوظة كملف الشهادة.', 'फ़ोटो प्रमाणपत्र की फ़ाइल के रूप में रखी गई है।');
+  W('An Emirates ID number was on the card — it was not read or kept.', 'كان على البطاقة رقم هوية إماراتية — لم يُقرأ ولم يُحفظ.', 'कार्ड पर एमिरेट्स आईडी नंबर था — उसे न पढ़ा गया, न रखा गया।');
+  W('Nothing could be read from this photo — type the details.', 'لم يُقرأ شيء من هذه الصورة — اكتب التفاصيل.', 'इस फ़ोटो से कुछ नहीं पढ़ा जा सका — विवरण टाइप करें।');
+  W('Only a photo can be read — a PDF is kept as the file; type the details.', 'تُقرأ الصور فقط — ملف PDF يُحفظ كما هو؛ اكتب التفاصيل.', 'सिर्फ़ फ़ोटो पढ़ी जा सकती है — PDF फ़ाइल रखी गई; विवरण टाइप करें।');
+  W('Reading is waiting — the reading service cannot be reached. Your photo / recording is kept on this phone and will be read when it is back. You can type it now.',
+    'القراءة في الانتظار — لا يمكن الوصول إلى خدمة القراءة. صورتك / تسجيلك محفوظ على هذا الهاتف وسيُقرأ عند عودتها. يمكنك الكتابة الآن.',
+    'पढ़ाई इंतज़ार में है — पढ़ने वाली सेवा तक पहुँच नहीं है। आपकी फ़ोटो / रिकॉर्डिंग इसी फ़ोन पर रखी है और सेवा लौटने पर पढ़ी जाएगी। आप अभी टाइप कर सकते हैं।');
+  W('{n} readings are ready — check them', '{n} قراءات جاهزة — راجعها', '{n} पढ़ाइयाँ तैयार हैं — जाँचें');
+  W('1 reading is ready — check it', 'قراءة واحدة جاهزة — راجعها', '1 पढ़ाई तैयार है — जाँचें');
+  W('{n} waiting to be read', '{n} في انتظار القراءة', '{n} पढ़े जाने का इंतज़ार');
+  W('Check', 'راجع', 'जाँचें');
+  W('Readings ready', 'قراءات جاهزة', 'तैयार पढ़ाइयाँ');
+  W('Put it in the field', 'ضعه في الحقل', 'फ़ील्ड में डालें');
+  W('Go to the form', 'اذهب إلى النموذج', 'फ़ॉर्म पर जाएँ');
+  W('Use in the open dialog', 'استخدمه في النافذة المفتوحة', 'खुली विंडो में इस्तेमाल करें');
+  W('Copy', 'نسخ', 'कॉपी');
+  W('Discard', 'تجاهل', 'हटाएँ');
+  W('Close', 'إغلاق', 'बंद करें');
+  W('Copied', 'تم النسخ', 'कॉपी हो गया');
+  W('Your words ({l})', 'كلامك ({l})', 'आपके शब्द ({l})');
+  W('English — machine translation — check', 'الإنجليزية — ترجمة آلية — راجعها', 'अंग्रेज़ी — मशीन अनुवाद — जाँचें');
+  W('My words', 'كلامي', 'मेरे शब्द');
+  W('English', 'الإنجليزية', 'अंग्रेज़ी');
+  W('Both', 'الاثنان', 'दोनों');
+  W('Keep my words', 'احتفظ بكلامي', 'मेरे शब्द रखें');
+  W('My words + English', 'كلامي + الإنجليزية', 'मेरे शब्द + अंग्रेज़ी');
+  W('Your own words are the statement; the English is only a help for the reader.', 'كلامك أنت هو الإفادة؛ الإنجليزية مجرد مساعدة للقارئ.', 'आपके अपने शब्द ही बयान हैं; अंग्रेज़ी सिर्फ़ पढ़ने वाले की मदद है।');
+  W('Toolbox talk: say the topic and the key points.', 'حديث السلامة: قل الموضوع والنقاط الرئيسية.', 'टूलबॉक्स टॉक: विषय और मुख्य बातें बोलें।');
+  W('[Machine translation — check]', '[ترجمة آلية — راجعها]', '[मशीन अनुवाद — जाँचें]');
+  W('Words in grey were not heard clearly.', 'الكلمات الرمادية لم تُسمع بوضوح.', 'धूसर शब्द साफ़ नहीं सुने गए।');
+  W('No speech heard — hold the phone closer and try again.', 'لم يُسمع كلام — قرّب الهاتف وحاول مرة أخرى.', 'कोई आवाज़ नहीं सुनी — फ़ोन पास रखें और फिर कोशिश करें।');
+  W('The microphone is not available — allow it for this site, or type.', 'الميكروفون غير متاح — اسمح به لهذا الموقع، أو اكتب.', 'माइक्रोफ़ोन उपलब्ध नहीं — इस साइट के लिए अनुमति दें, या टाइप करें।');
+  W('Answer by voice', 'أجب بالصوت', 'बोलकर जवाब दें');
+  W('Say: “item 12 no, net damaged … item 13 yes”', 'قل: «البند 12 لا، الشبكة تالفة … البند 13 نعم»', 'बोलें: “आइटम 12 नहीं, जाल फटा है … आइटम 13 हाँ”');
+  W('{n} answers set from your voice — check each line, then confirm.', 'تم وضع {n} إجابات من صوتك — راجع كل سطر ثم أكّد.', 'आपकी आवाज़ से {n} जवाब भरे गए — हर लाइन जाँचें, फिर पुष्टि करें।');
+  W('Confirm all', 'تأكيد الكل', 'सब की पुष्टि करें');
+  W('Confirm', 'تأكيد', 'पुष्टि करें');
+  W('Not sure — tap the answer yourself: {l}', 'غير متأكد — اختر الإجابة بنفسك: {l}', 'पक्का नहीं — जवाब ख़ुद चुनें: {l}');
+  W('Not a line of this form: {l}', 'ليس سطرًا في هذا النموذج: {l}', 'इस फ़ॉर्म की लाइन नहीं: {l}');
+  W('line {n}', 'السطر {n}', 'लाइन {n}');
+  W('No answer was heard clearly — tap the answers yourself.', 'لم تُسمع أي إجابة بوضوح — اختر الإجابات بنفسك.', 'कोई जवाब साफ़ नहीं सुना — जवाब ख़ुद चुनें।');
+  W('Confirm the answers read from your voice first (highlighted lines).', 'أكّد أولًا الإجابات المقروءة من صوتك (الأسطر المظللة).', 'पहले आवाज़ से भरे जवाबों की पुष्टि करें (हाइलाइट लाइनें)।');
+  W('Note for line {n} (No)', 'ملاحظة للسطر {n} (لا)', 'लाइन {n} के लिए नोट (नहीं)');
+  W('This form has no remarks box — the note was put in “{f}”.', 'لا يوجد في هذا النموذج خانة ملاحظات — وُضعت الملاحظة في «{f}».', 'इस फ़ॉर्म में टिप्पणी का बॉक्स नहीं — नोट “{f}” में डाला गया।');
+  W('Line {n}: {t}', 'السطر {n}: {t}', 'लाइन {n}: {t}');
+  W('My dictation language', 'لغة الإملاء', 'मेरी बोलने की भाषा');
+  W('Arabic', 'العربية', 'अरबी');
+  W('Hindi', 'الهندية', 'हिंदी');
+  W('Urdu', 'الأردية', 'उर्दू');
+  W('Saved: you dictate in {l}', 'تم الحفظ: تُملي بـ{l}', 'सहेजा गया: आप {l} में बोलते हैं');
+  W('AI reading', 'القراءة الذكية', 'AI पढ़ाई');
+  W('on', 'تعمل', 'चालू');
+  W('off since {t}', 'متوقفة منذ {t}', '{t} से बंद');
+  W('off', 'متوقفة', 'बंद');
+  W('AI server', 'خادم الذكاء الاصطناعي', 'AI सर्वर');
+  W('Reads certificates and cards, and turns speech into text. It runs on the company machine.', 'يقرأ الشهادات والبطاقات ويحوّل الكلام إلى نص. يعمل على جهاز الشركة.', 'प्रमाणपत्र और कार्ड पढ़ता है, आवाज़ को लिखाई में बदलता है। यह कंपनी की मशीन पर चलता है।');
+  W('Online', 'متصل', 'ऑनलाइन');
+  W('Offline', 'غير متصل', 'ऑफ़लाइन');
+  W('since {t}', 'منذ {t}', '{t} से');
+  W('Version', 'الإصدار', 'संस्करण');
+  W('Waiting now', 'في الانتظار الآن', 'अभी इंतज़ार में');
+  W('{a} photos · {b} recordings', '{a} صور · {b} تسجيلات', '{a} फ़ोटो · {b} रिकॉर्डिंग');
+  W('Last heard', 'آخر اتصال', 'आख़िरी बार सुना');
+  W('Not set up yet — the database has no AI address.', 'لم يُجهّز بعد — لا يوجد عنوان للذكاء الاصطناعي في قاعدة البيانات.', 'अभी सेट नहीं — डेटाबेस में AI का पता नहीं है।');
+  W('The address is published, but the server does not answer.', 'العنوان منشور لكن الخادم لا يجيب.', 'पता प्रकाशित है, पर सर्वर जवाब नहीं देता।');
+  W('Sign in again to use AI reading.', 'سجّل الدخول مرة أخرى لاستخدام القراءة الذكية.', 'AI पढ़ाई के लिए फिर से साइन इन करें।');
+  W('Your account cannot use AI reading.', 'حسابك لا يستطيع استخدام القراءة الذكية.', 'आपका खाता AI पढ़ाई इस्तेमाल नहीं कर सकता।');
+  W('Too many readings in a minute — wait a moment.', 'قراءات كثيرة في دقيقة — انتظر قليلًا.', 'एक मिनट में बहुत ज़्यादा पढ़ाई — थोड़ा रुकें।');
+  W('Reading failed: {e}', 'فشلت القراءة: {e}', 'पढ़ाई विफल: {e}');
+  W('certificate photo', 'صورة شهادة', 'प्रमाणपत्र की फ़ोटो');
+  W('card photo', 'صورة بطاقة', 'कार्ड की फ़ोटो');
+  W('dictation', 'إملاء', 'बोला गया पाठ');
+  W('checklist by voice', 'قائمة فحص بالصوت', 'आवाज़ से चेकलिस्ट');
+  W('The field is not on this screen — open the form and tap again.', 'الحقل ليس على هذه الشاشة — افتح النموذج واضغط مرة أخرى.', 'यह फ़ील्ड इस स्क्रीन पर नहीं — फ़ॉर्म खोलें और फिर दबाएँ।');
+  W('Open the register dialog of this item first.', 'افتح أولًا نافذة السجل لهذا البند.', 'पहले इस आइटम की रजिस्टर विंडो खोलें।');
+  W('Certificate no.', 'رقم الشهادة', 'प्रमाणपत्र नं.');
+  W('Issued by', 'جهة الإصدار', 'जारीकर्ता');
+  W('Valid from', 'صالحة من', 'मान्य से');
+  W('Name', 'الاسم', 'नाम');
+  W('Trade', 'المهنة', 'ट्रेड');
+  W('Type', 'النوع', 'प्रकार');
+}
+
+/* ---------- 1. the endpoint (29) and the queue ---------- */
+const AI = { row: null, has: null, health: null, hAt: 0, busy: false, ready: 0, waiting: 0, chan: null, inited: false };
+const AI_LS = 'gcc-ai-ep', AI_KINDS = { certificate: '/v1/ocr/certificate', card: '/v1/ocr/card', speech: '/v1/speech', checklist: '/v1/speech/checklist' };
+const aiEid = s => typeof s === 'string' ? s.replace(/\b784[-\s]?\d{4}[-\s]?\d{7}[-\s]?\d\b/g, '•••') : s;   // an Emirates ID number is never shown or kept, whatever the server sends
+const aiCid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+const aiMyLang = () => { const m = S.members?.[S.me] || {}; let l = m.aiLang; if (!l) try { l = localStorage.getItem('gcc-ai-lang-' + S.me); } catch {} return ['ar', 'hi', 'ur', 'en'].includes(l) ? l : ''; };
+const aiOn = () => !!(S.sb && S.me && approved() && AI.has);   // the database has 29 and lets this person read the address
+const aiUp = () => !!(AI.row && AI.row.status === 'up' && AI.row.url);
+async function aiReadRow() { if (!S.sb || !S.me) return null;
+  try { const { data, error } = await S.sb.from('ai_endpoint').select('url,status,seen_at,started_at,version').eq('id', 'main').maybeSingle();
+    if (error) { if (!navigator.onLine || /fetch|network|timeout/i.test(error.message || '')) { AI.has = !!AI.row; return AI.row; }   // offline: the last address known (the keys stay, readings queue)
+      AI.has = false; AI.row = null; return null; }
+    const was = AI.row?.url + '|' + AI.row?.status; AI.has = !!data; AI.row = data || null; AI.health = null;
+    try { localStorage.setItem(AI_LS, JSON.stringify(data || null)); } catch {}
+    if (data && was !== data.url + '|' + data.status && data.status === 'up') setTimeout(aiFlush, 50);   // a new address: try what waits
+    return data; } catch (e) { AI.has = !!AI.row; return AI.row; } }
+async function aiHealth(force) { if (!aiUp()) return null; if (!force && AI.health && Date.now() - AI.hAt < 20000) return AI.health;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 3000);
+  try { const r = await fetch(AI.row.url.replace(/\/$/, '') + '/healthz', { signal: c.signal, cache: 'no-store' }); AI.health = r.ok ? await r.json() : null; }
+  catch { AI.health = null; } finally { clearTimeout(t); } AI.hAt = Date.now(); return AI.health; }
+// is the service reachable now? (the cached address first, then the row again once: the address may have changed)
+async function aiReach() { if (!navigator.onLine) return false; if (!AI.row) await aiReadRow(); if ((await aiHealth())?.ok) return true;
+  await aiReadRow(); return !!(await aiHealth(true))?.ok; }
+function aiInit() { if (AI.inited || !S.sb || !S.me) return; AI.inited = true;
+  try { AI.row = JSON.parse(localStorage.getItem(AI_LS) || 'null'); } catch {}
+  aiReadRow().then(() => { aiDecorate(); aiCount(); });
+  try { AI.chan = S.sb.channel('ai-endpoint').on('postgres_changes', { event: '*', schema: 'public', table: 'ai_endpoint' }, () => aiReadRow().then(aiDecorate)).subscribe(); } catch {}
+  addEventListener('online', () => aiFlush()); setInterval(() => { if (document.visibilityState !== 'hidden') aiFlush(); }, 30000); }
+// IndexedDB gcc-ai: what waits to be read ({ id, kind, blob, cid, lang, form, lines, where, at, st: wait | ready, res })
+function aiDb() { return new Promise((ok, no) => { const r = indexedDB.open('gcc-ai', 1); r.onupgradeneeded = () => r.result.createObjectStore('q', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function aiQ(mode, f) { const db = await aiDb(); return new Promise((ok, no) => { const tx_ = db.transaction('q', mode), st = tx_.objectStore('q'), r = f(st); tx_.oncomplete = () => ok(r?.result); tx_.onerror = () => no(tx_.error); }); }
+const aiQAll = () => aiQ('readonly', s => s.getAll()).then(x => (x || []).filter(i => i.uid === S.me));
+const aiQPut = it => aiQ('readwrite', s => s.put(it)), aiQDel = id => aiQ('readwrite', s => s.delete(id));
+async function aiCount() { try { const a = await aiQAll(); AI.ready = a.filter(x => x.st === 'ready').length; AI.waiting = a.filter(x => x.st === 'wait').length; } catch { AI.ready = AI.waiting = 0; } aiReadyBar(); }
+async function aiToken() { try { return (await S.sb.auth.getSession())?.data?.session?.access_token || ''; } catch { return ''; } }
+class AiErr extends Error { constructor(m, q) { super(m); this.queue = q; } }
+// one reading: POST (the answer comes in the same call when ready within `wait`), else collect it with GET …?wait=
+async function aiSend(it) { const base = AI.row.url.replace(/\/$/, ''), tok = await aiToken(), H = { Authorization: 'Bearer ' + tok };
+  const fd = new FormData(); fd.append('file', it.blob, it.kind === 'certificate' || it.kind === 'card' ? 'photo.jpg' : 'voice.' + (/mp4|aac|m4a/.test(it.blob.type) ? 'm4a' : 'webm'));
+  fd.append('client_id', it.cid); fd.append('wait', '20'); if (it.lang) fd.append('lang', it.lang); if (it.form) fd.append('form', it.form); if (it.lines) fd.append('lines', JSON.stringify(it.lines));
+  let r; try { r = await fetch(base + AI_KINDS[it.kind], { method: 'POST', headers: H, body: fd }); } catch { throw new AiErr('unreachable', true); }
+  for (let n = 0; ; n++) { let j = {}; try { j = await r.json(); } catch {}
+    if (r.status === 401) throw new AiErr(aw('Sign in again to use AI reading.'), false);
+    if (r.status === 403) throw new AiErr(aw('Your account cannot use AI reading.'), false);
+    if (r.status === 429) throw new AiErr(aw('Too many readings in a minute — wait a moment.'), true);
+    if (r.status >= 500 || r.status === 0) throw new AiErr('server', true);
+    if (r.status >= 400) throw new AiErr(aw('Reading failed: {e}', { e: j.detail || r.status }), false);
+    if (j.status === 'done') return j.result || {};
+    if (j.status === 'failed') throw new AiErr(j.error || 'failed', false);
+    if (!j.id || n > 12) throw new AiErr('server', true);
+    try { r = await fetch(base + '/v1/jobs/' + encodeURIComponent(j.id) + '?wait=20', { headers: H }); } catch { throw new AiErr('unreachable', true); } } }
+// read now, or keep it for later: { res } | { queued: true } | { err }
+async function aiRun(kind, blob, meta = {}) { aiInit(); const it = { id: aiCid(), cid: aiCid(), uid: S.me, kind, blob, lang: meta.lang ?? aiMyLang(), form: meta.form || '', lines: meta.lines || null, where: meta.where || {}, at: Date.now(), st: 'wait' };
+  if (await aiReach()) { try { return { res: await aiSend(it) }; } catch (e) { if (!e.queue) return { err: e.message }; } }
+  try { await aiQPut(it); } catch {} aiCount(); return { queued: true }; }
+async function aiFlush() { if (AI.busy || !S.me || !navigator.onLine) return; AI.busy = true;
+  try { const all = (await aiQAll()).filter(x => x.st === 'wait'); if (!all.length || !(await aiReach())) return;
+    for (const it of all) { try { it.res = await aiSend(it); it.st = 'ready'; await aiQPut(it); }   // the same client_id as the first try: never read twice
+      catch (e) { if (e.queue) break; it.st = 'ready'; it.err = e.message; await aiQPut(it); } } }
+  catch {} finally { AI.busy = false; aiCount(); } }
+
+/* ---------- 2. on the phone: a 1600 px JPEG, Opus 24 kbit/s ---------- */
+async function aiShrink(file) { if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || '')) return null;
+  try { const bm = await createImageBitmap(file), s = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close?.();
+    return await new Promise(ok => c.toBlob(b => ok(b || file), 'image/jpeg', 0.8)); } catch { return file; } }
+const AIREC = { r: null, chunks: [], btn: null, t0: 0, tick: null, done: null };
+async function aiRecStart(btn, done) { aiInit(); aiHealth();   // opens the connection early (TLS ready before the upload)
+  if (AIREC.r) return aiRecStop();
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } }); } catch { toast(aw('The microphone is not available — allow it for this site, or type.'), 1); return; }
+  const mt = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find(t => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+  let r; try { r = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); } catch { st.getTracks().forEach(x => x.stop()); toast(aw('The microphone is not available — allow it for this site, or type.'), 1); return; }
+  Object.assign(AIREC, { r, chunks: [], btn, t0: Date.now(), done }); btn.classList.add('rec'); btn.setAttribute('aria-pressed', 'true');
+  const lab = () => { if (AIREC.btn) AIREC.btn.querySelector('.ail').textContent = aw('Stop') + ' ' + Math.round((Date.now() - AIREC.t0) / 1000) + ' s'; };
+  lab(); AIREC.tick = setInterval(() => { lab(); if (Date.now() - AIREC.t0 > 115000) aiRecStop(); }, 500);
+  r.ondataavailable = e => { if (e.data?.size) AIREC.chunks.push(e.data); };
+  r.onstop = () => { st.getTracks().forEach(x => x.stop()); clearInterval(AIREC.tick); const b = new Blob(AIREC.chunks, { type: r.mimeType || mt || 'audio/webm' }), d = AIREC.done, bt = AIREC.btn;
+    Object.assign(AIREC, { r: null, chunks: [], btn: null, done: null }); if (bt) { bt.classList.remove('rec'); bt.setAttribute('aria-pressed', 'false'); bt.querySelector('.ail').textContent = bt.dataset.lab || aw('Dictate'); } if (d) d(b); };
+  r.start(); }
+function aiRecStop() { if (AIREC.r && AIREC.r.state !== 'inactive') AIREC.r.stop(); }
+addEventListener('hashchange', () => { if (AIREC.r) { AIREC.done = null; aiRecStop(); } });
+
+/* ---------- 3. certificate / card scan in the register dialog (x951) ---------- */
+const AI_PC = { COP: /crane\s*op|mobile\s*crane|tower\s*crane/i, RIG: /rigg|slinger/i, BNK: /banks|signal/i, LSV: /lifting\s*super|appointed\s*person/i, MOP: /mewp|boom\s*lift|scissor|aerial/i,
+  FOP: /fork/i, TOP: /telehandl/i, EOP: /excavat|earth|loader|bulldoz|backhoe|jcb/i, DRV: /driv/i, SCI: /scaffold\w*\s*insp/i, SCF: /scaffold/i, CSE: /confined/i, GTS: /gas\s*test/i,
+  ELC: /electric/i, WLD: /weld/i, FAD: /first\s*aid/i, FWD: /fire\s*ward|fire\s*marsh/i };
+const aiV = (res, k) => { const f = res?.fields?.[k]; const v = f && typeof f === 'object' ? f.value : f; return v == null || v === '' ? '' : aiEid(String(v)); };
+const aiL = (res, k) => aiEid(res?.fields?.[k]?.line || '');
+function aiDays(to) { const t = Date.parse(to), n = Date.parse(asToday()); return isNaN(t) ? null : Math.round((t - n) / 864e5); }
+function aiDaysTxt(d) { return d == null ? '' : d > 0 ? aw('{n} days left', { n: d }) : d === 0 ? aw('ends today') : aw('expired {n} days ago', { n: -d }); }
+// what a reading gives a row of the dialog: { no, issuer, from, to, t } (+ name / trade of a person)
+function aiRowFrom(res, kind) { const card = kind === 'card', o = { no: aiV(res, card ? 'card_no' : 'cert_no') || (card ? '' : aiV(res, 'serial')), issuer: aiV(res, 'issuer') || aiV(res, 'issuer_ar'),
+    from: aiV(res, 'issue_date'), to: aiV(res, 'expiry_date') };
+  let t = res?.type_code || ''; if (card && !t) { const c = aiV(res, 'category'); t = Object.keys(AI_PC).find(k => AI_PC[k].test(c)) || (c ? 'OTH' : ''); }
+  if (t && !(card ? PC_TYPES : CERT_TYPES)[t]) t = ''; o.t = t; if (card) { o.name = aiV(res, 'name'); o.trade = aiV(res, 'category'); }
+  for (const k of ['from', 'to']) if (o[k] && !/^\d{4}-\d{2}-\d{2}$/.test(o[k])) o[k] = ''; return o; }
+function aiApplyRow(D, i, res, kind) { const r = D.rows[i]; if (!r) return; const o = aiRowFrom(res, kind), got = {};
+  for (const k of ['no', 'issuer', 'from', 'to']) if (o[k] && !r[k]) { r[k] = o[k]; got[k] = 1; }
+  if (o.t && !r.fixed && !r.t) { r.t = o.t; got.t = 1; }
+  if (kind === 'card' && D.mode === 'new') { if (o.name && !D.name) { D.name = o.name; got.name = 1; } if (o.trade && !D.trade) { D.trade = o.trade.slice(0, 60); got.trade = 1; } }
+  r.ai = { st: 'done', res, kind, got, ok: false }; }
+// the panel under a row: what was read, from which line, the expiry big with days left, what is not sure; "Details are right"
+function aiRowPanel(D, i) { const r = D.rows[i], a = r?.ai; if (!a) return '';
+  if (a.st === 'reading') return `<div class="aipan aibusy" role="status"><span class="aispin"></span>${esc(aw('Reading the photo…'))}</div>`;
+  if (a.st === 'queued') return `<div class="aipan aiwait" role="status">${esc(aw('Reading is waiting — the reading service cannot be reached. Your photo / recording is kept on this phone and will be read when it is back. You can type it now.'))}</div>`;
+  if (a.st === 'err') return `<div class="aipan aibad" role="alert">${esc(a.msg)}</div>`;
+  const res = a.res, card = a.kind === 'card', L = (lab, k, fk) => { const v = aiV(res, fk); return v ? `<li class="aif${a.got[k] ? ' got' : ''}"><b>${esc(aw(lab))}:</b> <bdi>${esc(/_date$/.test(fk) && /^\d{4}-\d\d-\d\d$/.test(v) ? fmtD(v) : v)}</bdi>${aiL(res, fk) ? `<small class="aisrc">${esc(aw('from: {l}', { l: aiL(res, fk) }))}</small>` : ''}</li>` : ''; };
+  const to = r.to || aiV(res, 'expiry_date'), dd = aiDays(to), uns = (res.unsure || []).map(aiEid).filter(Boolean);
+  const any = ['cert_no', 'card_no', 'issuer', 'issue_date', 'expiry_date', 'name'].some(k => aiV(res, k));
+  return `<div class="aipan${a.ok ? ' aiok' : ''}" data-aipan="${i}"><p class="aih">${esc(aw('Read from the photo — check every value against the paper'))}</p>
+    ${to ? `<div class="aiexp ${dd == null ? '' : dd < 0 ? 'bad' : dd <= 30 ? 'warn' : 'good'}"><span>${esc(aw('Valid to'))}</span><b>${esc(fmtD(to))}</b><em>${esc(aiDaysTxt(dd))}</em></div>` : ''}
+    <ul class="aiflds">${card ? L('Name', 'name', 'name') + L('Trade', 'trade', 'category') : ''}${L('Certificate no.', 'no', card ? 'card_no' : 'cert_no')}${L('Issued by', 'issuer', 'issuer')}${L('Valid from', 'from', 'issue_date')}${L('Valid to', 'to', 'expiry_date')}</ul>
+    ${uns.length ? `<p class="aiuns">${esc(aw('Not sure of: {l}', { l: uns.slice(0, 6).join(' · ') }))}</p>` : ''}${res.eid_removed ? `<p class="aiuns">${esc(aw('An Emirates ID number was on the card — it was not read or kept.'))}</p>` : ''}
+    ${any ? '' : `<p class="aiuns">${esc(aw('Nothing could be read from this photo — type the details.'))}</p>`}
+    <p class="sub">${esc(aw('The photo is kept as the certificate file.'))}</p>
+    <div class="bar">${a.ok ? `<span class="aidone">${esc(aw('Checked ✓'))}</span>` : `<button type="button" class="btn sm" data-aiok="${i}">${esc(aw('Details are right'))}</button>`}</div></div>`; }
+async function aiScanRow(i, file) { const D = S.asDlg; if (!D || !D.rows[i]) return; asDlgGrab(); const r = D.rows[i], kind = D.kind === 'person' ? 'card' : 'certificate';
+  r.file = file;   // the same photo is the certificate file, uploaded on Save as before
+  const small = await aiShrink(file); if (!small) { r.ai = { st: 'err', msg: aw('Only a photo can be read — a PDF is kept as the file; type the details.') }; asDrawDlg(); return; }
+  r.ai = { st: 'reading' }; asDrawDlg(); const tok = r;
+  const out = await aiRun(kind, small, { lang: '', where: { t: 'asrow', i, aid: D.aid || null, kind, h: location.hash } });
+  if (S.asDlg !== D || D.rows[i] !== tok) return;   // the dialog was closed meanwhile: the reading (if queued) waits in "readings ready"
+  asDlgGrab();
+  if (out.res) aiApplyRow(D, i, out.res, kind); else if (out.queued) r.ai = { st: 'queued' }; else r.ai = { st: 'err', msg: aw('Reading failed: {e}', { e: out.err || '' }) };
+  asDrawDlg(); }
+document.addEventListener('change', e => { const t = e.target; if (t?.dataset?.aiscan == null) return; const f = t.files?.[0]; if (f) aiScanRow(+t.dataset.aiscan, f); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-aiok]'); if (!b || !S.asDlg) return; asDlgGrab(); const r = S.asDlg.rows[+b.dataset.aiok]; if (r?.ai) r.ai.ok = true; asDrawDlg(); });
+// Save waits until every row read by AI was checked (the database rules still decide what is valid)
+document.addEventListener('submit', e => { if (e.target?.id !== 'asf' || !S.asDlg) return; const i = S.asDlg.rows.findIndex(r => r.ai?.st === 'done' && !r.ai.ok);
+  if (i < 0) return; e.preventDefault(); e.stopImmediatePropagation(); const el = $('#asd_err'); if (el) el.textContent = aw('Check the details read from the photo, then tap “Details are right”.'); $(`[data-aipan="${i}"]`)?.scrollIntoView({ block: 'center' }); }, true);
+function aiDecorateDlg() { const o = $('#asdlg'), D = S.asDlg; if (!o || !D || !aiOn()) return;
+  $$('.ascr', o).forEach(row => { const i = +row.dataset.row, fl = $('.asfiles', row); if (!fl || $('.aiscan', fl)) return;
+    fl.insertAdjacentHTML('afterbegin', `<label class="btn sm picker aiscan" data-aiscanl="${i}">✨ ${esc(aw('Scan & fill'))}<input type="file" accept="image/*" data-aiscan="${i}" hidden></label>`);
+    const p = aiRowPanel(D, i); if (p) row.insertAdjacentHTML('beforeend', p); }); }
+
+/* ---------- 4. dictation on every free-text field ---------- */
+const AI_STMT = { F064: { statement: 'translation' }, F062: { details: null }, F063: { desc: null }, F097: { details: null } };   // the person's own words are the statement
+const AI_TBT = { F001: ['topic', 'remarks'], F002: ['job', 'swp'], F076: ['smt', 'sm'] };   // toolbox talk / briefing: topic and key points
+const AI_TXT = /desc|detail|remark|comment|note|topic|finding|observ|action|statement|hazard|point|reason|why|instruction|procedure|cause/i;
+function aiFieldMode(el) { const form = S.editing ? S.draft?.form : null, k = el.dataset.k;
+  if (form && k && AI_STMT[form] && k in AI_STMT[form]) return 'stmt';
+  if ((form && k && AI_TBT[form]?.includes(k)) || (el.dataset.sn === '54' && el.dataset.c === 't')) return 'tbt';
+  return 'gen'; }
+function aiFieldSel(el) { if (el.id) return '#' + cssq(el.id); if (el.dataset.k && el.dataset.r != null) return `[data-k="${cssq(el.dataset.k)}"][data-r="${el.dataset.r}"][data-c="${cssq(el.dataset.c || '')}"]`;
+  if (el.dataset.sn) return `[data-sn="${cssq(el.dataset.sn)}"][data-c="${cssq(el.dataset.c || '')}"]`; if (el.dataset.k) return `[data-k="${cssq(el.dataset.k)}"]`; return ''; }
+function aiFieldLabel(el) { const f = el.closest('.fld'); return (f && $('label', f)?.textContent || el.placeholder || '').replace(/\*$/, '').trim().slice(0, 80); }
+function aiMicTargets(root) { const v = $('#v'); if (!v) return [];
+  const tas = $$('textarea', v).filter(e => !e.readOnly && !e.disabled && !e.hidden && !e.classList.contains('ustext') && e.id !== 'nop' && !e.closest('.grid'));
+  const ins = S.editing ? $$('#ed input[data-k]:not([type]), #ed input[data-k][type="text"]', v).filter(e => !e.readOnly && !e.disabled && !e.closest('.grid') && AI_TXT.test((e.dataset.k || '') + ' ' + aiFieldLabel(e))) : [];
+  const dlg = $$('#asdlg textarea, .rtp-card textarea', document).filter(e => !e.readOnly && !e.disabled);
+  return [...tas, ...ins, ...dlg].filter(e => aiFieldSel(e)); }
+function aiDecorateMics() { if (!aiOn()) return;
+  for (const el of aiMicTargets()) { if (el.dataset.aimic) continue; el.dataset.aimic = '1'; const m = aiFieldMode(el), lab = m === 'tbt' ? aw('Dictate') : aw('Dictate');
+    const nx = el.nextElementSibling, at = nx && (nx.id === 'err' || nx.matches('.err')) ? nx : el;   // the refusal line stays right under its box (x990 actErr scrolls to it)
+    at.insertAdjacentHTML('afterend', `<div class="aimicw" data-aifor="${esc(aiFieldSel(el))}"><button type="button" class="ghost sm aimic" aria-pressed="false" data-lab="${esc(lab)}" aria-label="${esc(lab)}"><span aria-hidden="true">🎤</span> <span class="ail">${esc(lab)}</span></button>${m === 'tbt' ? `<span class="sub aitip">${esc(aw('Toolbox talk: say the topic and the key points.'))}</span>` : ''}</div>`); } }
+function aiTxtPanel(res, mode, sel, qid) { const L = res.lang_name || { ar: 'Arabic', hi: 'Hindi', ur: 'Urdu', en: 'English' }[res.lang] || res.lang || '', en = res.lang === 'en' ? '' : (res.en || ''), rtl = ['ar', 'ur'].includes(res.lang);
+  const words = Array.isArray(res.words) && res.words.length ? res.words.map(w => `<span class="${(w.p ?? 1) < 0.5 ? 'ailow' : ''}">${esc(aiEid(w.w))}</span>`).join(' ') : esc(aiEid(res.text || ''));
+  const keys = mode === 'gen' ? [['o', aw('My words')], ...(en ? [['e', aw('English')], ['b', aw('Both')]] : [])] : [['o', aw('Keep my words')], ...(en ? [['b', aw('My words + English')]] : [])];
+  return `<div class="aipan aitxt" data-aitxt="${esc(sel)}"${qid ? ` data-aiq="${esc(qid)}"` : ''}><div class="aicols"><div><p class="aih">${esc(aw('Your words ({l})', { l: aw(L) }))}</p><p class="aio" dir="${rtl ? 'rtl' : 'auto'}" lang="${esc(res.lang || '')}">${words}</p>
+      ${(res.low || []).length || (res.words || []).some(w => (w.p ?? 1) < 0.5) ? `<p class="sub">${esc(aw('Words in grey were not heard clearly.'))}</p>` : ''}</div>
+    ${en ? `<div><p class="aih aimt">${esc(aw('English — machine translation — check'))}</p><p class="aie" dir="ltr" lang="en">${esc(aiEid(en))}</p></div>` : ''}</div>
+    ${mode === 'stmt' ? `<p class="sub">${esc(aw('Your own words are the statement; the English is only a help for the reader.'))}</p>` : ''}
+    <div class="bar">${keys.map(([k, l], n) => `<button type="button" class="${n ? 'ghost' : 'btn'} sm" data-aiput="${k}">${esc(l)}</button>`).join('')}<button type="button" class="ghost sm" data-aidrop>${esc(aw('Discard'))}</button></div></div>`; }
+function aiPut(el, add) { if (!add) return; const s = el.value || '', a = el.selectionStart ?? s.length, b = el.selectionEnd ?? s.length, at = el.dataset.aiat != null ? +el.dataset.aiat : (document.activeElement === el ? a : s.length);
+  const pre = s.slice(0, at), post = s.slice(document.activeElement === el ? b : at), sep = pre && !/\s$/.test(pre) ? (el.tagName === 'TEXTAREA' && pre.length > 60 ? '\n' : ' ') : '';
+  el.value = pre + sep + add + (post && !/^\s/.test(post) ? ' ' : '') + post; delete el.dataset.aiat;
+  el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+function aiPutText(el, res, how, mode) { const o = aiEid(res.text || '').trim(), en = aiEid(res.en || '').trim(), mt = aw('[Machine translation — check]');
+  if (how === 'e') return aiPut(el, en);
+  if (how === 'b' && en) { const form = S.editing ? S.draft?.form : null, tk = form && AI_STMT[form]?.[el.dataset.k];   // F064: the English goes to its own "Translation" box
+    if (tk) { const t = $(`#ed [data-k="${cssq(tk)}"]`); aiPut(el, o); if (t && !t.value.trim()) aiPut(t, mt + ' ' + en); else aiPut(el, '\n' + mt + ' ' + en); return; }
+    return aiPut(el, o + (el.tagName === 'TEXTAREA' ? '\n' : ' — ') + mt + ' ' + en); }
+  aiPut(el, o); }
+document.addEventListener('click', async e => { const b = e.target.closest?.('.aimic'); if (!b) return; e.preventDefault(); const w = b.closest('.aimicw'), sel = w?.dataset.aifor, el = sel && $(sel);
+  if (!el) return; if (AIREC.r) { aiRecStop(); return; }
+  el.dataset.aiat = document.activeElement === el ? el.selectionStart : (el.value || '').length; const mode = aiFieldMode(el);
+  aiRecStart(b, async blob => { $('.aipan', w)?.remove(); w.insertAdjacentHTML('beforeend', `<div class="aipan aibusy" role="status"><span class="aispin"></span>${esc(aw('Reading your voice…'))}</div>`);
+    const out = await aiRun('speech', blob, { where: { t: 'field', sel, h: location.hash, label: aiFieldLabel(el), mode } }); $('.aibusy', w)?.remove();
+    if (out.res) { if (!(out.res.text || '').trim()) { w.insertAdjacentHTML('beforeend', `<div class="aipan aibad" role="alert">${esc(aw('No speech heard — hold the phone closer and try again.'))}</div>`); return; }
+      AI.last = AI.last || {}; AI.last[sel] = out.res; w.insertAdjacentHTML('beforeend', aiTxtPanel(out.res, mode, sel)); }
+    else if (out.queued) w.insertAdjacentHTML('beforeend', `<div class="aipan aiwait" role="status">${esc(aw('Reading is waiting — the reading service cannot be reached. Your photo / recording is kept on this phone and will be read when it is back. You can type it now.'))}</div>`);
+    else w.insertAdjacentHTML('beforeend', `<div class="aipan aibad" role="alert">${esc(/no speech/i.test(out.err || '') ? aw('No speech heard — hold the phone closer and try again.') : aw('Reading failed: {e}', { e: out.err || '' }))}</div>`); }); });
+document.addEventListener('click', async e => { const b = e.target.closest?.('[data-aiput],[data-aidrop]'); if (!b) return; const p = b.closest('.aitxt'); if (!p) return; const sel = p.dataset.aitxt, qid = p.dataset.aiq;
+  if (b.dataset.aidrop != null) { if (qid) { await aiQDel(qid); aiCount(); aiSheetDraw(); } p.remove(); return; }
+  const el = $(sel); if (!el) { toast(aw('The field is not on this screen — open the form and tap again.'), 1); return; }
+  const res = qid ? (await aiQAll()).find(x => x.id === qid)?.res : AI.last?.[sel]; if (!res) return; aiPutText(el, res, b.dataset.aiput, aiFieldMode(el));
+  if (qid) { await aiQDel(qid); aiCount(); aiSheetDraw(); } p.remove(); el.focus(); });
+
+/* ---------- 5. a checklist by voice (yn tables and mx matrices of the editor) ---------- */
+const AI_ANS = { yes: ['YES', 'Yes', 'Y', 'OK', 'Ok', 'GOOD', '✓', '√', 'Check'], no: ['NO', 'No', 'N', 'Not OK', 'Not Ok', 'BAD', 'X', '✗'], na: ['NA', 'N/A'] };
+S.aiPend = S.aiPend || {};   // "<field>#<line>" set from the voice and not yet confirmed (the highlight)
+function aiYnLines(f) { const k = $('input[data-k]', f)?.dataset.k, o = FORM[S.draft?.form]?.sec.flatMap(s => s.f).find(x => x[0] === k)?.[3]; if (!o) return null; let n = 0;
+  return { k, o, lines: o.items.map((it, i) => it[0] === '#' ? null : { n: ++n, key: k + '#' + i, label: it }).filter(Boolean) }; }
+function aiMxLines(w) { const k = w.dataset.mx, o = FORM[S.draft?.form]?.sec.flatMap(s => s.f).find(x => x[0] === k)?.[3]; if (!o) return null;
+  return { k, o, col: w.dataset.on, lines: o.items.map((it, i) => ({ n: i + 1, key: k + '#' + i, label: it })) }; }
+function aiRemBox(k) { const f = FORM[S.draft?.form]; if (!f) return null; const fd = f.sec.flatMap(s => s.f).find(x => x[2] === 'ta' && /rem|comment|observ|note|finding/i.test(x[0] + ' ' + x[1])); return fd ? $(`#ed [data-k="${cssq(fd[0])}"]`) : null; }
+function aiSetAnswer(scope, a) { const [k, i] = a.key.split('#'), want = AI_ANS[a.answer] || [];
+  if (scope.yn) { const row = $$(`input[type=radio][data-k="${cssq(k)}"][data-i="${i}"][data-g="0"]`, scope.yn), x = row.find(r => want.includes(r.value)); if (!x) return null;
+    x.checked = true; x.dispatchEvent(new Event('change', { bubbles: true })); return x.closest('tr'); }
+  const g = $(`.mxk[data-c="${cssq(scope.col)}"]`, $(`.mxr[data-i="${i}"]`, scope.mx)); if (!g) return null; const tone = { yes: 'pos', no: 'neg', na: 'na' }[a.answer];
+  const btn = $$('.mxa', g).find(b => b.classList.contains(tone)) || $$('.mxa', g).find(b => want.includes(b.dataset.v)); if (!btn) return null;
+  if (btn.getAttribute('aria-pressed') !== 'true') btn.click(); return btn.closest('.mxr'); }
+function aiApplyChecklist(host, res) { const yn = host.matches('.fld') && $('table.yn', host) ? host : null, mx = host.matches('.mxw') ? host : null; const scope = { yn, mx, col: mx?.dataset.on };
+  let set = 0; const notSure = [], notLine = (res.unmatched || []).slice(0, 5), notes = [];
+  for (const a of res.answers || []) { if (!a.apply || !a.answer || !a.key) { if (a.n != null) notSure.push(aw('line {n}', { n: a.n }) + (a.heard ? ` (“${aiEid(a.heard)}”)` : '')); continue; }
+    const row = aiSetAnswer(scope, a); if (!row) { notSure.push(aw('line {n}', { n: a.n })); continue; } set++; S.aiPend[a.key] = 1; row.classList.add('aiset'); row.dataset.aikey = a.key;
+    if (a.answer === 'no') { const [k, i] = a.key.split('#'), rem = yn && $(`[data-k="${cssq(k)}"][data-i="${i}"][data-rem]`, yn), note = aiEid(a.note || '');
+      if (rem) { if (note && !rem.value.trim()) { rem.value = note; rem.dispatchEvent(new Event('input', { bubbles: true })); } rem.classList.add('aiopen'); if (!notes.length) setTimeout(() => rem.focus(), 50); notes.push(a.n); }
+      else { const box = aiRemBox(k); if (box && note) { aiPut(box, aw('Line {n}: {t}', { n: a.n, t: note })); notes.push(a.n); } row.insertAdjacentHTML('beforeend', `<div class="ainote">${esc(aw('Note for line {n} (No)', { n: a.n }))}: <b>${esc(note || '—')}</b>${box && note ? ` <span class="sub">${esc(aw('This form has no remarks box — the note was put in “{f}”.', { f: aiFieldLabel(box) }))}</span>` : ''}</div>`); } }
+    if (!$('.aicf', row)) (row.matches('tr') ? row.lastElementChild : row).insertAdjacentHTML('beforeend', `<button type="button" class="ghost sm aicf" data-aicf="${esc(a.key)}">${esc(aw('Confirm'))}</button>`); }
+  const bar = $('.ynbar, .mxbar', host); $('.aivc', host)?.remove();
+  bar?.insertAdjacentHTML('afterend', `<div class="aipan aivc" role="status">${set ? `<p>${esc(aw('{n} answers set from your voice — check each line, then confirm.', { n: set }))}</p><div class="bar"><button type="button" class="btn sm" data-aicfall>${esc(aw('Confirm all'))}</button></div>` : `<p>${esc(aw('No answer was heard clearly — tap the answers yourself.'))}</p>`}
+    ${notSure.length ? `<p class="aiuns">${esc(aw('Not sure — tap the answer yourself: {l}', { l: notSure.join(' · ') }))}</p>` : ''}${notLine.length ? `<p class="aiuns">${esc(aw('Not a line of this form: {l}', { l: notLine.map(aiEid).join(' · ') }))}</p>` : ''}</div>`);
+  return set; }
+function aiConfirm(key) { delete S.aiPend[key]; const r = $(`[data-aikey="${cssq(key)}"]`); if (r) { r.classList.remove('aiset'); $('.aicf', r)?.remove(); } }
+document.addEventListener('click', e => { const c = e.target.closest?.('[data-aicf]'); if (c) { aiConfirm(c.dataset.aicf); return; }
+  const all = e.target.closest?.('[data-aicfall]'); if (all) { const host = all.closest('.fld, .mxw'); $$('[data-aikey]', host).forEach(r => aiConfirm(r.dataset.aikey)); all.closest('.aivc')?.remove(); return; }
+  const v = e.target.closest?.('[data-aivoice]'); if (!v) return; e.preventDefault(); const host = v.closest('.mxw') || v.closest('.fld'); if (!host || !S.draft) return;
+  const L = host.matches('.mxw') ? aiMxLines(host) : aiYnLines(host); if (!L) return;
+  aiRecStart(v, async blob => { $('.aivc', host)?.remove(); (v.closest('.aivw') || v).insertAdjacentHTML('afterend', `<div class="aipan aibusy aivc" role="status"><span class="aispin"></span>${esc(aw('Reading your voice…'))}</div>`);
+    const out = await aiRun('checklist', blob, { form: S.draft.form, lines: L.lines, where: { t: 'check', h: location.hash, k: L.k, col: L.col || null, form: S.draft.form } }); $('.aivc', host)?.remove();
+    if (out.res) aiApplyChecklist(host, out.res);
+    else (v.closest('.aivw') || v).insertAdjacentHTML('afterend', `<div class="aipan ${out.queued ? 'aiwait' : 'aibad'} aivc" role="status">${esc(out.queued ? aw('Reading is waiting — the reading service cannot be reached. Your photo / recording is kept on this phone and will be read when it is back. You can type it now.') : aw('Reading failed: {e}', { e: out.err || '' }))}</div>`); }); });
+// a person who taps an answer themselves has checked that line
+document.addEventListener('change', e => { const r = e.target.closest?.('[data-aikey]'); if (r && e.isTrusted) aiConfirm(r.dataset.aikey); });
+document.addEventListener('click', e => { const b = e.target.closest?.('.mxa'); if (!b || !e.isTrusted) return; const r = b.closest('[data-aikey]'); if (r) aiConfirm(r.dataset.aikey); });
+// Submit waits until every answer set from the voice was confirmed (Save draft does not)
+document.addEventListener('submit', e => { if (e.target?.id !== 'ed') return; const left = Object.keys(S.aiPend).filter(k => $(`[data-aikey="${cssq(k)}"]`)); if (!left.length) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const er = $('#err'); if (er) er.textContent = aw('Confirm the answers read from your voice first (highlighted lines).'); $(`[data-aikey="${cssq(left[0])}"]`)?.scrollIntoView({ block: 'center' }); }, true);
+addEventListener('hashchange', () => { S.aiPend = {}; });
+function aiDecorateChecks() { if (!aiOn() || !S.editing || !$('#ed')) return;
+  $$('#ed .ynbar, #ed .mxw .mxbar').forEach(bar => { if (bar.dataset.aiv) return; bar.dataset.aiv = '1';
+    bar.insertAdjacentHTML('beforeend', `<span class="aivw"><button type="button" class="ghost sm aimic aivoice" data-aivoice aria-pressed="false" data-lab="${esc(aw('Answer by voice'))}"><span aria-hidden="true">🎤</span> <span class="ail">${esc(aw('Answer by voice'))}</span></button><small class="sub aitip">${esc(aw('Say: “item 12 no, net damaged … item 13 yes”'))}</small></span>`); });
+  for (const k of Object.keys(S.aiPend)) { const [f, i] = k.split('#'); const row = $(`#ed tr:has(input[data-k="${cssq(f)}"][data-i="${i}"])`) || $(`#ed .mxw[data-mx="${cssq(f)}"] .mxr[data-i="${i}"]`);
+    if (row && !row.dataset.aikey) { row.classList.add('aiset'); row.dataset.aikey = k; (row.matches('tr') ? row.lastElementChild : row).insertAdjacentHTML('beforeend', `<button type="button" class="ghost sm aicf" data-aicf="${esc(k)}">${esc(aw('Confirm'))}</button>`); } } }
+
+/* ---------- readings that waited: "N readings are ready — check them" ---------- */
+function aiReadyBar() { let b = $('#aiready'); const n = AI.ready;
+  if (!n || !S.me) { b?.remove(); return; }
+  const t = n === 1 ? aw('1 reading is ready — check it') : aw('{n} readings are ready — check them', { n });
+  if (!b) { document.body.insertAdjacentHTML('beforeend', '<div id="aiready" role="status"><span></span><button type="button" class="btn sm" data-aisheet></button></div>'); b = $('#aiready'); }
+  $('span', b).textContent = t; $('button', b).textContent = aw('Check'); }
+async function aiSheetDraw() { const o = $('#aisheet'); if (!o) return; const all = (await aiQAll()).sort((a, b) => a.at - b.at), ready = all.filter(x => x.st === 'ready'), wait = all.length - ready.length;
+  const kn = { certificate: 'certificate photo', card: 'card photo', speech: 'dictation', checklist: 'checklist by voice' };
+  const item = it => { const head = `<p class="aih">${esc(aw(kn[it.kind]))} · ${esc(fmtDT(it.at))}${it.where?.label ? ' · ' + esc(it.where.label) : ''}</p>`;
+    if (it.err) return `<div class="aiqi">${head}<p class="aibad">${esc(aw('Reading failed: {e}', { e: it.err }))}</p><div class="bar"><button type="button" class="ghost sm" data-aiqdel="${esc(it.id)}">${esc(aw('Discard'))}</button></div></div>`;
+    if (it.kind === 'speech') return `<div class="aiqi">${head}${aiTxtPanel(it.res || {}, it.where?.mode || 'gen', it.where?.sel || '', it.id).replace('<div class="bar">', `<div class="bar">${it.where?.h && it.where.h !== location.hash ? `<a class="ghost sm" href="${esc(it.where.h)}" data-aiqgo>${esc(aw('Go to the form'))}</a>` : ''}`)}</div>`;
+    if (it.kind === 'checklist') { const ok = (it.res?.answers || []).filter(a => a.apply); return `<div class="aiqi">${head}<ul class="aiflds">${ok.map(a => `<li><b>${esc(aw('line {n}', { n: a.n }))}</b> ${esc(a.answer || '')}${a.note ? ' — ' + esc(aiEid(a.note)) : ''}</li>`).join('')}</ul>
+      <div class="bar"><button type="button" class="btn sm" data-aiqchk="${esc(it.id)}">${esc(aw('Put it in the field'))}</button>${it.where?.h && it.where.h !== location.hash ? `<a class="ghost sm" href="${esc(it.where.h)}" data-aiqgo>${esc(aw('Go to the form'))}</a>` : ''}<button type="button" class="ghost sm" data-aiqdel="${esc(it.id)}">${esc(aw('Discard'))}</button></div></div>`; }
+    const o2 = aiRowFrom(it.res, it.kind); return `<div class="aiqi">${head}<ul class="aiflds">${[['Name', o2.name], ['Certificate no.', o2.no], ['Issued by', o2.issuer], ['Valid from', o2.from && fmtD(o2.from)], ['Valid to', o2.to && fmtD(o2.to) + ' · ' + aiDaysTxt(aiDays(o2.to))], ['Type', o2.t && (CERT_TYPES[o2.t] || PC_TYPES[o2.t])]].filter(x => x[1]).map(([l, v]) => `<li><b>${esc(aw(l))}:</b> <bdi>${esc(v)}</bdi></li>`).join('')}</ul>
+      <div class="bar"><button type="button" class="btn sm" data-aiqrow="${esc(it.id)}">${esc(aw('Use in the open dialog'))}</button><button type="button" class="ghost sm" data-aiqcopy="${esc(it.id)}">${esc(aw('Copy'))}</button><button type="button" class="ghost sm" data-aiqdel="${esc(it.id)}">${esc(aw('Discard'))}</button></div></div>`; };
+  $('.aiqs', o).innerHTML = ready.map(item).join('') + (wait ? `<p class="sub">${esc(aw('{n} waiting to be read', { n: wait }))}</p>` : '');
+  if (!ready.length && !wait) aiSheetClose(); }
+function aiSheetClose() { $('#aisheet')?.remove(); if (!$('#asdlg') && !$('#route') && !$('#rtpop')) document.documentElement.classList.remove('lock'); }
+document.addEventListener('click', async e => { const t = e.target;
+  if (t.closest?.('[data-aisheet]')) { aiSheetClose(); document.body.insertAdjacentHTML('beforeend', `<div id="aisheet" role="dialog" aria-modal="true"><div class="rtp-card"><div class="rtp-h"><b>${esc(aw('Readings ready'))}</b><button type="button" class="ghost sm" data-aisx aria-label="${esc(aw('Close'))}">✕</button></div><div class="aiqs"></div></div></div>`); aiSheetDraw(); return; }
+  if (t.closest?.('[data-aisx]') || t.id === 'aisheet') { aiSheetClose(); return; }
+  if (t.closest?.('[data-aiqgo]')) { setTimeout(aiSheetClose, 0); return; }
+  const id = t.closest?.('[data-aiqdel],[data-aiqrow],[data-aiqcopy],[data-aiqchk]'); if (!id) return; const d = id.dataset, qid = d.aiqdel || d.aiqrow || d.aiqcopy || d.aiqchk, it = (await aiQAll()).find(x => x.id === qid); if (!it) return;
+  if (d.aiqdel) { await aiQDel(qid); aiCount(); aiSheetDraw(); return; }
+  if (d.aiqcopy) { const o = aiRowFrom(it.res, it.kind); try { await navigator.clipboard.writeText([o.name, o.no, o.issuer, o.from, o.to].filter(Boolean).join('\n')); toast(aw('Copied')); } catch {} return; }
+  if (d.aiqrow) { const D = S.asDlg; if (!D || !$('#asdlg')) { toast(aw('Open the register dialog of this item first.'), 1); return; } asDlgGrab(); const i = Math.min(it.where?.i || 0, D.rows.length - 1);
+    if (i < 0) return; aiApplyRow(D, i, it.res, it.kind); asDrawDlg(); await aiQDel(qid); aiCount(); aiSheetClose(); return; }
+  if (d.aiqchk) { const host = it.where?.k && ($(`#ed .mxw[data-mx="${cssq(it.where.k)}"]`) || $(`#ed input[data-k="${cssq(it.where.k)}"]`)?.closest('.fld')); if (!host || S.draft?.form !== it.where.form) { toast(aw('The field is not on this screen — open the form and tap again.'), 1); return; }
+    if (host.matches('.mxw') && it.where.col && host.dataset.on !== it.where.col) $(`.mxcol[data-mxcol="${cssq(it.where.col)}"]`, host)?.click();
+    aiApplyChecklist(host, it.res); await aiQDel(qid); aiCount(); aiSheetClose(); } });
+
+/* ---------- 6. More: "My dictation language" and "AI reading: on / off since …" ---------- */
+const aiWhen = t => t ? fmtDT(Date.parse(t)) : '';
+function aiStatusTxt() { if (!AI.row) return aw('off'); return AI.row.status === 'up' ? aw('on') : aw('off since {t}', { t: aiWhen(AI.row.started_at || AI.row.seen_at) }); }
+function aiDecorateMore() { const lr = $('.morep [data-lang]')?.closest('.mrow'); if (!lr || $('#aimore') || !aiOn()) return; const l = aiMyLang();
+  lr.insertAdjacentHTML('afterend', `<div id="aimore"><label class="mrow"><span>${esc(aw('My dictation language'))}</span><select id="ai_lang"><option value=""></option>${[['ar', 'Arabic'], ['hi', 'Hindi'], ['ur', 'Urdu'], ['en', 'English']].map(([k, n]) => `<option value="${k}" ${k === l ? 'selected' : ''}>${esc(aw(n))}</option>`).join('')}</select></label>
+    <div class="mrow"><span>${esc(aw('AI reading'))}</span><b class="pos" id="ai_st">${esc(aiStatusTxt())}${AI.waiting ? ' · ' + esc(aw('{n} waiting to be read', { n: AI.waiting })) : ''}</b></div></div>`); }
+document.addEventListener('change', async e => { if (e.target?.id !== 'ai_lang') return; const l = e.target.value || null, n = { ar: 'Arabic', hi: 'Hindi', ur: 'Urdu', en: 'English' }[l] || '';
+  const { error } = await S.sb.rpc('ai_set_lang', { p_lang: l });
+  if (error && !rpcMissing(error)) { toast(error.message, 1); return; }
+  if (error) { try { l ? localStorage.setItem('gcc-ai-lang-' + S.me, l) : localStorage.removeItem('gcc-ai-lang-' + S.me); } catch {} }   // a database without 29: this phone remembers it
+  else if (S.members[S.me]) { if (l) S.members[S.me].aiLang = l; else delete S.members[S.me].aiLang; }
+  toast(aw('Saved: you dictate in {l}', { l: aw(n) })); });
+
+/* ---------- 7. the AI server card for department heads (#admin) ---------- */
+async function aiAdminCard() { const host = $('.adhub')?.parentElement; if (!host || !S.admin || $('#aicard', host) || !$('.adtiles', host)) return;
+  $('.adtiles', host).insertAdjacentHTML('afterend', '<div class="band" id="aicard"><h2></h2><p class="sub"></p><div class="aikv" role="status"></div></div>');
+  const c = $('#aicard', host); $('h2', c).textContent = aw('AI server'); $('.sub', c).textContent = aw('Reads certificates and cards, and turns speech into text. It runs on the company machine.');
+  await aiReadRow(); const h = await aiHealth(true), row = AI.row, kv = $('.aikv', c); if (!kv) return; const up = !!h?.ok;
+  if (!row) { kv.innerHTML = `<p class="aist off"><b>${esc(aw('Offline'))}</b> · ${esc(aw('Not set up yet — the database has no AI address.'))}</p>`; return; }
+  const q = h?.queue || {}, nq = (q.ocr || 0) + (q.speech || 0);
+  kv.innerHTML = `<p class="aist ${up ? 'on' : 'off'}"><b>${esc(aw(up ? 'Online' : 'Offline'))}</b> · ${esc(aw('since {t}', { t: aiWhen(row.started_at) || '—' }))}${!up && row.status === 'up' ? ' · ' + esc(aw('The address is published, but the server does not answer.')) : ''}</p>
+    <dl><dt>${esc(aw('Waiting now'))}</dt><dd id="ai_q">${up ? `<b>${nq}</b> · ${esc(aw('{a} photos · {b} recordings', { a: q.ocr || 0, b: q.speech || 0 }))}` : '—'}</dd>
+    <dt>${esc(aw('Version'))}</dt><dd dir="ltr">${esc(h?.version || row.version || '—')}</dd><dt>${esc(aw('Last heard'))}</dt><dd>${esc(aiWhen(row.seen_at) || '—')}</dd></dl>`; }
+
+/* ---------- one decorator for every screen (screens redraw: whatever was added comes back) ---------- */
+let aiDecT = 0;
+function aiDecorate() { aiDecT = 0; if (!S.me) return; aiInit(); try { aiDecorateDlg(); aiDecorateMics(); aiDecorateChecks(); aiDecorateMore(); if (/^admin$/.test(route())) aiAdminCard(); } catch (e) { console.warn('ai', e); } }
+new MutationObserver(() => { if (!aiDecT) aiDecT = 1, queueMicrotask(aiDecorate); }).observe(document.documentElement, { childList: true, subtree: true });
+document.head.insertAdjacentHTML('beforeend', `<style id="aicss">
+.aimicw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;grid-column:1/-1}
+.aimic,.aiscan{min-height:44px;min-width:44px;display:inline-flex;align-items:center;gap:6px}
+.aimic.rec{background:#c62828;color:#fff;border-color:#c62828;animation:aipulse 1.2s infinite}
+@keyframes aipulse{50%{box-shadow:0 0 0 6px rgba(198,40,40,.25)}}
+.aitip{font-size:12px}
+.aipan{grid-column:1/-1;width:100%;margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid light-dark(#cfd8e3,#3a4654);background:light-dark(#f4f8fc,#1d2630);font-size:14px}
+.aipan .bar{margin-top:8px;flex-wrap:wrap}.aipan .bar button,.aipan .bar a{min-height:44px}
+.aipan.aiwait{border-color:#e0a800;background:light-dark(#fff8e1,#3a3220)}.aipan.aibad,.aibad{color:light-dark(#b71c1c,#ff8a80)}
+.aipan.aiok{border-color:#2e7d32}
+.aih{font-weight:600;margin:0 0 6px}.aimt{color:light-dark(#8a6d00,#ffd54f)}
+.aicols{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.aio,.aie{margin:0;white-space:pre-wrap;font-size:16px;line-height:1.5}.aie{opacity:.9}
+.ailow{color:#888;text-decoration:underline dotted}
+.aiflds{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}.aif.got b{color:light-dark(#1b5e20,#a5d6a7)}
+.aisrc{display:block;font-size:12px;opacity:.75;unicode-bidi:plaintext}
+.aiexp{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:8px 10px;border-radius:8px;margin:4px 0 8px;background:light-dark(#e8f5e9,#1b3020)}
+.aiexp b{font-size:24px}.aiexp em{font-style:normal;font-weight:700}.aiexp.warn{background:light-dark(#fff3e0,#3a2a10)}.aiexp.bad{background:light-dark(#ffebee,#3a1a1a)}
+.aiuns{color:light-dark(#8a4b00,#ffcc80);margin:6px 0}
+.aidone{color:#2e7d32;font-weight:700}
+.aispin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-inline-end:8px;vertical-align:-3px;animation:aispin .8s linear infinite}
+@keyframes aispin{to{transform:rotate(1turn)}}
+tr.aiset td,.mxr.aiset{background:light-dark(#fff59d,#5a5320)!important}
+.aicf{min-height:44px;margin-inline-start:6px}.ainote{grid-column:1/-1;font-size:13px;margin-top:4px}
+input.aiopen{outline:2px solid #e0a800}
+.aivw{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+#aiready{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#1c2126;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#aiready button{min-height:44px}
+@media (min-width:900px){#aiready{inset-inline:auto 24px;bottom:24px;max-width:420px}}
+#aisheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#aisheet .rtp-card{max-height:85vh;overflow:auto;width:min(640px,100%)}
+.aiqi{border-top:1px solid light-dark(#e0e6ee,#33404d);padding:10px 0}
+#aicard .aist.on b{color:#2e7d32}#aicard .aist.off b{color:#c62828}
+#aicard dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0 0}#aicard dt{opacity:.7}#aicard dd{margin:0}
+@media (prefers-reduced-motion:reduce){.aimic.rec,.aispin{animation:none}}
+</style>`);
+window.__ai = { AI, aiReadRow, aiHealth, aiFlush, aiQAll, aiCount, aiRun, aw, aiMyLang, aiEid };   // for tests
 
 /* ===== THE GLOSSARY in Arabic and Hindi — one word for each thing, in every language (docs/GLOSSARY.md is the same table, with what each
    word means and where it is used). The English words live where the app writes them, each in ONE place:
