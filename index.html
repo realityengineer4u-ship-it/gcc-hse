@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '613d24a54aa9';
+const BUILD = 'a7fc1d98f7d1';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11906,7 +11906,7 @@ function chTurns() { const out = [];
     out.push({ role: m.who === 'me' ? 'user' : 'assistant', content: String(t).slice(0, 1400) }); }
   const k = out.slice(-30); let n = 0, i = k.length; while (i > 0 && n + k[i - 1].content.length <= 14000) { n += k[i - 1].content.length; i--; } return k.slice(Math.min(i, k.length - 1)); }
 // a command the model suggests in quotes ("approve GS389-HWP-0004") becomes a key: a tap sends it as the person's own message — the rules then make the card
-const chCmdOk = c => { if (/&lt;|<number>|&gt;/.test(c)) return false; if (/[A-Z]{2,}[\w]*-\d/.test(c)) return true; try { const x = chRoute(c.replace(/&amp;/g, '&'), chLang(c)); return !!x && x.tool === 'draft_form' && !!x.args.form; } catch { return false; } };
+const chCmdOk = c => { if (/&lt;|<number>|&gt;/.test(c)) return false; if (/[A-Z]{2,}[\w]*-\d/.test(c)) return true; try { const x = chRoute(c.replace(/&amp;/g, '&'), chLang(c)); return (!!x && x.tool === 'draft_form' && !!x.args.form) || (CHF_START.test(chFold(c)) && !!chForm(c)); } catch { return false; } };
 const chMd = s => esc(s).replace(/(?:&quot;|“|"|«)([^"“”«»<>\n]{4,120}?)(?:&quot;|”|"|»)/g, (m, c) => chCmdOk(c) ? `<button type="button" class="chip chex chcmd" data-chex="${c}">${c}</button>` : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
 async function chTalk(m, fb) { let got = '', last = 0; const c = new AbortController(), tm = setTimeout(() => c.abort(), 60000);
   const paint = force => { const now = performance.now(); if (!force && now - last < 60) return; last = now; m.text = got; const el = $(`#chat [data-chmid="${m.id}"] p`);
@@ -12127,6 +12127,115 @@ function chGoRec(id, note) { chClose(); location.hash = '#rec-' + id; let n = 0;
     b.closest('.band')?.scrollIntoView({ block: 'center' }); b.classList.add('chflash'); setTimeout(() => b.classList.remove('chflash'), 2600); };
   setTimeout(go, 120); }
 
+/* ---------- 13b. fill a form by talking: the chat asks the form's own questions one by one, then opens the editor with every answer in it ----------
+   Owner (20 Dec): "fill the form for me and ask me about everything here". Code asks and reads the answers (no model): the form's own labels and options,
+   dates / times / numbers read by code, options matched to the form's own words. Nothing is sent: the person reviews, picks the signers and submits in the editor. */
+const CHF = {
+  start: { en: 'OK — I\'ll ask you the {title} questions one by one. Tap a key or type the answer; "skip" leaves one empty, "done" opens the form with what we have.', ar: 'تمام — هسألك أسئلة {title} واحد واحد. دوس على زرار أو اكتب الإجابة؛ «تخطي» تسيبها فاضية، «خلاص» يفتح الفورم باللي اتملى.', hi: 'ठीक है — मैं {title} के सवाल एक-एक करके पूछूँगा। बटन दबाएँ या जवाब लिखें; "skip" खाली छोड़ता है, "done" फ़ॉर्म खोलता है।', ur: 'ٹھیک ہے — میں {title} کے سوال ایک ایک کر کے پوچھوں گا۔ بٹن دبائیں یا جواب لکھیں؛ "skip" خالی چھوڑتا ہے، "done" فارم کھولتا ہے۔' },
+  h_d: { en: 'Write the date (today, tomorrow, 22/12 …)', ar: 'اكتب التاريخ (النهارده، بكرة، 22/12 …)', hi: 'तारीख़ लिखें (आज, कल, 22/12 …)', ur: 'تاریخ لکھیں (آج، کل، 22/12 …)' },
+  h_tm: { en: 'Write the time (08:00, 3 pm …)', ar: 'اكتب الوقت (08:00، 3 العصر …)', hi: 'समय लिखें (08:00, 3 pm …)', ur: 'وقت لکھیں (08:00، 3 pm …)' },
+  h_n: { en: 'Write a number', ar: 'اكتب رقم', hi: 'संख्या लिखें', ur: 'نمبر لکھیں' },
+  h_t: { en: 'Write the answer', ar: 'اكتب الإجابة', hi: 'जवाब लिखें', ur: 'جواب لکھیں' },
+  h_pick: { en: 'Pick one', ar: 'اختار واحد', hi: 'एक चुनें', ur: 'ایک چنیں' },
+  h_chk: { en: 'Pick one, or write several separated by commas', ar: 'اختار، أو اكتب أكتر من واحد بينهم فاصلة', hi: 'एक चुनें, या कई कॉमा से लिखें', ur: 'ایک چنیں، یا کئی کوما سے لکھیں' },
+  now: { en: 'Now: {v} — keep it with "ok" or write another', ar: 'دلوقتي: {v} — «تمام» تسيبها، أو اكتب غيرها', hi: 'अभी: {v} — "ok" रखें या दूसरा लिखें', ur: 'ابھی: {v} — "ok" رکھیں یا دوسرا لکھیں' },
+  again: { en: 'I didn\'t get that for this question — tap a key, or write "skip".', ar: 'مش فاهم الإجابة دي للسؤال ده — دوس على زرار، أو اكتب «تخطي».', hi: 'इस सवाल का जवाब समझ नहीं आया — बटन दबाएँ या "skip" लिखें।', ur: 'اس سوال کا جواب سمجھ نہیں آیا — بٹن دبائیں یا "skip" لکھیں۔' },
+  k_skip: { en: 'Skip', ar: 'تخطي', hi: 'छोड़ें', ur: 'چھوڑیں' },
+  k_done: { en: 'Done — open the form', ar: 'خلاص — افتح الفورم', hi: 'हो गया — फ़ॉर्म खोलें', ur: 'ہو گیا — فارم کھولیں' },
+  k_fill: { en: 'Fill it with me here', ar: 'املاه معايا هنا', hi: 'यहीं मेरे साथ भरें', ur: 'یہیں میرے ساتھ بھریں' },
+  k_open: { en: 'Open the form with these', ar: 'افتح الفورم بالبيانات دي', hi: 'इन जानकारियों के साथ फ़ॉर्म खोलें', ur: 'ان معلومات کے ساتھ فارم کھولیں' },
+  k_ask: { en: 'Ask me one by one', ar: 'اسألني سؤال سؤال', hi: 'एक-एक करके पूछो', ur: 'ایک ایک کر کے پوچھو' },
+  k_ally: { en: 'All {v}', ar: 'كله {v}', hi: 'सब {v}', ur: 'سب {v}' },
+  intro: { en: 'Fill it in here — what you wrote is already in. Signers, photos and tables are in the form itself.', ar: 'املاه هنا على طول — اللي كتبته اتحط خلاص. مين يوقّع والصور والجداول في الفورم نفسه.', hi: 'यहीं भरें — आपने जो लिखा वो भर दिया है। साइन करने वाले, फ़ोटो और टेबल फ़ॉर्म में ही हैं।', ur: 'یہیں بھریں — آپ نے جو لکھا وہ بھر دیا ہے۔ سائن کرنے والے، تصاویر اور ٹیبل فارم میں ہی ہیں۔' },
+  opened: { en: 'The form is open with what you entered. Check it, see "Who signs this", then Submit.', ar: 'فتحتلك الفورم باللي دخلته. راجعه، وشوف «مين يوقّع»، وبعدين ابعت.', hi: 'आपकी जानकारी के साथ फ़ॉर्म खुल गया। जाँचें, "कौन साइन करेगा" देखें, फिर सबमिट करें।', ur: 'آپ کی معلومات کے ساتھ فارم کھل گیا۔ دیکھیں، "کون سائن کرے گا" چیک کریں، پھر سبمٹ کریں۔' },
+  k_ok: { en: 'OK', ar: 'تمام', hi: 'ठीक', ur: 'ٹھیک' },
+  k_today: { en: 'Today', ar: 'النهارده', hi: 'आज', ur: 'آج' }, k_tom: { en: 'Tomorrow', ar: 'بكرة', hi: 'कल', ur: 'کل' },
+  k_rest: { en: 'All the rest {v}', ar: 'الباقي كله {v}', hi: 'बाकी सब {v}', ur: 'باقی سب {v}' },
+  end: { en: 'Done: {n} answers are in the form. Check it, see "Who signs this", then Submit — nothing is sent until you do.', ar: 'خلصنا: {n} إجابة اتحطت في الفورم. راجعها، وشوف «مين يوقّع»، وبعدين ابعت — مفيش حاجة بتتبعت غير لما تدوس إرسال.', hi: 'हो गया: {n} जवाब फ़ॉर्म में भरे। जाँचें, "कौन साइन करेगा" देखें, फिर सबमिट करें।', ur: 'ہو گیا: {n} جواب فارم میں بھر دیے۔ دیکھیں، "کون سائن کرے گا" چیک کریں، پھر سبمٹ کریں۔' },
+  left: { en: 'Still empty and required: {v}.', ar: 'لسه فاضي ومطلوب: {v}.', hi: 'अभी खाली और ज़रूरी: {v}.', ur: 'ابھی خالی اور ضروری: {v}.' },
+  editor: { en: 'In the form itself: {v}.', ar: 'في الفورم نفسه: {v}.', hi: 'फ़ॉर्म में ही: {v}.', ur: 'فارم میں ہی: {v}.' },
+};
+const chF = (k, L, p = {}) => ((CHF[k] || {})[L] || CHF[k].en).replace(/\{(\w+)\}/g, (m, x) => p[x] ?? '');
+const CHF_STOP = /^(done|stop|finish|enough|open( the)? form|خلاص|كفايه|كفاية|بس كده|بس|افتح الفورم|خلاص افتح الفورم|خلاص — افتح الفورم|हो गया|बस|ہو گیا|بس)/i, CHF_SKIP = /^(skip|next|pass|-|تخطي|تخطى|سيبها|سيبه|بعده|اللي بعده|مش عارف|معرفش|छोड़ें|छोड़ो|अगला|چھوڑیں|اگلا)\s*[.!]?$/i;
+const CHF_START = /(املا|املأ|املي|اكتب(ه|ها)? لي|عبي|عبّي|اسألني|اسالني|سالني|سألني|fill (it|the|this|in|out)|ask me|भर दो|भरो|मुझसे पूछो|بھر دو|مجھ سے پوچھو)/i;
+const CHF_PARTY = new Set(['contractor', 'consultant', 'employer', 'pmc', 'client']);
+const CHF_YES = /^(yes|y|ok|okay|ايوه|أيوه|ايوة|اه|آه|نعم|تمام|موجود|اوك|حاضر|हाँ|हां|جی|ہاں|ٹھیک)$/i, CHF_NO = /^(no|n|لا|لأ|لاء|مش موجود|مفيش|नहीं|نہیں)$/i, CHF_NA = /^(na|n\/a|n\.a\.?|not applicable|لا ينطبق|غير مطبق|مش تبعنا|مالوش لازمة|لا يوجد|लागू नहीं|لاگو نہیں)$/i;
+function chFillQueue(f) { const q = [];
+  for (const s of f.sec) { let prev = null; for (const [k, label, t, o = {}] of s.f) {
+    if (['info', 'calc', 'grid', 'body', 'mx'].includes(t) || CHF_PARTY.has(k)) { if (t !== 'info' && t !== 'calc') q.push({ k, label, t, sec: s.h, later: 1 }); continue; }
+    const spec = /\(specify\)|— other|— others/i.test(label) && prev && /chk|sel/.test(prev.t) ? prev.k : null;
+    if (t === 'yn') { (o.items || []).forEach((it, i) => { if (it[0] !== '#') q.push({ k, i, t: 'yni', label: it, sec: s.h, opts: o.g[0], grp: k }); }); prev = null; continue; }
+    q.push({ k, label, t, sec: s.h, req: !!o.req, opts: t === 'yesno' ? ['Yes', 'No'] : o.o || null, spec }); prev = { k, t }; } }
+  return q; }
+function chFillOk(F, x) { if (x.later) return false; if (!x.spec) return true; const v = F.data[x.spec]; return (Array.isArray(v) ? v : [v]).some(y => /^other/i.test(String(y || ''))); }
+function chFillOpt(text, opts) { const t = chFold(text).trim(), n = chDig(text).trim(); if (/^\d{1,2}$/.test(n) && opts[+n - 1]) return opts[+n - 1];
+  let hit = opts.find(o => chFold(o) === t) || opts.find(o => t.length > 2 && chFold(o).includes(t)) || opts.find(o => chFold(o).length > 2 && t.includes(chFold(o))); if (hit) return hit;
+  const pick = rx => opts.find(o => rx.test(o)); if (CHF_YES.test(t)) return pick(/^(yes|ok|good|sound|✓)$/i); if (CHF_NO.test(t)) return pick(/^(no|bad|not ok|✗|x)$/i); if (CHF_NA.test(t)) return pick(/^(na|n\/a)$/i); return null; }
+function chFillTime(text) { const t = chDig(text).toLowerCase(); let m = t.match(/\b(\d{1,2})[:.](\d{2})\b/), h, mi = 0; if (m) { h = +m[1]; mi = +m[2]; } else { m = t.match(/\b(\d{1,2})\b/); if (!m) return null; h = +m[1]; }
+  if (/pm|م\b|مساء|العصر|المغرب|بالليل|الضهر|الظهر|بعد الظهر|शाम|रात|دوپہر|شام|رات/.test(t) && h < 12 && !(h === 12)) h += /الضهر|الظهر/.test(t) && h >= 11 ? 0 : 12;
+  if (/am|ص\b|صباح|الصبح|सुबह|صبح/.test(t) && h === 12) h = 0; return h < 24 && mi < 60 ? String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') : null; }
+function chFillAsk(F) { const L = F.lang, q = F.q, x = q[F.i], tot = q.filter(y => !y.later).length, n = q.slice(0, F.i + 1).filter(y => !y.later).length;
+  const cur = x.t === 'yni' ? F.data[x.k]?.[x.i]?.g?.[0] : F.data[x.k], has = cur != null && cur !== '' && !(Array.isArray(cur) && !cur.length);
+  const head = (x.t === 'yni' ? x.sec + ' · ' + (x.i + 1) : x.sec) + ` (${n}/${tot})`, keys = [];
+  let hint = x.t === 'd' ? chF('h_d', L) : x.t === 'tm' ? chF('h_tm', L) : x.t === 'n' ? chF('h_n', L) : x.t === 'chk' ? chF('h_chk', L) : x.opts ? chF('h_pick', L) : chF('h_t', L);
+  if (has) { hint = chF('now', L, { v: Array.isArray(cur) ? cur.join(', ') : cur }); keys.push(chF('k_ok', L)); }
+  if (x.t === 'd') keys.push(chF('k_today', L), chF('k_tom', L)); if (x.opts) keys.push(...x.opts);
+  if (x.t === 'yni') keys.push(chF('k_rest', L, { v: x.opts[0] })); keys.push(chF('k_skip', L), chF('k_done', L));
+  return { kind: 'ask', text: head + '\n' + x.label + (x.req ? ' *' : '') + '\n' + hint, keys, fill: 1, lang: L, links: [] }; }
+function chFillNext(F) { F.i++; while (F.i < F.q.length && !chFillOk(F, F.q[F.i])) F.i++; return F.i < F.q.length ? chFillAsk(F) : chFillEnd(F); }
+function chFillStart(fid, proj, L, data0) { const f = FORM[fid]; if (!f) return null; const c = chBuild('draft_form', { form: fid, project: proj || null });
+  if (c.error) return { ...chCardOut(c, L, { tool: 'draft_form', args: { form: fid, project: proj || null } }), lang: L };
+  const data = {}; f.sec.forEach(s => s.f.forEach(([k, , t, o = {}]) => { if (o.def) data[k] = o.def; if (t === 'd' && ['date', 'vdate', 'ddate'].includes(k)) data[k] = chToday(); })); Object.assign(data, c.fields || {}, data0 || {});
+  const F = CHAT.fill = { form: fid, proj: c.project, data, q: chFillQueue(f), i: -1, lang: L, n: 0, at: Date.now() }; const a = chFillNext(F);
+  return { ...a, text: chF('start', L, { title: f.title }) + '\n\n' + a.text }; }
+function chFillNorm(f, d0) { const d = JSON.parse(JSON.stringify(d0)); for (const s of f.sec) for (const [k, , t, o = {}] of s.f) if (t === 'yn' && d[k]) d[k] = (o.items || []).map((_, i) => d[k][i] || { g: o.g.map(() => '') }); return d; }
+function chFillOpen(fid, proj, d, L) { setTimeout(() => chExec({ id: 'fill' + (++CHAT.seq) + '-' + Math.random().toString(36).slice(2, 8), uid: S.me, at: Date.now(), tool: 'draft_form', exec: { fn: 'newDraft', form: fid, proj, data: d } }, { tap: true, lang: L, fill: 1 }), 1200); }
+function chFillEnd(F) { const f = FORM[F.form], L = F.lang, d = chFillNorm(f, F.data); CHAT.fill = null;
+  const left = (typeof missingAt === 'function' ? missingAt(f, d) : []).map(x => x.label || x.msg).filter(Boolean).slice(0, 6), later = [...new Set(F.q.filter(x => x.later && !CHF_PARTY.has(x.k)).map(x => x.label))].slice(0, 5);
+  const lines = [chF('end', L, { n: F.n })]; if (left.length) lines.push(chF('left', L, { v: left.join(', ') })); if (later.length) lines.push(chF('editor', L, { v: later.join(', ') }));
+  chFillOpen(F.form, F.proj, d, L);
+  return { kind: 'done', text: lines.join('\n'), lang: L, links: [] }; }
+// one answer: the question stays until it is answered, skipped or "done"
+function chFillStep(text) { const F = CHAT.fill, x = F.q[F.i], L = F.lang, t = String(text).trim(), tf = chFold(t).trim();
+  if (CHF_STOP.test(tf) || tf === chFold(chF('k_done', L))) return chFillEnd(F);
+  if (CHF_SKIP.test(tf) || tf === chFold(chF('k_skip', L))) return chFillNext(F);
+  const cur = x.t === 'yni' ? F.data[x.k]?.[x.i]?.g?.[0] : F.data[x.k]; if (cur != null && cur !== '' && (tf === chFold(chF('k_ok', L)) || (CHF_YES.test(tf) && !x.opts))) return chFillNext(F);
+  let v = null;
+  if (x.t === 'yni') { const rest = chFold(chF('k_rest', L, { v: x.opts[0] })); if (tf === rest || /^(all|كله|الباقي|باقي|बाकी सब|باقی سب)/.test(tf) && /yes|ايوه|نعم|تمام|हाँ|ہاں/i.test(tf)) {
+      const arr = F.data[x.k] = F.data[x.k] || []; let j = F.i; while (j < F.q.length && F.q[j].k === x.k && F.q[j].t === 'yni') { const y = F.q[j]; if (!arr[y.i]?.g?.[0]) { arr[y.i] = { g: [x.opts[0]] }; F.n++; } j++; } F.i = j - 1; return chFillNext(F); }
+    v = chFillOpt(t, x.opts); if (v) { (F.data[x.k] = F.data[x.k] || [])[x.i] = { g: [v] }; F.n++; return chFillNext(F); } }
+  else if (x.t === 'd') v = tf === chFold(chF('k_today', L)) ? chToday() : tf === chFold(chF('k_tom', L)) ? chAdd(chToday(), 1) : chFindDue(t) || chFindDate(t);
+  else if (x.t === 'tm') v = chFillTime(t);
+  else if (x.t === 'n') { const m = chDig(t).match(/-?\d+(?:[.,]\d+)?/); v = m ? m[0].replace(',', '.') : null; }
+  else if (x.t === 'chk') { const parts = t.split(/\s*(?:,|،|\+|\/| and | و | aur | اور )\s*/).filter(Boolean), got = parts.map(p => chFillOpt(p, x.opts)).filter(Boolean); v = got.length ? [...new Set([...(F.data[x.k] || []), ...got])] : null; }
+  else if (x.opts) v = chFillOpt(t, x.opts);
+  else v = t.length ? t.slice(0, x.t === 'ta' ? 2000 : 300) : null;
+  if (v == null) { const a = chFillAsk(F); return { ...a, text: chF('again', L) + '\n\n' + a.text }; }
+  F.data[x.k] = v; F.n++; return chFillNext(F); }
+// the form itself inside the chat (owner: "no need to ask — a way to enter it inside the chat"): the form's own boxes (fieldHTML of the editor), already holding
+// what the message said; what is typed is kept on the message (collect); "Open the form" hands it all to the editor, where the signers, photos and tables are
+const CHF_SKIPT = ['grid', 'mx', 'body', 'calc'];
+function chFormMsg(fid, proj, L, data0) { const f = FORM[fid]; if (!f) return null; const c = chBuild('draft_form', { form: fid, project: proj || null });
+  if (c.error) return { ...chCardOut(c, L, { tool: 'draft_form', args: { form: fid, project: proj || null } }), lang: L };
+  const data = {}; f.sec.forEach(s => s.f.forEach(([k, , t, o = {}]) => { if (o.def) data[k] = o.def; if (t === 'd' && ['date', 'vdate', 'ddate'].includes(k)) data[k] = chToday(); })); Object.assign(data, c.fields || {}, data0 || {});
+  CHAT.fill = null; return { kind: 'form', text: chF('intro', L), lang: L, links: [], form: { fid, proj: c.project, data, open: f.sec.map((x, i) => i === 0 || x.f.some(fd => fd[3]?.req && fd[2] !== 'grid' && fd[2] !== 'mx') ? i : -1).filter(i => i >= 0) } }; }
+function chFormHTML(m) { const F = m.form, f = FORM[F.fid], L = m.lang || 'en', dir = chDir(L);
+  if (!f) return ''; if (m.state) return `<div class="chm bot ok" dir="${dir}"><p>${esc(m.res || '').replace(/\n/g, '<br>')}</p></div>`;
+  const has = (k, t) => { const v = F.data[k]; return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== ''; };
+  const secs = f.sec.map((s, i) => { const fl = s.f.filter(([k, , t]) => !CHF_SKIPT.includes(t) && !CHF_PARTY.has(k) && t !== 'info'); if (!fl.length) return '';
+    const plain = fl.filter(x => x[2] !== 'yn'), n = plain.filter(([k, , t]) => has(k, t)).length, yn = fl.filter(x => x[2] === 'yn');
+    return `<details class="chfs" data-chsi="${i}" ${(F.open || []).includes(i) ? 'open' : ''}><summary>${esc(s.h)} <span class="sub">${plain.length ? n + '/' + plain.length : ''}</span></summary><div class="flds">${fl.map(fd => fieldHTML(fd, F.data, false, false)).join('')}${yn.map(([k, , , o]) => `<button type="button" class="ghost sm" data-chally="${esc(k)}">${esc(chF('k_ally', L, { v: o.g[0][0] }))}</button>`).join('')}</div></details>`; }).join('');
+  return `<div class="chm bot chfm" data-chform="${m.id}"><p dir="${dir}">${esc(m.text || '')}</p><p class="chct" dir="ltr">${esc(f.title)} · ${esc(F.proj || '')}</p><div dir="ltr">${secs}</div>
+    <div class="bar chkeys"><button type="button" class="btn" data-chfo="${m.id}">${esc(chF('k_open', L))}</button><button type="button" class="ghost" data-chfq="${m.id}">${esc(chF('k_ask', L))}</button></div></div>`; }
+function chFormKeep(box) { const m = CHAT.msgs.find(x => x.id === box.dataset.chform); if (!m?.form) return null; m.form.data = collect(box, FORM[m.form.fid], m.form.data);
+  m.form.open = $$('details.chfs[open]', box).map(e => +e.dataset.chsi); chMemSave(); return m; }
+// "fill it with me" — the form of the last draft card, or the form the message names
+function chFillTrigger(text, L) { if (!CHF_START.test(chFold(text))) return null;
+  const fid0 = chForm(text); let card = null; for (let i = CHAT.msgs.length - 1; i >= 0 && !card; i--) { const m = CHAT.msgs[i]; if (m.card?.tool === 'draft_form' && m.card.form) card = m; }
+  const fid = fid0 || card?.card.form; if (!fid) return null; if (card && card.card.form === fid && !card.state) { card.state = 'cancelled'; card.res = chF('start', L, { title: FORM[fid].title }).split(/[—–-]/)[0].trim(); }
+  const pj = (card?.card.form === fid ? card.card.project : null) || chEnt(text).projects[0] || null;
+  return /سؤال سؤال|واحد واحد|one by one|एक-एक|ایک ایک/.test(chFold(text)) ? chFillStart(fid, pj, L) : chFormMsg(fid, pj, L, card?.card.form === fid ? card.card.fields : null); }
+
 /* ---------- 14. the chat sheet: phone first, a key in the top bar of every screen ---------- */
 const CHAT = { open: false, msgs: [], busy: false, seq: 0, mode: 'hybrid', used: new Set(), cards: new Map(), ctx: null, hand: null };
 const CH_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>';
@@ -12136,10 +12245,10 @@ const chOn = () => !!(S.me && S.ready && typeof approved === 'function' && appro
 const chMemKey = () => 'gcc-chat-' + (S.me || ''), CH_KEEP = 3 * 864e5;
 let chMemT = 0;
 function chMemSave() { clearTimeout(chMemT); chMemT = setTimeout(() => { try { if (!S.me) return;
-  const keep = CHAT.msgs.filter(m => m.kind !== 'wait' && (m.text || '').trim()).slice(-60).map(m => ({ who: m.who, kind: m.kind === 'card' ? 'answer' : m.kind, text: m.text, lines: m.lines, links: m.links, lang: m.lang }));
-  localStorage.setItem(chMemKey(), JSON.stringify({ at: Date.now(), msgs: keep })); } catch {} }, 400); }
+  const keep = CHAT.msgs.filter(m => m.kind !== 'wait' && (m.text || '').trim()).slice(-60).map(m => ({ who: m.who, kind: m.kind === 'card' ? 'answer' : m.kind, text: m.text, lines: m.lines, links: m.links, lang: m.lang, keys: m.keys, form: m.form, state: m.kind === 'form' ? m.state : undefined, res: m.kind === 'form' ? m.res : undefined }));
+  localStorage.setItem(chMemKey(), JSON.stringify({ at: Date.now(), msgs: keep, fill: CHAT.fill && Date.now() - CHAT.fill.at < 864e5 ? CHAT.fill : null })); } catch {} }, 400); }
 function chMemLoad() { if (CHAT.loaded === S.me) return; CHAT.loaded = S.me; try { const j = JSON.parse(localStorage.getItem(chMemKey()) || 'null');
-  if (j && Date.now() - j.at < CH_KEEP && Array.isArray(j.msgs) && !CHAT.msgs.length) CHAT.msgs = j.msgs.map(m => ({ ...m, id: 'm' + (++CHAT.seq) })); else if (j && Date.now() - j.at >= CH_KEEP) localStorage.removeItem(chMemKey()); } catch {} }
+  if (j && Date.now() - j.at < CH_KEEP && Array.isArray(j.msgs) && !CHAT.msgs.length) { CHAT.msgs = j.msgs.map(m => ({ ...m, id: 'm' + (++CHAT.seq) })); if (j.fill && FORM[j.fill.form]) { CHAT.fill = j.fill; CHAT.fillMid = [...CHAT.msgs].reverse().find(m => m.keys?.length)?.id; } } else if (j && Date.now() - j.at >= CH_KEEP) localStorage.removeItem(chMemKey()); } catch {} }
 function chSay(m) { m.id = 'm' + (++CHAT.seq); CHAT.msgs.push(m); if (CHAT.msgs.length > 80) CHAT.msgs.splice(0, CHAT.msgs.length - 80); chDraw(); return m; }
 function chatOpen(text) { if (!chOn()) return; chMemLoad(); CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; setTimeout(() => $('#chin')?.focus(), 60); }
 function chClose() { CHAT.open = false; $('#chat')?.setAttribute('hidden', ''); document.documentElement.classList.remove('chopen'); $('#chatbtn')?.focus?.({ preventScroll: true }); }
@@ -12152,26 +12261,37 @@ function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); ret
     <form class="chf" id="chform" autocomplete="off"><textarea id="chin" rows="1" maxlength="500" placeholder="${esc(cw('Ask, or tell me what to do…'))}" aria-label="${esc(cw('Message'))}" dir="auto" enterkeyhint="send"></textarea>
     <button class="btn chsend" type="submit" aria-label="${esc(cw('Send'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>`;
   document.body.appendChild(el);
-  $('#chcl').onclick = chClose; $('#chclr').onclick = () => { CHAT.msgs = []; CHAT.ctx = null; CHAT.pend = null; CHAT.cards.clear(); try { localStorage.removeItem(chMemKey()); } catch {} chDraw(); $('#chin')?.focus(); };
+  $('#chcl').onclick = chClose; $('#chclr').onclick = () => { CHAT.msgs = []; CHAT.ctx = null; CHAT.pend = null; CHAT.fill = null; CHAT.cards.clear(); try { localStorage.removeItem(chMemKey()); } catch {} chDraw(); $('#chin')?.focus(); };
   const inp = $('#chin'), grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(120, inp.scrollHeight) + 'px'; };
   inp.addEventListener('input', grow); inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chform').requestSubmit(); } if (e.key === 'Escape') chClose(); });
   $('#chform').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v || CHAT.busy) return; inp.value = ''; grow(); chSend(v); };
-  el.addEventListener('click', chClick); el.addEventListener('keydown', e => { if (e.key === 'Escape') chClose(); }); }
+  el.addEventListener('click', chClick); const keepF = e => { const box = e.target.closest?.('[data-chform]'); if (box) chFormKeep(box); }; el.addEventListener('input', keepF); el.addEventListener('change', keepF); el.addEventListener('toggle', keepF, true); el.addEventListener('keydown', e => { if (e.key === 'Escape') chClose(); }); }
 async function chSend(text, pre) {
   chSay({ who: 'me', text, lang: chLang(text, chPrefLang()) }); CHAT.busy = true; const wait = chSay({ who: 'bot', kind: 'wait', text: '', lang: LANG });
+  if (!pre) { const L0 = chLang(text, chPrefLang());
+    if (CHAT.fill && !/[?؟]\s*$/.test(text)) pre = async () => chFillStep(text);
+    else if (CHF_START.test(chFold(text))) pre = async () => chFillTrigger(text, L0) || chDecide(text); }
   let out; try { out = pre ? await pre() : await chDecide(text); } catch (e) { out = { kind: 'refuse', text: chT('didnt_get', chLang(text)), lang: chLang(text) }; }
   CHAT.busy = false; CHAT.msgs = CHAT.msgs.filter(m => m !== wait); CHAT.last = out; CHAT.pend = out.kind === 'ask' && out.pend ? { ...out.pend, at: Date.now() } : null;
-  const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via };
+  const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via, keys: out.keys, form: out.form };
   if (out.kind === 'card') { m.card = out.card; CHAT.cards.set(out.card.id, out.card); }
   if (out.kind === 'talk') { m.kind = 'wait'; chSay(m); CHAT.busy = true; await chTalk(m, out.fb); CHAT.busy = false; CHAT.last = { ...out, kind: m.kind, text: m.text }; return; }
-  chSay(m); }
+  chSay(m); if (out.fill) { CHAT.fillMid = m.id; chDraw(); } }
 function chClick(e) {
   const a = e.target.closest('a[href^="#"]'); if (a && a.closest('#chat')) { if (matchMedia('(max-width: 899px)').matches) chClose(); return; }
   const ex = e.target.closest('[data-chex]'); if (ex) { chSend(ex.dataset.chex); return; }
   const op = e.target.closest('[data-chopt]'); if (op) { const m = CHAT.msgs.find(x => x.id === op.dataset.chm); const p = m?.pend; if (!p) return; const args = { ...p.args, [p.what === 'person' ? 'person' : p.what]: op.dataset.chopt };
     if (p.what === 'projects') args.projects = [op.dataset.chopt]; m.pend = null; m.options = null; chDraw();
     chSend(op.dataset.chopt, async () => { const L = m.lang || 'en'; return { ...chCardOut(chBuild(p.tool, args), L, { tool: p.tool, args }), lang: L, tool: p.tool, via: 'rules' }; }); return; }
+  const fo = e.target.closest('[data-chfo],[data-chfq],[data-chally]');
+  if (fo) { const box = fo.closest('[data-chform]');
+    if (fo.dataset.chally) { const k = fo.dataset.chally; $$(`input[type=radio][data-k="${k}"][data-g="0"]`, box).forEach(r => { if (!$(`input[type=radio][data-k="${k}"][data-i="${r.dataset.i}"][data-g="0"]:checked`, box)) { const first = $(`input[type=radio][data-k="${k}"][data-i="${r.dataset.i}"][data-g="0"]`, box); if (first) first.checked = true; } }); chFormKeep(box); return; }
+    const m = chFormKeep(box); if (!m) return; const F = m.form, L = m.lang || 'en', f = FORM[F.fid];
+    if (fo.dataset.chfq) { m.state = 'q'; m.res = chF('k_ask', L); chDraw(); chSend(chF('k_ask', L), async () => chFillStart(F.fid, F.proj, L, F.data)); return; }
+    const d = chFillNorm(f, F.data), left = (typeof missingAt === 'function' ? missingAt(f, d) : []).map(x => x.label || x.msg).slice(0, 6);
+    m.state = 'done'; m.res = '✓ ' + chF('opened', L) + (left.length ? '\n' + chF('left', L, { v: left.join(', ') }) : ''); chDraw(); chFillOpen(F.fid, F.proj, d, L); return; }
   const b = e.target.closest('[data-chdo]'); if (!b) return; const m = CHAT.msgs.find(x => x.id === b.dataset.chm); if (!m?.card) return;
+  if (b.dataset.chdo === 'fill') { m.state = 'cancelled'; m.res = chF('k_fill', m.lang || 'en'); CHAT.used.add(m.card.id); chDraw(); const c = m.card; chSend(chF('k_fill', m.lang || 'en'), async () => chFormMsg(c.form, c.project, m.lang || 'en', c.fields)); return; }
   if (b.dataset.chdo === 'no') { m.state = 'cancelled'; m.res = chT('cancelled', m.lang); CHAT.used.add(m.card.id); chDraw(); return; }
   const box = $(`#chat [data-chcard="${m.id}"]`), note = $('textarea', box)?.value, res = $('input[name="chres' + m.id + '"]:checked', box)?.value;
   if (m.card.second && !m.armed) { m.armed = true; m.note = note; chDraw(); setTimeout(() => { if (m.armed && !m.state) { m.armed = false; chDraw(); } }, 30000); return; }
@@ -12185,14 +12305,16 @@ function chMsgHTML(m) {
   if (m.kind === 'wait') return `<div class="chm bot wait" data-chmid="${m.id}" aria-label="${esc(cw('Thinking…'))}"><span class="chdots"><i></i><i></i><i></i></span></div>`;
   const links = (m.links || []).map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('');
   const opts = m.options?.length && m.pend ? `<div class="chopts">${m.options.map(o => `<button type="button" class="chip chopt" data-chopt="${esc(o)}" data-chm="${m.id}">${esc(o)}</button>`).join('')}</div>` : m.options?.length ? `<div class="chopts sub">${m.options.map(esc).join(' · ')}</div>` : '';
+  if (m.kind === 'form') return chFormHTML(m);
   if (m.kind === 'talk') return `<div class="chm bot talk" data-chmid="${m.id}" dir="${dir}"><p>${chMd(m.text || '')}</p></div>`;
-  if (m.kind !== 'card') return `<div class="chm bot ${m.kind === 'refuse' ? 'no' : m.kind === 'done' ? 'ok' : ''}" dir="${dir}"><p>${body}</p>${opts}${links ? `<div class="chlinks">${links}</div>` : ''}</div>`;
+  const fk = m.keys?.length && CHAT.fill && m.id === CHAT.fillMid ? `<div class="chopts">${m.keys.map(k => `<button type="button" class="chip chex" data-chex="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : '';
+  if (m.kind !== 'card') return `<div class="chm bot ${m.kind === 'refuse' ? 'no' : m.kind === 'done' ? 'ok' : ''}" dir="${dir}"><p>${body}</p>${opts}${fk}${links ? `<div class="chlinks">${links}</div>` : ''}</div>`;
   const c = m.card, T = k => chT(k, m.lang), done = m.state && m.state !== 'busy';
   const res = done ? `<p class="chres ${m.state === 'failed' || m.state === 'cancelled' ? 'no' : 'ok'}" role="status">${m.state === 'done' || m.state === 'hand' ? '✓ ' : ''}${esc(m.res || '')}</p>${(m.reslinks || []).length ? `<div class="chlinks">${m.reslinks.map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('')}</div>` : ''}` : '';
   const noteBox = !done && (c.note_req || c.tool === 'record_act' && ['return', 'stop_work', 'allow_work', 'return_closeout'].includes(c.act)) ? `<label class="chnl" for="chn${m.id}">${esc(T('reason'))}<b class="req">*</b></label><textarea id="chn${m.id}" rows="2" dir="auto" maxlength="400">${esc(m.note ?? c.note ?? '')}</textarea>` :
     !done && c.note && c.tool !== 'action_raise' ? `<p class="chq" dir="auto">“${esc(c.note)}”</p>` : '';
   const resPick = !done && c.result ? `<div class="chres2" role="radiogroup">${['complete', 'incomplete'].map(v => `<label class="ck"><input type="radio" name="chres${m.id}" value="${v}" ${c.result === v ? 'checked' : ''}><span>${esc(T(v === 'complete' ? 'work_complete' : 'work_incomplete'))}</span></label>`).join('')}</div>` : '';
-  const keys = done ? '' : m.state === 'busy' ? `<p class="sub"><span class="aispin"></span>${esc(cw('Working…'))}</p>` : `<div class="bar chkeys"><button type="button" class="btn ${m.armed ? 'chwarn' : ''}" data-chdo="yes" data-chm="${m.id}">${esc(m.armed ? cw('Yes — confirm again') : c.hand === 'sign' ? cw('Open to sign') : c.hand ? cw('Confirm and open') : cw('Confirm'))}</button><button type="button" class="ghost" data-chdo="no" data-chm="${m.id}">${esc(cw('Cancel'))}</button></div>`;
+  const keys = done ? '' : m.state === 'busy' ? `<p class="sub"><span class="aispin"></span>${esc(cw('Working…'))}</p>` : `<div class="bar chkeys"><button type="button" class="btn ${m.armed ? 'chwarn' : ''}" data-chdo="yes" data-chm="${m.id}">${esc(m.armed ? cw('Yes — confirm again') : c.hand === 'sign' ? cw('Open to sign') : c.hand ? cw('Confirm and open') : cw('Confirm'))}</button>${c.tool === 'draft_form' && !m.armed ? `<button type="button" class="ghost" data-chdo="fill" data-chm="${m.id}">${esc(chF('k_fill', m.lang || 'en'))}</button>` : ''}<button type="button" class="ghost" data-chdo="no" data-chm="${m.id}">${esc(cw('Cancel'))}</button></div>`;
   return `<div class="chm bot card" dir="${dir}" data-chcard="${m.id}"><p class="chct">${body}</p>${(m.lines || []).map(l => `<p class="chl">${esc(l)}</p>`).join('')}${resPick}${noteBox}${m.err && !done ? `<p class="err" role="alert">${esc(m.err)}</p>` : ''}${m.armed && !done ? `<p class="chl chwarnt" role="alert">${esc(T('confirm_twice'))}</p>` : ''}${keys}${res}</div>`; }
 const CH_EX = {"ex_waiting": "What is waiting for me?", "ex_actions": "Open corrective actions", "ex_crane": "Is crane TC-02 OK to use?", "ex_how": "How do I close a corrective action?", "ex_live": "Which permits are active now?", "ex_stop": "Expiring certificates", "ex_raise": "Raise a hot work permit for tomorrow"};
 function chExamples() { const L = LANG, ro = readOnly(), x = ro ? ['ex_waiting', 'ex_actions', 'ex_crane', 'ex_how'] : hasRole('HSE') || hasRole('CM') ? ['ex_waiting', 'ex_live', 'ex_crane', 'ex_stop'] : ['ex_waiting', 'ex_raise', 'ex_crane', 'ex_how'];
@@ -12210,6 +12332,12 @@ addEventListener('hashchange', () => { if (CHAT.open && matchMedia('(max-width: 
 addEventListener('online', () => { CHAT.llmOff = 0; chDraw(); }); addEventListener('offline', chDraw);
 document.head.insertAdjacentHTML('beforeend', `<style id="chcss">
 #chatbtn{color:#f4f2ec}
+#chat .chm.bot.chfm{max-width:100%;width:100%;box-sizing:border-box}
+.chfs{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 10px;background:var(--paper)}
+.chfs>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.chfm .flds{display:grid!important;grid-template-columns:1fr!important;gap:10px;padding-bottom:10px}
+.chfm .flds>.fld{display:block!important;grid-row:auto!important}
+.chfm .scroll{overflow-x:auto}.chfm input,.chfm select,.chfm textarea{font-size:16px;width:100%;box-sizing:border-box}.chfm .ck input,.chfm .rb input{width:auto}
 #chat{position:fixed;z-index:75;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);inset:var(--hh,58px) 0 0 0;border-top:3px solid var(--y);box-shadow:0 -6px 30px rgb(0 0 0/.25);animation:rise .18s var(--ease,ease-out)}
 #chat[hidden]{display:none}
 html.chopen{overflow:hidden}
