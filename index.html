@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'f778cad567aa';
+const BUILD = 'b08ab33c09e2';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11482,6 +11482,21 @@ function chForm(text) { const t = chFold(text), U = chDig(text).toUpperCase().re
   if (hit) return hit;
   const n = chDig(text).match(/(?:form|نموذج|फ़ॉर्म|फॉर्म|فارم|\bf)\s*#?\s*0*(\d{1,3})([a-z]?)\b/i); if (n) { const id = 'F' + n[1].padStart(3, '0') + (n[2] || '').toUpperCase(); if (FORM[id]) return id; }
   const f = FORMS.find(f => f.title.length > 8 && t.includes(f.title.toLowerCase())); return f ? f.id : null; }
+// the forms this person may raise (the picker's own rule), permits first
+const chRaisable = () => readOnly() ? [] : FORMS.filter(f => isSub() ? (member().forms || []).includes(f.id) : (S.admin || f.flow.by.some(hasRole))).sort((x, y) => isPermit(y) - isPermit(x));
+// a typed reply to the chat's own question ("which form?" → "welding") fills what it asked for; null = the reply is something else
+function chFill(pd, text) { const t = chFold(text), opt = (pd.opts || []).find(o => chFold(o) === t || (t.length > 3 && chFold(o).includes(t)));
+  switch (pd.what) {
+    case 'form': return chForm(text) || (opt && chForm(opt)) || null;
+    case 'project': { const m = chDig(text).toUpperCase().match(/GS\s*-?\s*(\d{3})/); return m ? 'GS' + m[1] : opt || null; }
+    case 'projects': { if (chAllP(t)) return ['ALL']; const m = [...chDig(text).toUpperCase().matchAll(/GS\s*-?\s*(\d{3})/g)].map(x => 'GS' + x[1]); return m.length ? m : opt ? [opt] : null; }
+    case 'record': return opt || (chRec(text).length ? text : null);
+    case 'asset': return opt || (chAsset(text).length ? text : null);
+    case 'owner': return opt || (/^(me|myself|انا|أنا|ليا|لي|मैं|मुझे|میں|مجھے)$/.test(t.trim()) ? 'me' : chPerson(text, 'm').length ? text : null);
+    case 'person': return opt || (chPerson(text, 'm').length ? text : null);
+    case 'due': return chFindDue(text) || null;
+    case 'title': return /[?؟]/.test(text) || text.length < 3 ? null : text;
+    default: return opt || null; } }
 function chAction(ref) { const acts = chActs(); if (!ref) return []; const hit = acts.filter(a => a.id === ref); if (hit.length) return hit;
   const q = chDig(ref).toLowerCase(), rn = q.match(/(gs\d{3}-)?([a-z]{2,5})-?0*(\d{1,4})/), ln = q.match(/line (\d+)/), out = [], fq = ' ' + chFold(ref) + ' ';
   const syn = Object.entries(CH_AW).filter(([, ws]) => ws.some(w => fq.includes(chFold(w)))).map(([en]) => en);   // "الحاوية" / "कचरा" / "کچرے" → skip, waste: titles are English
@@ -11559,6 +11574,9 @@ function chRoute(text, lang) {
   const fid = chForm(text);
   if (fid && chHit(t, K.VERB_DRAFT) && !how && !sc.my_waiting && !sc.status && !q) { const d = chFindDue(text), tm = [...chDig(text).matchAll(/\b(\d{1,2}):(\d{2})\b/g)];
     return { tool: 'draft_form', args: { form: fid, project: P(), date: d, location: chLoc(text), ...(tm.length >= 2 ? { from: tm[0][1].padStart(2, '0') + ':' + tm[0][2], to: tm[1][1].padStart(2, '0') + ':' + tm[1][2] } : {}) }, conf: 'kw' }; }
+  // "open the form for me" with no form named → ask which one (the permits this person raises as keys); the typed answer fills it (chFill)
+  if (!fid && chHit(t, K.VERB_DRAFT) && /تصريح|تصاريح|فورم|نموذج|استمارة|\bpermit\b|\bform\b|फ़ॉर्म|फॉर्म|परमिट|فارم|پرمٹ/.test(t) && !how && !sc.my_waiting && !sc.status && !q && !E.records?.length && !E.assets.length)
+    return { tool: 'draft_form', args: { form: null, project: P() }, conf: 'kw' };
   if ((chHit(t, K.RIGHTS) || /^\s*(make\b|خلي(?=\s)|خللي(?=\s))|बना दो|بنا دو/.test(t)) && !how && !q) { const ppl = chPeople(text).filter(p => p.k === 'm'), rc = chRole(t.replace(/\b(give|add|remove|role|position|the|make)\b/g, ' '));
     if (ppl.length && (rc || E.projects.length)) { const rem = /remove|take off|شيل|हटाओ|ہٹاؤ/.test(t);
       return { tool: 'member_rights', args: { person: ppl[0].name, [rem ? 'remove_role' : 'add_role']: rc, [rem ? 'remove_project' : 'add_project']: P() }, conf: 'kw' }; } }
@@ -11734,7 +11752,7 @@ const CH_BUILD = {
     const note = String(a.note || '').trim(), s = chSum(r);
     return { tool: 'record_act', act, record: { id: r.id, no: r.no || '(draft)', title: s.title, status: r.status, link: s.link, loc: s.loc }, note, note_req: CH_NOTE.has(type), sign: CH_SIGN.has(type), hand: CH_SIGN.has(type) ? 'sign' : type === 'submit' ? 'submit' : null,
       second: type === 'cancel', notify: chTold(r, type), result: type === 'closeReq' ? (a.result || 'complete') : undefined, exec: { fn: 'act', rid: r.id, type } }; },
-  draft_form(a) { const fid = FORM[a.form] ? a.form : chForm(a.form || ''); if (!fid) return chAsk('form'); const f = FORM[fid];
+  draft_form(a) { const fid = FORM[a.form] ? a.form : chForm(a.form || ''); if (!fid) return chAsk('form', chRaisable().filter(f => isPermit(f)).slice(0, 8).map(f => f.title)); const f = FORM[fid];
     if (readOnly()) return chRefuse('read_only'); if (isSub() ? !((member().forms || []).includes(fid)) : !(S.admin || f.flow.by.some(hasRole))) return chRefuse('not_raiser', { form: f.title });
     const projs = chMyProjects(); let p = a.project || null; if (p && !projs.includes(p)) return chRefuse('no_project', { project: p });
     if (!p) { if (projs.length !== 1 && !S.proj) return chAsk('project', projs, { form: fid }); p = S.proj && projs.includes(S.proj) ? S.proj : projs[0]; }
@@ -11879,6 +11897,7 @@ function chFacts() { const L = [], td = chToday(), pr = chMyProjects(), nm1 = r 
     const ex = CH_READ.expiring({ days: 30 }).items; L.push(`Certificates expired or ending within 30 days: ${ex.length}${ex.length ? ': ' + ex.slice(0, 8).map(x => `${x.no || x.name} ${certName(x.cert)} ${x.days < 0 ? 'expired ' + (-x.days) + ' days ago' : 'ends in ' + x.days + ' days'}`).join('; ') : ''}.`);
     const stp = chAssets().filter(a => a.status === 'stopped'); if (stp.length) L.push(`Equipment / people stopped: ${stp.slice(0, 6).map(a => (a.no || a.name) + (a.stop?.why ? ' — ' + a.stop.why.slice(0, 60) : '')).join('; ')}.`);
     const inc = CH_READ.incidents({ kind: 'all', period: 'this_month' }); if (!inc.error) L.push(`Incident reports this month: ${inc.count}.`);
+    const rz = chRaisable(), rp = rz.filter(isPermit); L.push(rz.length ? `Permits the user may raise (${rp.length}): ${rp.map(f => f.title).join('; ') || 'none'}. Other forms the user may raise: ${rz.length - rp.length}. To open one the user writes "new <form name>" — e.g. "new ${(rp[0] || rz[0]).title}".` : 'The user cannot raise forms (read-only account).');
   } catch (e) { console.warn('chat facts', e); }
   return L.join('\n').slice(0, 5800); }
 function chTurns() { const out = [];
@@ -11887,7 +11906,8 @@ function chTurns() { const out = [];
     out.push({ role: m.who === 'me' ? 'user' : 'assistant', content: String(t).slice(0, 1400) }); }
   return out.slice(-12); }
 // a command the model suggests in quotes ("approve GS389-HWP-0004") becomes a key: a tap sends it as the person's own message — the rules then make the card
-const chMd = s => esc(s).replace(/(?:&quot;|“|")([^"“”<>\n]{6,120}?[A-Z]{2,}[\w]*-\d[^"“”<>\n]{0,60}?)(?:&quot;|”|")/g, (m, c) => /&lt;|<number>/.test(c) ? m : `<button type="button" class="chip chex chcmd" data-chex="${c}">${c}</button>`).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
+const chCmdOk = c => { if (/&lt;|<number>|&gt;/.test(c)) return false; if (/[A-Z]{2,}[\w]*-\d/.test(c)) return true; try { const x = chRoute(c.replace(/&amp;/g, '&'), chLang(c)); return !!x && x.tool === 'draft_form' && !!x.args.form; } catch { return false; } };
+const chMd = s => esc(s).replace(/(?:&quot;|“|"|«)([^"“”«»<>\n]{4,120}?)(?:&quot;|”|"|»)/g, (m, c) => chCmdOk(c) ? `<button type="button" class="chip chex chcmd" data-chex="${c}">${c}</button>` : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
 async function chTalk(m, fb) { let got = '', last = 0; const c = new AbortController(), tm = setTimeout(() => c.abort(), 60000);
   const paint = force => { const now = performance.now(); if (!force && now - last < 60) return; last = now; m.text = got; const el = $(`#chat [data-chmid="${m.id}"] p`);
     if (el) { el.innerHTML = chMd(got); const lg = $('#chlog'); if (lg && lg.scrollHeight - lg.scrollTop - lg.clientHeight < 160) lg.scrollTop = lg.scrollHeight; } else chDraw(); };
@@ -11904,8 +11924,13 @@ const chClean = s => String(s ?? '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]
 async function chDecide(text0, o = {}) {
   const t0 = performance.now(), text = chClean(text0), lang = chLang(text, chPrefLang()), mode = o.mode || CHAT.mode;
   let r = chRoute(text, lang), via = 'rules', llm = null, llmMs = null;
+  const pd = o.pend !== false && CHAT.pend && Date.now() - CHAT.pend.at < 5 * 6e4 ? CHAT.pend : null; CHAT.pend = null;
+  if (pd && text.split(/\s+/).length <= 8 && !(r && r.conf === 'kw' && CH_ACTS.includes(r.tool) && r.tool !== pd.tool && (r.args.record || r.args.asset))) {
+    const v = chFill(pd, text); if (v != null) r = { tool: pd.tool, args: { ...pd.args, [pd.what === 'person' ? 'person' : pd.what]: v }, conf: 'kw', pend: 1 }; }
   if (r && r.ctx && !r.args.record && o.ctx !== false && CHAT.ctx && Date.now() - CHAT.ctx.at < 5 * 6e4 && CH_PRON.test(chT0(text))) { r.args.record = CHAT.ctx.no; r.conf = 'kw'; }
-  if (mode !== 'rules' && (!r || !chSure(r))) { const tl = performance.now(), j = await chLLM(text, lang); llmMs = j ? performance.now() - tl : null;
+  // just the name of a form ("تصريح بداية عمل", "hot work permit") and nothing the rules place → the person wants that form: the usual card opens it
+  if (!r && text.split(/\s+/).length <= 5 && !/[?؟]/.test(text)) { const fid = chForm(text); if (fid) r = { tool: 'draft_form', args: { form: fid, project: chEnt(text).projects[0] || null }, conf: 'kw' }; }
+  if (mode !== 'rules' && (!r || (!r.pend && !chSure(r)))) { const tl = performance.now(), j = await chLLM(text, lang); llmMs = j ? performance.now() - tl : null;
     if (j) { llm = j; const t2 = j.tool, a2 = t2 === 'help' ? { query: text } : chGround(text, t2, chArgs(t2, j.args));
       if (!r) { if (t2 && t2 !== 'none' && (CH_READS.includes(t2) || CH_ACTS.includes(t2))) { r = { tool: t2, args: a2, conf: 'llm' }; via = 'model'; } }
       else if (t2 && t2 !== 'none' && (CH_READS.includes(t2) || CH_ACTS.includes(t2)) && !chResErr(t2, a2) && !(t2 === 'record_act' && r.tool === 'record_act' && a2.act === r.args.act && chBuild(t2, a2).error === 'forbidden')) { r = { tool: t2, args: a2, conf: 'llm' }; via = 'rules+model'; } } }
@@ -12015,7 +12040,7 @@ function chCardOut(c, L, r) { const T = (k, p) => chT(k, L, p), S_ = chSep(L);
   if (c.error === 'forbidden') { const k = CHR[c.why] ? c.why : 'no_rights', p = { record: c.record || '', status: chSt(c.status || '', L), open: (c.open || []).join(S_), form: c.form || '', project: c.project || '', action: c.action || '', no: c.no || '', person: c.person || '', other: (c.other || []).join(S_) };
     let t = (CHR[k][L] || CHR[k].en).replace(/\{(\w+)\}/g, (m, x) => chIso(p[x] ?? '', L)); if (k === 'not_your_step' && c.waiting?.length) t += ' ' + T('it_waits', { names: c.waiting.join(S_) }); return { kind: 'refuse', text: t, links: [], card: c }; }
   if (c.error === 'ask') { let q = (CHQ[c.what] || CHQ.act)[L] || (CHQ[c.what] || CHQ.act).en; if (c.past) q = T('due_past') + ' ' + q;
-    return { kind: 'ask', text: q, links: [], options: c.options?.length ? c.options : null, pend: c.options?.length ? { tool: r.tool, args: r.args, what: c.what } : null, card: c }; }
+    return { kind: 'ask', text: q, links: [], options: c.options?.length ? c.options : null, pend: { tool: r.tool, args: r.args, what: c.what, opts: c.options || [] }, card: c }; }
   if (c.error === 'not_found') { const k = { record: 'not_found_rec', asset: 'not_found_asset', person: 'not_found_person', owner: 'not_found_person', action: 'not_found_action', project: 'no_project_access' }[c.what]; return { kind: 'refuse', text: k ? T(k, { ref: c.ref }) : T('not_in_system'), links: [], card: c }; }
   if (c.error) return { kind: 'refuse', text: T('didnt_get'), links: [] };
   if (c.nochange) return { kind: 'open', text: chT('opening', L, { label: c.label in CH_PAGES ? T('pg_' + c.label) : c.label }), links: [{ label: T('l_open') + ' ' + (c.label in CH_PAGES ? T('pg_' + c.label) : c.label), href: c.link }] };
@@ -12127,7 +12152,7 @@ function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); ret
 async function chSend(text, pre) {
   chSay({ who: 'me', text, lang: chLang(text, chPrefLang()) }); CHAT.busy = true; const wait = chSay({ who: 'bot', kind: 'wait', text: '', lang: LANG });
   let out; try { out = pre ? await pre() : await chDecide(text); } catch (e) { out = { kind: 'refuse', text: chT('didnt_get', chLang(text)), lang: chLang(text) }; }
-  CHAT.busy = false; CHAT.msgs = CHAT.msgs.filter(m => m !== wait); CHAT.last = out;
+  CHAT.busy = false; CHAT.msgs = CHAT.msgs.filter(m => m !== wait); CHAT.last = out; CHAT.pend = out.kind === 'ask' && out.pend ? { ...out.pend, at: Date.now() } : null;
   const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via };
   if (out.kind === 'card') { m.card = out.card; CHAT.cards.set(out.card.id, out.card); }
   if (out.kind === 'talk') { m.kind = 'wait'; chSay(m); CHAT.busy = true; await chTalk(m, out.fb); CHAT.busy = false; CHAT.last = { ...out, kind: m.kind, text: m.text }; return; }
@@ -12392,7 +12417,7 @@ const CHK = {
  LMON: {"jan":1,"feb":2,"mar":3,"apr":4,"may":5,"jun":6,"jul":7,"aug":8,"sep":9,"oct":10,"nov":11,"dec":12,"يناير":1,"فبراير":2,"مارس":3,"أبريل":4,"ابريل":4,"مايو":5,"يونيو":6,"يوليو":7,"أغسطس":8,"اغسطس":8,"سبتمبر":9,"أكتوبر":10,"اكتوبر":10,"نوفمبر":11,"ديسمبر":12,"जनवरी":1,"फ़रवरी":2,"फरवरी":2,"मार्च":3,"अप्रैल":4,"मई":5,"जून":6,"जुलाई":7,"अगस्त":8,"सितंबर":9,"अक्टूबर":10,"नवंबर":11,"दिसंबर":12,"جنوری":1,"فروری":2,"مارچ":3,"اپریل":4,"مئی":5,"جون":6,"جولائی":7,"اگست":8,"ستمبر":9,"اکتوبر":10,"نومبر":11,"دسمبر":12},
  PERIODS: {"today":["today","اليوم","النهارده","النهاردة","آج","आज","aaj","aj"],"yesterday":["yesterday","أمس","امس","امبارح","إمبارح","البارحة","कल","کل","kal"],"tomorrow":["tomorrow","غدا","غداً","بكرة","بكره","परसों"],"this_week":["this week","هذا الأسبوع","هذا الاسبوع","الأسبوع ده","الاسبوع ده","الأسبوع دا","इस हफ़्ते","इस हफ्ते","इस सप्ताह","اس ہفتے","is hafte"],"last_week":["last week","الأسبوع الماضي","الاسبوع الماضي","الأسبوع اللي فات","الاسبوع اللي فات","पिछले हफ़्ते","पिछले हफ्ते","پچھلے ہفتے","pichle hafte"],"this_month":["this month","هذا الشهر","الشهر ده","الشهر دا","الشهر الحالي","इस महीने","इस माह","اس مہینے","اس ماہ","is mahine"],"last_month":["last month","الشهر الماضي","الشهر اللي فات","पिछले महीने","پچھلے مہینے","pichle mahine"]},
  UR_WORDS: ["اور","دو","سے","میری","میرے","میں","نہیں","وہ","پر","کب","کتنی","کتنے","کرو","کریں","کو","کون","کی","کیا","کے","ہو","ہیں","ہے","یہ"],
- FORM_SYN: {"F008":["hot work","hotwork","welding","grinding","hwp","عمل ساخن","أعمال ساخنة","اعمال ساخنة","الأعمال الساخنة","تصريح ساخن","لحام","هوت ورك","हॉट वर्क","वेल्डिंग","गरम काम","ہاٹ ورک","ویلڈنگ","گرم کام"],"F066":["work at height","working at height","height permit","wah","العمل على ارتفاع","على ارتفاع","العمل في المرتفعات","شغل على ارتفاع","ऊंचाई पर काम","ऊँचाई","اونچائی پر کام","اونچائی"],"F069":["confined space","csp","الأماكن المغلقة","مكان مغلق","الأماكن الضيقة","बंद जगह","कन्फाइंड स्पेस","بند جگہ","کنفائنڈ اسپیس"],"F020":["excavation","trench","digging","ewp","حفر","الحفر","खुदाई","کھدائی"],"F014":["lifting assessment and crane","crane co-ordination","crane coordination","lcf","lifting permit","تصريح رفع","تصريح الرفع","رفع بالكرين","लिफ्टिंग परमिट","क्रेन परमिट","لفٹنگ پرمٹ","کرین پرمٹ"],"F012":["ladder","سلم","سلالم","सीढ़ी","سیڑھی"],"F080":["mewp","scissor lift","boom lift","رافعة مقصية","سيزر","कैंची लिफ्ट","سیزر لفٹ"],"F081":["general work permit","general permit","تصريح عام","सामान्य परमिट","جنرل پرمٹ"],"F062":["incident notification","incident report","accident report","بلاغ حادث","تقرير حادث","إصابة","दुर्घटना रिपोर्ट","घटना रिपोर्ट","حادثے کی رپورٹ"],"F009":["housekeeping","النظافة والترتيب","نظافة الموقع","हाउसकीपिंग","صفائی"],"F052A":["crane inspection","weekly crane","crane checklist","فحص الكرين","فحص الرافعة","क्रेन निरीक्षण","क्रेन जांच","کرین معائنہ","کرین کا معائنہ"],"F088":["ncr","non-conformance","non conformance","عدم مطابقة","नॉन कन्फॉर्मेंस","نان کنفارمنس"],"F016":["heat stress","summer break","midday break","الإجهاد الحراري","استراحة الظهيرة","गर्मी","گرمی"],"F013":["extended work hours","overtime permit","night work permit","ساعات إضافية","ओवरटाइम","اوور ٹائم"],"F047":["pressure test","اختبار ضغط","प्रेशर टेस्ट","پریشر ٹیسٹ"],"F091":["roof access","الدخول إلى السطح","छत","چھت"],"F011":["de-shuttering","deshuttering","formwork removal","فك الشدة","शटरिंग हटाना","شٹرنگ"],"F017P":["concrete pour","صب الخرسانة","كونكريت","कंक्रीट डालना","کنکریٹ"],"F083":["edge protection removal","إزالة حماية الحواف","एज प्रोटेक्शन","ایج پروٹیکشن"]},
+ FORM_SYN: {"F008":["hot work","hotwork","welding","grinding","hwp","عمل ساخن","أعمال ساخنة","اعمال ساخنة","الأعمال الساخنة","تصريح ساخن","لحام","هوت ورك","हॉट वर्क","वेल्डिंग","गरम काम","ہاٹ ورک","ویلڈنگ","گرم کام"],"F066":["work at height","working at height","height permit","wah","العمل على ارتفاع","على ارتفاع","العمل في المرتفعات","شغل على ارتفاع","ऊंचाई पर काम","ऊँचाई","اونچائی پر کام","اونچائی"],"F069":["confined space","csp","الأماكن المغلقة","مكان مغلق","الأماكن الضيقة","बंद जगह","कन्फाइंड स्पेस","بند جگہ","کنفائنڈ اسپیس"],"F020":["excavation","trench","digging","ewp","حفر","الحفر","खुदाई","کھدائی"],"F014":["lifting assessment and crane","crane co-ordination","crane coordination","lcf","lifting permit","تصريح رفع","تصريح الرفع","رفع بالكرين","लिफ्टिंग परमिट","क्रेन परमिट","لفٹنگ پرمٹ","کرین پرمٹ"],"F012":["ladder","سلم","سلالم","सीढ़ी","سیڑھی"],"F080":["mewp","scissor lift","boom lift","رافعة مقصية","سيزر","कैंची लिफ्ट","سیزر لفٹ"],"F081":["general work permit","general permit","start work permit","تصريح عام","تصريح عمل عام","تصريح بداية عمل","تصريح بدايه عمل","بداية عمل","بدايه عمل","بدء العمل","تصريح بدء عمل","सामान्य परमिट","جنرل پرمٹ"],"F062":["incident notification","incident report","accident report","بلاغ حادث","تقرير حادث","إصابة","दुर्घटना रिपोर्ट","घटना रिपोर्ट","حادثے کی رپورٹ"],"F009":["housekeeping","النظافة والترتيب","نظافة الموقع","हाउसकीपिंग","صفائی"],"F052A":["crane inspection","weekly crane","crane checklist","فحص الكرين","فحص الرافعة","क्रेन निरीक्षण","क्रेन जांच","کرین معائنہ","کرین کا معائنہ"],"F088":["ncr","non-conformance","non conformance","عدم مطابقة","नॉन कन्फॉर्मेंस","نان کنفارمنس"],"F016":["heat stress","summer break","midday break","الإجهاد الحراري","استراحة الظهيرة","गर्मी","گرمی"],"F013":["extended work hours","overtime permit","night work permit","ساعات إضافية","ओवरटाइम","اوور ٹائم"],"F047":["pressure test","اختبار ضغط","प्रेशर टेस्ट","پریشر ٹیسٹ"],"F091":["roof access","الدخول إلى السطح","छत","چھت"],"F011":["de-shuttering","deshuttering","formwork removal","فك الشدة","शटरिंग हटाना","شٹرنگ"],"F017P":["concrete pour","صب الخرسانة","كونكريت","कंक्रीट डालना","کنکریٹ"],"F083":["edge protection removal","إزالة حماية الحواف","एज प्रोटेक्शन","ایج پروٹیکشن"]},
  ROLE_WORDS: {"HSE":["hse","safety","سلامة","السلامة","सेफ्टी","سیفٹی"],"CM":["construction manager","cm","مدير الإنشاءات","مدير المشروع الانشائي"],"ENG":["engineer","site engineer","مهندس","इंजीनियर","انجینئر"],"SUP":["supervisor","foreman","مشرف","सुपरवाइज़र","سپروائزر"],"LS":["lifting supervisor","مشرف الرفع"],"QC":["qa/qc","qc","جودة"],"PM":["project manager","مدير المشروع"],"LOG":["logistics"],"ELE":["electrician","كهربائي"]},
  GEN_CLOSE: ["close","closed","done","fixed","اقفل","أغلق","اغلق","قفل","اتصلح","خلص","बंद","ठीक","بند","ٹھیک"],
  GEN_ASSIGN: ["assign","give","hand","over to","حول","حوّل","اسند","أسند","اعطي","ادي","सौंप","दे दो","दो","سونپ","دے دو","دو"],
