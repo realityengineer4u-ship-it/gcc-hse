@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '79a7428c0945';
+const BUILD = '888c056ed1c5';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11498,7 +11498,7 @@ const CH_PRON = /\b(it|this|that one|this one)\b|(?<![؀-ۿ])(ده|دي|هذا|�
 // the note a person adds after ":", ",", "because" … (the reason of a return, the title of an action, an announcement's own words)
 const chTail = text => { const m = text.match(/(?:[:،,–—-]\s+|\bbecause\b|\breason\b|عشان|لأن|لان|بسبب|क्योंकि|कारण|کیونکہ|وجہ)\s*(.+)$/); return m ? m[1].trim().replace(/^["'.\s]+|["'.\s]+$/g, '') : ''; };
 const chAllP = t => /all projects|all sites|every project|every site|كل المشاريع|جميع المشاريع|سبب المشاريع|सभी प्रोजेक्ट|सारे प्रोजेक्ट|تمام پروجیکٹس|سب پروجیکٹس/.test(t);
-const CH_READS = ['my_waiting', 'record', 'asset', 'person_certs', 'actions', 'inspections', 'incidents', 'live_permits', 'expiring', 'find_records', 'weekly', 'help'];
+const CH_READS = ['my_waiting', 'record', 'asset', 'person_certs', 'actions', 'inspections', 'incidents', 'live_permits', 'expiring', 'find_records', 'weekly', 'help', 'hello'];
 const CH_ACTS = ['open_page', 'record_act', 'draft_form', 'action_raise', 'action_assign', 'action_close', 'asset_register', 'cert_renew', 'notice_send', 'member_rights'];
 const CH_STATUS = { active: /\bactive\b|\blive\b|سار|شغال|चालू|सक्रिय|چالو|فعال/, review: /\bin review\b|\bpending\b|مراجعة|रिव्यू|समीक्षा|ریویو/, returned: /\breturned\b|معاد|مرتجع|लौटा|वापस भेजे|واپس/,
   suspended: /\bstopped\b|\bsuspended\b|موقوف|متوقف|रुके|रोके|رکے/, closed: /\bclosed\b|مغلق|مقفول|बंद हो|بند ہو/, draft: /\bdrafts?\b|مسود|ड्राफ़्ट|ड्राफ्ट|ڈرافٹ/, findings: /\bfindings\b|ملاحظات|कमियाँ|خامیاں/ };
@@ -11510,9 +11510,22 @@ const CH_ACT_RX = { return: /\b(bounce|kick|push)\b.{0,30}\bback\b|\bsend\b.{0,4
 const CH_Q = /[?؟]|\b(what|which|anything|any|who|whose|is there)\b|(?<![؀-ۿ])(ايه|اي|هل|مين|في حاجه|في حاجة)(?![؀-ۿ])|क्या|कौन|कुछ|(?<![؀-ۿ])(کیا|کون|کچھ)(?![؀-ۿ])|\b(kya|kaun|koi)\b/;
 const CH_WHO = /\bwho\b|\bwhose\b|(?<![؀-ۿ])(مين|من)(?![؀-ۿ])|कौन|(?<![؀-ۿ])کون(?![؀-ۿ])/;
 const CH_RECNOUN = /\b(permits?|forms?|checklists?|inspections?|reports?|records?)\b|تصريح|تصاريح|نموذج|نماذج|استمار|परमिट|फ़ॉर्म|फॉर्म|चेकलिस्ट|پرمٹ|فارم|چیک لسٹ/;
+// a greeting or a thank-you on its own ("كيف الحال", "ازيك", "hi", "thanks", "नमस्ते", "شکریہ") — answered at once, never sent to the model
+const CH_HI_W = ['hi', 'hello', 'hey', 'hiya', 'good morning', 'good afternoon', 'good evening', 'morning', 'how are you', 'how r u', 'how are things', 'whats up', "what's up", 'sup', 'salam', 'salaam', 'assalamu alaikum', 'as salam alaikum',
+  'السلام عليكم', 'سلام عليكم', 'السلام', 'سلام', 'اهلا', 'اهلين', 'اهلا وسهلا', 'مرحبا', 'مرحبتين', 'هاي', 'صباح الخير', 'صباح النور', 'مساء الخير', 'مساء النور', 'كيف الحال', 'كيف حالك', 'كيفك', 'ازيك', 'ازيكم', 'عامل ايه', 'عامله ايه', 'عاملين ايه', 'ايه الاخبار', 'اخبارك ايه', 'الحمد لله', 'تمام',
+  'नमस्ते', 'नमस्कार', 'हैलो', 'हेलो', 'कैसे हो', 'कैसे हैं', 'आप कैसे हैं', 'namaste', 'kaise ho', 'kaise hain', 'السلام علیکم', 'سلام علیکم', 'آپ کیسے ہیں', 'کیسے ہو', 'کیا حال ہے'];
+const CH_TY_W = ['thanks', 'thank you', 'thank u', 'thx', 'ty', 'great thanks', 'شكرا', 'شكرا جزيلا', 'متشكر', 'متشكرين', 'تسلم', 'تسلم ايدك', 'الف شكر', 'مشكور', 'जय हो', 'शुक्रिया', 'धन्यवाद', 'dhanyavad', 'shukriya', 'شکریہ', 'بہت شکریہ'];
+const CH_HI_FILL = ['ya', 'يا', 'يا باشا', 'باشا', 'يا صاحبي', 'صاحبي', 'يا معلم', 'there', 'bro', 'assistant', 'bot', 'كده', 'عليكم', 'ji', 'जी', 'جی', 'please', 'again', 'so much', 'a lot', 'very much', 'جدا', 'خالص', 'بيك', 'ليك'];
+function chHello(t) { let x = ' ' + t.replace(/[!?.,،؟؛:;'"()،؟۔।]+/g, ' ').replace(/\s+/g, ' ').trim() + ' '; if (x.trim().split(' ').length > 8) return null; let ty = false, hi = false;
+  const strip = (ws, f) => { for (const w of [...ws].map(chFold).sort((a, b) => b.length - a.length)) { const re = new RegExp('(?<=\\s)' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s)', 'g'); if (re.test(x)) { x = x.replace(re, ' '); f(); } } };
+  strip(CH_TY_W, () => { ty = true; }); strip(CH_HI_W, () => { hi = true; }); strip(CH_HI_FILL, () => {});
+  return x.trim() ? null : ty ? 'thanks' : hi ? 'hello' : null; }
+const CH_MANY = /how many|number of|\bcount\b|(?<![؀-ۿ])(كام|كم|عدد)(?![؀-ۿ])|कितने|कितनी|کتنے|کتنی|\bkitne\b|\bkitni\b/;
 function chRoute(text, lang) {
   const t = chT0(text), E = chEnt(text), how = CH_HOWRX.test(t), K = CHK, I = K.INTENTS, sc = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, chHit(t, v)]));
   const P = () => E.projects[0] || null, q = CH_Q.test(t), mineW = /\b(my|mine|me|mere|meri|mera)\b|بتاعتي|بتوعي|عليا|عليّ|मेरे|मेरी|मेरा|میرے|میری|میرا/.test(t);
+  { const g = chHello(t); if (g && !E.records.length && !E.assets.length) return { tool: 'hello', args: { thanks: g === 'thanks' }, conf: 'kw' }; }
+  const many = CH_MANY.test(t);
   const whoSigns = /who (signs|approves|has to sign|must sign|should sign)|(مين|من) (بيوقع|يوقع|لازم يوقع|يعتمد)|कौन साइन|کون دستخط/.test(t);
   // help first: "how do I …" / "what is form …" / "who signs a hot work permit?" (no record number)
   if ((how || (whoSigns && !E.records.length)) && !E.records.length && !E.assets.length && !sc.my_waiting && !sc.incidents && !sc.weekly && !(sc.actions && !/close|اقفل|اغلق|बंद|بند/.test(t))) {
@@ -11575,9 +11588,9 @@ function chRoute(text, lang) {
   if (sc.weekly) return { tool: 'weekly', args: { project: P(), item: /manpower|عدد العمال|मैनपावर|افرادی/.test(t) ? 1 : 2 }, conf: 'kw' };
   // a list of records: a form or a status named, a word for records, and "list / show / which / how many" (no write verb)
   const st = Object.entries(CH_STATUS).find(([, re]) => re.test(t))?.[0] || null, raisedBy = /\b(raised|opened|created|submitted)\b|\bdid \w+ (raise|open|submit)\b|اللي عملها|فتحها|بنائے|बनाए|भरे/.test(t);
-  if ((fid || st || raisedBy) && CH_RECNOUN.test(t) && /\b(list|show|which|what|how many|all|find|search)\b|[?؟]|اعرض|وريني|كام|ايه|اي |कौन|कितने|दिखाओ|کون|کتنے|دکھاؤ/.test(t) && (!chHit(t, K.VERB_DRAFT) || raisedBy)) {
+  if ((fid || st || raisedBy || many) && CH_RECNOUN.test(t) && /\b(list|show|which|what|how many|all|find|search)\b|[?؟]|اعرض|وريني|كام|ايه|اي |कौन|कितने|दिखाओ|کون|کتنے|دکھاؤ/.test(t) && (!chHit(t, K.VERB_DRAFT) || raisedBy)) {
     const by = mineW && (st === 'returned' || st === 'draft' || raisedBy) ? S.myName : chPeople(text).filter(p => p.k === 'm')[0]?.name || null;
-    return { tool: 'find_records', args: { form: fid, status: st, period: chPeriod(text), by, project: P(), permits: !fid && /\bpermits?\b|تصاريح|परमिट|پرمٹ/.test(t) || undefined }, conf: (fid || raisedBy) && (st || by || raisedBy) ? 'kw' : 'default' }; }
+    return { tool: 'find_records', args: { form: fid, status: st, period: chPeriod(text), by, project: P(), permits: !fid && /\bpermits?\b|تصاريح|تصريح|परमिट|پرمٹ/.test(t) || undefined, count: many || undefined }, conf: many || ((fid || raisedBy) && (st || by || raisedBy)) ? 'kw' : 'default' }; }
   return null;
 }
 const chDays = t => { const m = chDig(t).match(/(\d{1,3})\s*(days|day|يوم|ايام|أيام|दिन|دن)/); return m ? Math.min(365, +m[1]) : 30; };
@@ -11652,7 +11665,10 @@ const CH_READ = {
     if (a.by) { ids = a.by === S.myName || a.by === 'me' ? [S.me] : chPerson(a.by, 'm').map(p => p.id); if (!ids.length) return { tool: 'find_records', error: 'not_found', ref: a.by }; }
     const all = chRecs().filter(r => (!a.form || r.form === a.form) && (!a.permits || isPermit(FORM[r.form])) && (!a.status || r.status === a.status) && (!a.project || r.proj === a.project) && (!ids || ids.includes(r.by)) && (a.status === 'draft' || r.status !== 'draft' || a.form)
       && (!rng || ((r.data?.date || asRecDate(r)) >= rng[0] && (r.data?.date || asRecDate(r)) <= rng[1]))).map(chSum).sort((x, y) => x.no.localeCompare(y.no));
+    if (a.count) { const by = {}, pj = {}; all.forEach(x => { const k = x.expired ? 'expired' : x.open ? 'open' : x.status; by[k] = (by[k] || 0) + 1; pj[x.proj] = (pj[x.proj] || 0) + 1; });
+      return { tool: 'find_records', count: all.length, form: a.form, permits: !!a.permits, status: a.status || null, project: a.project || null, by, pj, items: [] }; }
     return { tool: 'find_records', form: a.form, items: all.slice(0, 20), more: Math.max(0, all.length - 20) }; },
+  hello(a) { return { tool: 'hello', thanks: !!a.thanks }; },
   weekly(a) { const seen = typeof wkSeen === 'function' ? wkSeen() : (S.weekly || []), item = +a.item || 2, p = a.project || null;
     const projs = p ? [p] : [...new Set(seen.map(d => d.proj))].filter(x => chMyProjects().includes(x) || can('dashboard'));
     if (!seen.length || (p && !seen.some(d => d.proj === p))) return { tool: 'weekly', error: 'no_access', ref: p || chMyProjects().join(', ') };
@@ -11778,8 +11794,8 @@ function chBuild(tool, args) { const f = CH_BUILD[tool]; if (!f) return { error:
 /* ---------- 10. the model's arguments: typed, and only what is IN the message ---------- */
 const CH_SPEC = { my_waiting: {}, record: { record: 's' }, asset: { asset: 's' }, person_certs: { person: 's' }, actions: { project: 'p', owner: 's', overdue: 'b', about: 's' }, inspections: { date: 'd', asset: 's', project: 'p' },
   incidents: { kind: ['first_aid', 'near_miss', 'all'], period: ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month'], project: 'p' }, live_permits: { project: 'p' }, expiring: { days: 'i' },
-  find_records: { permits: 'b', form: 's', status: ['draft', 'review', 'active', 'suspended', 'returned', 'closing', 'closed', 'findings', 'approved', 'recorded', 'cancelled'], period: ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month'], by: 's', project: 'p' },
-  weekly: { item: 'i', project: 'p' }, help: { query: 's', form: 's' }, open_page: { page: 's', record: 's', asset: 's' },
+  find_records: { permits: 'b', count: 'b', form: 's', status: ['draft', 'review', 'active', 'suspended', 'returned', 'closing', 'closed', 'findings', 'approved', 'recorded', 'cancelled'], period: ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month'], by: 's', project: 'p' },
+  weekly: { item: 'i', project: 'p' }, hello: { thanks: 'b' }, help: { query: 's', form: 's' }, open_page: { page: 's', record: 's', asset: 's' },
   record_act: { record: 's', act: Object.keys(CH_TYPE), note: 's', result: ['complete', 'incomplete'] }, draft_form: { form: 's', project: 'p', location: 's', date: 's', from: 's', to: 's', desc: 's' },
   action_raise: { title: 's', owner: 's', due: 's', priority: ['low', 'medium', 'high'], record: 's', project: 'p' }, action_assign: { action: 's', owner: 's' }, action_close: { action: 's', note: 's' },
   asset_register: { kind: ['eq', 'person'], no: 's', name: 's', project: 'p' }, cert_renew: { asset: 's' }, notice_send: { title: 's', body: 's', projects: 'l' },
@@ -11931,6 +11947,12 @@ function chAnswer(res, L) {
     return [[T('live_n', { n: it.length }), ...it.map(x => '• ' + T('find_line', { no: x.no, title: x.title, loc: x.loc, st: chSt(x.status, L, x) + (x.valid_to && x.status === 'active' && !x.expired ? ' · ' + T('rec_valid', { to: chFDT(x.valid_to, L) }).replace(/[.。۔।]$/, '') : '') }))].join('\n'), links]; }
   if (tool === 'expiring') { if (!it.length) return [T('exp_0', { d: res.days }), []];
     return [[T('exp_n', { d: res.days }), ...it.slice(0, 15).map(x => '• ' + T('exp_line', { no: x.no, name: x.name, cert: chCertN(x.cert, L), to: chFD(x.to, L), d: x.days < 0 ? T('days_ago', { d: -x.days }) : T('days_left', { d: x.days }) }))].join('\n'), links]; }
+  if (tool === 'hello') return [res.thanks ? T('ty_back') : [T('hi_back'), T('hi_can')].join('\n'), []];
+  if (tool === 'find_records' && res.count != null) { const what = res.form ? T('cnt_form', { f: FORM[res.form]?.title || res.form }) : T(res.permits ? 'cnt_permits' : 'cnt_records'), where = res.project ? res.project : T('cnt_yours');
+    if (!res.count) return [T('cnt_0', { what, where }), []];
+    const ord = ['active', 'open', 'review', 'closing', 'suspended', 'expired', 'returned', 'findings', 'approved', 'recorded', 'closed', 'cancelled', 'draft'], lines = Object.entries(res.by).sort((x, y) => ord.indexOf(x[0]) - ord.indexOf(y[0])).map(([k, n]) => '• ' + chSt(k, L) + ': ' + n);
+    const pj = Object.entries(res.pj); if (!res.project && pj.length > 1) lines.push(T('cnt_proj', { list: pj.sort((x, y) => y[1] - x[1]).map(([p, n]) => p + ' ' + n).join(S_) }));
+    return [[T('cnt_n', { n: res.count, what, where }), ...lines].join('\n'), [{ label: T('l_register'), href: '#register' }]]; }
   if (tool === 'find_records') { if (!it.length) return [T('find_0'), []]; return [[T('find_n', { n: it.length + (res.more || 0) }), ...it.map(x => '• ' + T('find_line', { no: x.no, title: x.title, loc: x.loc, st: chSt(x.status, L, x) }))].join('\n'), links]; }
   if (tool === 'weekly') { const nf_ = v => v == null ? '—' : Number(v).toLocaleString('en-US');
     return [it.map(x => T('weekly_line', { name: T('wk_' + x.item) || ('#' + x.item), p: x.proj, w: chFD(x.week, L), v: nf_(x.w), y: nf_(x.y), c: nf_(x.c) })).join('\n'), [{ label: T('l_weekly'), href: '#weekly' }]]; }
@@ -12346,6 +12368,16 @@ const CHK = {
   W('wk_1', 'Manpower', 'عدد العمال', 'मैनपावर', 'افرادی قوت'); W('wk_2', 'Man-hours', 'ساعات العمل', 'मैन-ऑवर', 'مین آور');
   W('wk_22', 'Near misses', 'الحوادث الوشيكة', 'नियर मिस', 'نیئر مس'); W('wk_23', 'First-aid cases', 'حالات الإسعاف الأولي', 'प्राथमिक उपचार के मामले', 'ابتدائی طبی امداد کے کیس'); W('wk_26', 'Lost-time injuries', 'إصابات مضيعة للوقت', 'काम छूटने वाली चोटें', 'کام چھوٹنے والی چوٹیں');
   W('l_weekly', 'Weekly reports', 'التقارير الأسبوعية', 'साप्ताहिक रिपोर्ट', 'ہفتہ وار رپورٹس'); W('l_open', 'Open', 'فتح', 'खोलें', 'کھولیں');
+  // a greeting / thank-you on its own, and "how many permits …" (counts of what this person can see)
+  W('hi_back', 'Hello! I am fine, thank you.', 'أهلاً بيك! أنا تمام، الحمد لله.', 'नमस्ते! मैं ठीक हूँ, धन्यवाद।', 'السلام علیکم! میں ٹھیک ہوں، شکریہ۔');
+  W('hi_can', 'Ask me about your permits, equipment, certificates, corrective actions, inspections or weekly figures — e.g. "how many permits are active?" or "what is waiting for me?" — or tell me what to do.', 'اسألني عن التصاريح أو المعدات أو الشهادات أو الإجراءات التصحيحية أو التفتيش أو الأرقام الأسبوعية — مثلاً "كام تصريح شغال؟" أو "إيه المطلوب مني؟" — أو قولّي أعمل إيه.', 'मुझसे अपने परमिट, उपकरण, सर्टिफ़िकेट, करेक्टिव एक्शन, निरीक्षण या साप्ताहिक आँकड़ों के बारे में पूछें — जैसे "कितने परमिट चालू हैं?" या "मेरे लिए क्या बाकी है?" — या बताइए क्या करना है।', 'مجھ سے اپنے پرمٹ، آلات، سرٹیفکیٹ، اصلاحی ایکشن، معائنے یا ہفتہ وار اعداد کے بارے میں پوچھیں — جیسے "کتنے پرمٹ چالو ہیں؟" یا "میرے لیے کیا باقی ہے؟" — یا بتائیں کیا کرنا ہے۔');
+  W('ty_back', 'You are welcome. Anything else?', 'العفو! أي خدمة تانية؟', 'आपका स्वागत है। और कुछ?', 'کوئی بات نہیں۔ اور کچھ؟');
+  W('cnt_permits', 'permits', 'تصريح', 'परमिट', 'پرمٹ'); W('cnt_records', 'forms', 'نموذج', 'फ़ॉर्म', 'فارم'); W('cnt_form', '{f} forms', 'نموذج {f}', '{f} फ़ॉर्म', '{f} فارم');
+  W('cnt_yours', 'your projects', 'مشاريعك', 'आपके प्रोजेक्ट', 'آپ کے پروجیکٹس');
+  W('cnt_n', '{n} {what} on {where}:', '{n} {what} على {where}:', '{where} पर {n} {what}:', '{where} پر {n} {what}:');
+  W('cnt_0', 'No {what} on {where} yet.', 'مفيش {what} على {where} لحد دلوقتي.', '{where} पर अभी कोई {what} नहीं।', '{where} پر ابھی کوئی {what} نہیں۔');
+  W('cnt_proj', 'By project: {list}', 'حسب المشروع: {list}', 'प्रोजेक्ट के हिसाब से: {list}', 'پروجیکٹ کے حساب سے: {list}');
+  W('l_register', 'Permits & checklists', 'التصاريح والقوائم', 'परमिट और चेकलिस्ट', 'پرمٹ اور چیک لسٹ');
   W('l_new_form', 'Raise: {title}', 'إنشاء: {title}', 'भरें: {title}', 'بھریں: {title}');
   W('opening', 'Tap to open {label}.', 'اضغط لفتح {label}.', '{label} खोलने के लिए दबाएँ।', '{label} کھولنے کے لیے دبائیں۔');
   const pg = { home: ['My actions', 'إجراءاتي', 'मेरे काम', 'میرے کام'], register: ['Permits & checklists', 'التصاريح والقوائم', 'परमिट और चेकलिस्ट', 'پرمٹ اور چیک لسٹ'], actions: ['Corrective actions', 'الإجراءات التصحيحية', 'करेक्टिव एक्शन', 'کریکٹو ایکشن'],
