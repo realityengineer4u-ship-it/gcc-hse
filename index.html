@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'b08ab33c09e2';
+const BUILD = '613d24a54aa9';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11904,7 +11904,7 @@ function chTurns() { const out = [];
   for (const m of CHAT.msgs) { if (m.kind === 'wait' || !(m.text || '').trim()) continue; let t = m.text;
     if (m.kind === 'card') t += (m.lines || []).length ? '\n' + m.lines.join('\n') : '';
     out.push({ role: m.who === 'me' ? 'user' : 'assistant', content: String(t).slice(0, 1400) }); }
-  return out.slice(-12); }
+  const k = out.slice(-30); let n = 0, i = k.length; while (i > 0 && n + k[i - 1].content.length <= 14000) { n += k[i - 1].content.length; i--; } return k.slice(Math.min(i, k.length - 1)); }
 // a command the model suggests in quotes ("approve GS389-HWP-0004") becomes a key: a tap sends it as the person's own message — the rules then make the card
 const chCmdOk = c => { if (/&lt;|<number>|&gt;/.test(c)) return false; if (/[A-Z]{2,}[\w]*-\d/.test(c)) return true; try { const x = chRoute(c.replace(/&amp;/g, '&'), chLang(c)); return !!x && x.tool === 'draft_form' && !!x.args.form; } catch { return false; } };
 const chMd = s => esc(s).replace(/(?:&quot;|“|"|«)([^"“”«»<>\n]{4,120}?)(?:&quot;|”|"|»)/g, (m, c) => chCmdOk(c) ? `<button type="button" class="chip chex chcmd" data-chex="${c}">${c}</button>` : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
@@ -11924,10 +11924,10 @@ const chClean = s => String(s ?? '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]
 async function chDecide(text0, o = {}) {
   const t0 = performance.now(), text = chClean(text0), lang = chLang(text, chPrefLang()), mode = o.mode || CHAT.mode;
   let r = chRoute(text, lang), via = 'rules', llm = null, llmMs = null;
-  const pd = o.pend !== false && CHAT.pend && Date.now() - CHAT.pend.at < 5 * 6e4 ? CHAT.pend : null; CHAT.pend = null;
+  const pd = o.pend !== false && CHAT.pend && Date.now() - CHAT.pend.at < 30 * 6e4 ? CHAT.pend : null; CHAT.pend = null;
   if (pd && text.split(/\s+/).length <= 8 && !(r && r.conf === 'kw' && CH_ACTS.includes(r.tool) && r.tool !== pd.tool && (r.args.record || r.args.asset))) {
     const v = chFill(pd, text); if (v != null) r = { tool: pd.tool, args: { ...pd.args, [pd.what === 'person' ? 'person' : pd.what]: v }, conf: 'kw', pend: 1 }; }
-  if (r && r.ctx && !r.args.record && o.ctx !== false && CHAT.ctx && Date.now() - CHAT.ctx.at < 5 * 6e4 && CH_PRON.test(chT0(text))) { r.args.record = CHAT.ctx.no; r.conf = 'kw'; }
+  if (r && r.ctx && !r.args.record && o.ctx !== false && CHAT.ctx && Date.now() - CHAT.ctx.at < 30 * 6e4 && CH_PRON.test(chT0(text))) { r.args.record = CHAT.ctx.no; r.conf = 'kw'; }
   // just the name of a form ("تصريح بداية عمل", "hot work permit") and nothing the rules place → the person wants that form: the usual card opens it
   if (!r && text.split(/\s+/).length <= 5 && !/[?؟]/.test(text)) { const fid = chForm(text); if (fid) r = { tool: 'draft_form', args: { form: fid, project: chEnt(text).projects[0] || null }, conf: 'kw' }; }
   if (mode !== 'rules' && (!r || (!r.pend && !chSure(r)))) { const tl = performance.now(), j = await chLLM(text, lang); llmMs = j ? performance.now() - tl : null;
@@ -12132,8 +12132,16 @@ const CHAT = { open: false, msgs: [], busy: false, seq: 0, mode: 'hybrid', used:
 const CH_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>';
 const chDir = L => L === 'ar' || L === 'ur' ? 'rtl' : 'ltr';
 const chOn = () => !!(S.me && S.ready && typeof approved === 'function' && approved() && !document.body.classList.contains('out'));
+// the conversation is kept on this device only (per person, 3 days, the last 60 messages) so a reload or reopening the app does not forget it; the bin clears it
+const chMemKey = () => 'gcc-chat-' + (S.me || ''), CH_KEEP = 3 * 864e5;
+let chMemT = 0;
+function chMemSave() { clearTimeout(chMemT); chMemT = setTimeout(() => { try { if (!S.me) return;
+  const keep = CHAT.msgs.filter(m => m.kind !== 'wait' && (m.text || '').trim()).slice(-60).map(m => ({ who: m.who, kind: m.kind === 'card' ? 'answer' : m.kind, text: m.text, lines: m.lines, links: m.links, lang: m.lang }));
+  localStorage.setItem(chMemKey(), JSON.stringify({ at: Date.now(), msgs: keep })); } catch {} }, 400); }
+function chMemLoad() { if (CHAT.loaded === S.me) return; CHAT.loaded = S.me; try { const j = JSON.parse(localStorage.getItem(chMemKey()) || 'null');
+  if (j && Date.now() - j.at < CH_KEEP && Array.isArray(j.msgs) && !CHAT.msgs.length) CHAT.msgs = j.msgs.map(m => ({ ...m, id: 'm' + (++CHAT.seq) })); else if (j && Date.now() - j.at >= CH_KEEP) localStorage.removeItem(chMemKey()); } catch {} }
 function chSay(m) { m.id = 'm' + (++CHAT.seq); CHAT.msgs.push(m); if (CHAT.msgs.length > 80) CHAT.msgs.splice(0, CHAT.msgs.length - 80); chDraw(); return m; }
-function chatOpen(text) { if (!chOn()) return; CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; setTimeout(() => $('#chin')?.focus(), 60); }
+function chatOpen(text) { if (!chOn()) return; chMemLoad(); CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; setTimeout(() => $('#chin')?.focus(), 60); }
 function chClose() { CHAT.open = false; $('#chat')?.setAttribute('hidden', ''); document.documentElement.classList.remove('chopen'); $('#chatbtn')?.focus?.({ preventScroll: true }); }
 function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); return; }
   const el = document.createElement('section'); el.id = 'chat'; el.dataset.notr = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cw('HSE assistant'));
@@ -12144,7 +12152,7 @@ function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); ret
     <form class="chf" id="chform" autocomplete="off"><textarea id="chin" rows="1" maxlength="500" placeholder="${esc(cw('Ask, or tell me what to do…'))}" aria-label="${esc(cw('Message'))}" dir="auto" enterkeyhint="send"></textarea>
     <button class="btn chsend" type="submit" aria-label="${esc(cw('Send'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>`;
   document.body.appendChild(el);
-  $('#chcl').onclick = chClose; $('#chclr').onclick = () => { CHAT.msgs = []; CHAT.ctx = null; CHAT.cards.clear(); chDraw(); $('#chin')?.focus(); };
+  $('#chcl').onclick = chClose; $('#chclr').onclick = () => { CHAT.msgs = []; CHAT.ctx = null; CHAT.pend = null; CHAT.cards.clear(); try { localStorage.removeItem(chMemKey()); } catch {} chDraw(); $('#chin')?.focus(); };
   const inp = $('#chin'), grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(120, inp.scrollHeight) + 'px'; };
   inp.addEventListener('input', grow); inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chform').requestSubmit(); } if (e.key === 'Escape') chClose(); });
   $('#chform').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v || CHAT.busy) return; inp.value = ''; grow(); chSend(v); };
@@ -12190,7 +12198,7 @@ const CH_EX = {"ex_waiting": "What is waiting for me?", "ex_actions": "Open corr
 function chExamples() { const L = LANG, ro = readOnly(), x = ro ? ['ex_waiting', 'ex_actions', 'ex_crane', 'ex_how'] : hasRole('HSE') || hasRole('CM') ? ['ex_waiting', 'ex_live', 'ex_crane', 'ex_stop'] : ['ex_waiting', 'ex_raise', 'ex_crane', 'ex_how'];
   return `<div class="chhello"><p><b>${esc(cw('Hello {n}', { n: (S.myName || '').split(' ')[0] }))}</b></p><p class="sub">${esc(cw('Ask about your permits, equipment, certificates, corrective actions or weekly figures — or tell me what to do. I show you a card first; nothing changes until you confirm.'))}</p>
     <div class="chexs">${x.map(k => `<button type="button" class="chip chex" data-chex="${esc(cw(CH_EX[k]))}">${esc(cw(CH_EX[k]))}</button>`).join('')}</div><p class="sub chlangs">${esc(cw('English · العربية · हिंदी · اردو'))}</p></div>`; }
-function chDraw() { const log = $('#chlog'); if (!log) return; const st = $('#chst');
+function chDraw() { chMemSave(); const log = $('#chlog'); if (!log) return; const st = $('#chst');
   if (st) { const llm = typeof aiOn === 'function' && aiOn() && aiUp() && !((CHAT.llmOff || 0) > Date.now()); st.textContent = !navigator.onLine ? cw('Offline — answers from this phone') : llm ? cw('Online') : cw('Quick answers — the AI helper is off'); st.className = 'sub ' + (llm ? 'on' : ''); }
   log.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(chMsgHTML).join('') : chExamples();
   log.scrollTop = log.scrollHeight; }
