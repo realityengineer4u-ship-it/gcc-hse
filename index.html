@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '888c056ed1c5';
+const BUILD = 'f778cad567aa';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11857,6 +11857,49 @@ async function chLLM(text, lang) {
     if (!r.ok) { if (r.status >= 500 || r.status === 404) CHAT.llmOff = Date.now() + 60000; return null; }
     const j = await r.json(); CHAT.llmLast = performance.now() - t0; return j && typeof j.tool === 'string' ? j : null; }
   catch { CHAT.llmOff = Date.now() + 30000; return null; } finally { clearTimeout(tm); } }
+/* ---------- 10b. free conversation: what the rules cannot place goes to the larger model on the AI machine (POST /v1/talk), streamed ----------
+   The app writes the FACTS by code from the rows this person may see (chRecs / chActs / chAssets — what RLS gave); the server owns the system prompt;
+   the model only talks — nothing it writes is ever acted on (commands stay rules + cards). Without the AI machine: the rules' own answer. */
+const chTalkOk = () => !((CHAT.talkOff || 0) > Date.now()) && navigator.onLine && typeof aiOn === 'function' && aiOn() && aiUp() && !!AI.row?.url;
+function chFacts() { const L = [], td = chToday(), pr = chMyProjects(), nm1 = r => FORM[r.form]?.title || r.form;
+  try {
+    L.push(`Today: ${td} (Dubai).`);
+    L.push(`User: ${typeof myPos === 'function' && myPos() ? myPos() : 'staff'}${S.admin ? '; department head (sees every project)' : ''}. Projects: ${(allProj() ? (S.cfg?.projects || []).map(p => p.code) : pr).slice(0, 25).join(', ') || 'none'}.`);
+    const recs = chRecs().filter(r => r.status !== 'draft'), sums = recs.map(chSum), cnt = a => { const o = {}; a.forEach(x => { const k = x.expired ? 'expired (to close out)' : x.status; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).map(([k, n]) => k + ' ' + n).join(', '); };
+    const pm = sums.filter(x => isPermit(FORM[x.form]));
+    L.push(`Records the user can see: ${sums.length} (${cnt(sums) || 'none'}). Of them permits to work: ${pm.length} (${cnt(pm) || 'none'}).`);
+    const bp = {}; sums.forEach(x => { bp[x.proj] = (bp[x.proj] || 0) + 1; }); if (Object.keys(bp).length > 1) L.push('Records by project: ' + Object.entries(bp).map(([p, n]) => p + ' ' + n).join(', ') + '.');
+    const line = x => `${x.no} ${x.title}${x.loc ? ' at ' + x.loc : ''} (${x.proj})`;
+    const w = CH_READ.my_waiting(); L.push(`Waiting for the user's signature (${w.items.length}): ${w.items.slice(0, 12).map(x => line(x) + (x.waiting?.kind === 'close' ? ' — close-out' : '')).join('; ') || 'nothing'}.`);
+    if (w.ret.length) L.push(`Returned to the user to correct (${w.ret.length}): ${w.ret.slice(0, 8).map(x => line(x) + (x.returned?.note ? ' — note: ' + x.returned.note.slice(0, 80) : '')).join('; ')}.`);
+    const mine = chRecs().filter(r => r.by === S.me && r.status === 'review').map(chSum); if (mine.length) L.push(`The user's own forms waiting for others (${mine.length}): ${mine.slice(0, 8).map(x => line(x) + ' — waiting for ' + (x.waiting?.names?.join(' / ') || roleName(x.waiting?.pos || ''))).join('; ')}.`);
+    const live = pm.filter(x => ['active', 'suspended'].includes(x.status)); L.push(`Live permits (${live.length}): ${live.slice(0, 12).map(x => line(x) + ' — ' + (x.status === 'suspended' ? 'work stopped' : x.expired ? 'time over, to close out' : 'active' + (x.valid_to ? ' until ' + String(x.valid_to).replace('T', ' ').slice(0, 16) : ''))).join('; ') || 'none'}.`);
+    const acts = chActs().filter(a => a.status === 'open'), myA = acts.filter(a => a.owner === S.me);
+    L.push(`Open corrective actions on the user's projects: ${acts.length} (${acts.filter(overdue).length} overdue). Assigned to the user: ${myA.length} (${myA.filter(overdue).length} overdue)${myA.length ? ': ' + myA.slice(0, 6).map(a => actTitle(a) + ' (' + a.proj + (a.due ? ', due ' + a.due : '') + ')').join('; ') : ''}.`);
+    const ex = CH_READ.expiring({ days: 30 }).items; L.push(`Certificates expired or ending within 30 days: ${ex.length}${ex.length ? ': ' + ex.slice(0, 8).map(x => `${x.no || x.name} ${certName(x.cert)} ${x.days < 0 ? 'expired ' + (-x.days) + ' days ago' : 'ends in ' + x.days + ' days'}`).join('; ') : ''}.`);
+    const stp = chAssets().filter(a => a.status === 'stopped'); if (stp.length) L.push(`Equipment / people stopped: ${stp.slice(0, 6).map(a => (a.no || a.name) + (a.stop?.why ? ' — ' + a.stop.why.slice(0, 60) : '')).join('; ')}.`);
+    const inc = CH_READ.incidents({ kind: 'all', period: 'this_month' }); if (!inc.error) L.push(`Incident reports this month: ${inc.count}.`);
+  } catch (e) { console.warn('chat facts', e); }
+  return L.join('\n').slice(0, 5800); }
+function chTurns() { const out = [];
+  for (const m of CHAT.msgs) { if (m.kind === 'wait' || !(m.text || '').trim()) continue; let t = m.text;
+    if (m.kind === 'card') t += (m.lines || []).length ? '\n' + m.lines.join('\n') : '';
+    out.push({ role: m.who === 'me' ? 'user' : 'assistant', content: String(t).slice(0, 1400) }); }
+  return out.slice(-12); }
+// a command the model suggests in quotes ("approve GS389-HWP-0004") becomes a key: a tap sends it as the person's own message — the rules then make the card
+const chMd = s => esc(s).replace(/(?:&quot;|“|")([^"“”<>\n]{6,120}?[A-Z]{2,}[\w]*-\d[^"“”<>\n]{0,60}?)(?:&quot;|”|")/g, (m, c) => /&lt;|<number>/.test(c) ? m : `<button type="button" class="chip chex chcmd" data-chex="${c}">${c}</button>`).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
+async function chTalk(m, fb) { let got = '', last = 0; const c = new AbortController(), tm = setTimeout(() => c.abort(), 60000);
+  const paint = force => { const now = performance.now(); if (!force && now - last < 60) return; last = now; m.text = got; const el = $(`#chat [data-chmid="${m.id}"] p`);
+    if (el) { el.innerHTML = chMd(got); const lg = $('#chlog'); if (lg && lg.scrollHeight - lg.scrollTop - lg.clientHeight < 160) lg.scrollTop = lg.scrollHeight; } else chDraw(); };
+  try { const r = await fetch(AI.row.url.replace(/\/$/, '') + '/v1/talk', { method: 'POST', signal: c.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + await aiToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ turns: chTurns().concat([]), facts: chFacts(), lang: m.lang }) });
+    if (!r.ok || !r.body) { if (r.status >= 500 || r.status === 404) CHAT.talkOff = Date.now() + 60000; throw new Error('talk ' + r.status); }
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; got += dec.decode(value, { stream: true }); if (got.trim()) { m.kind = 'talk'; paint(); } }
+    got += dec.decode(); if (!got.trim()) throw new Error('empty');
+    m.text = got.trim(); m.kind = 'talk'; }
+  catch (e) { if (!got.trim()) { CHAT.talkOff = CHAT.talkOff || Date.now() + 30000; Object.assign(m, { kind: fb.kind, text: fb.text, links: fb.links || [] }); } else m.text = got.trim(); }
+  finally { clearTimeout(tm); chDraw(); } }
 const chClean = s => String(s ?? '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
 async function chDecide(text0, o = {}) {
   const t0 = performance.now(), text = chClean(text0), lang = chLang(text, chPrefLang()), mode = o.mode || CHAT.mode;
@@ -11877,6 +11920,9 @@ async function chDecide(text0, o = {}) {
   if (ask2 && ask2.options.length === 2) { const q = (CHQ[ask2.what.endsWith('role') ? 'change' : ask2.what === 'person' ? 'person' : 'owner'] || CHQ.act); out = { kind: 'ask', text: (q[lang] || q.en), links: [], options: ask2.options, pend: { tool: r.tool, args: r.args, what: ask2.what } }; via = 'rules+model'; }
   else if (!r) out = { kind: 'refuse', text: chT(llm?.tool === 'none' ? 'not_in_system' : 'didnt_get', lang), links: [] };
   else { try { out = chFinish(text, lang, r); } catch (e) { console.warn('chat', e); out = { kind: 'refuse', text: chT('didnt_get', lang), links: [], err: String(e) }; } }
+  // what the rules could not place, a greeting, a help question they had no card for → a human answer from the conversation model (the rules' answer stays the fallback)
+  if (mode !== 'rules' && o.talk !== false && chTalkOk() && (!r || r.tool === 'hello' || (out.kind === 'refuse' && [chT('didnt_get', lang), chT('not_in_system', lang)].includes(out.text)) || (r.tool === 'help' && out.res?.error === 'not_found')))
+    out = { kind: 'talk', text: '', links: [], fb: { kind: out.kind, text: out.text, links: out.links } };
   return { ...out, lang, tool: r?.tool || llm?.tool || null, args: r?.args || {}, via, ms: performance.now() - t0, llmMs, llm: llm ? { tool: llm.tool, ms: llm.ms } : null };
 }
 function chFinish(text, lang, r) {
@@ -12084,6 +12130,7 @@ async function chSend(text, pre) {
   CHAT.busy = false; CHAT.msgs = CHAT.msgs.filter(m => m !== wait); CHAT.last = out;
   const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via };
   if (out.kind === 'card') { m.card = out.card; CHAT.cards.set(out.card.id, out.card); }
+  if (out.kind === 'talk') { m.kind = 'wait'; chSay(m); CHAT.busy = true; await chTalk(m, out.fb); CHAT.busy = false; CHAT.last = { ...out, kind: m.kind, text: m.text }; return; }
   chSay(m); }
 function chClick(e) {
   const a = e.target.closest('a[href^="#"]'); if (a && a.closest('#chat')) { if (matchMedia('(max-width: 899px)').matches) chClose(); return; }
@@ -12102,9 +12149,10 @@ function chClick(e) {
 function chMsgHTML(m) {
   const dir = chDir(m.lang), body = esc(m.text || '').replace(/\n/g, '<br>');
   if (m.who === 'me') return `<div class="chm me" dir="${dir}"><p>${body}</p></div>`;
-  if (m.kind === 'wait') return `<div class="chm bot wait" aria-label="${esc(cw('Thinking…'))}"><span class="chdots"><i></i><i></i><i></i></span></div>`;
+  if (m.kind === 'wait') return `<div class="chm bot wait" data-chmid="${m.id}" aria-label="${esc(cw('Thinking…'))}"><span class="chdots"><i></i><i></i><i></i></span></div>`;
   const links = (m.links || []).map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('');
   const opts = m.options?.length && m.pend ? `<div class="chopts">${m.options.map(o => `<button type="button" class="chip chopt" data-chopt="${esc(o)}" data-chm="${m.id}">${esc(o)}</button>`).join('')}</div>` : m.options?.length ? `<div class="chopts sub">${m.options.map(esc).join(' · ')}</div>` : '';
+  if (m.kind === 'talk') return `<div class="chm bot talk" data-chmid="${m.id}" dir="${dir}"><p>${chMd(m.text || '')}</p></div>`;
   if (m.kind !== 'card') return `<div class="chm bot ${m.kind === 'refuse' ? 'no' : m.kind === 'done' ? 'ok' : ''}" dir="${dir}"><p>${body}</p>${opts}${links ? `<div class="chlinks">${links}</div>` : ''}</div>`;
   const c = m.card, T = k => chT(k, m.lang), done = m.state && m.state !== 'busy';
   const res = done ? `<p class="chres ${m.state === 'failed' || m.state === 'cancelled' ? 'no' : 'ok'}" role="status">${m.state === 'done' || m.state === 'hand' ? '✓ ' : ''}${esc(m.res || '')}</p>${(m.reslinks || []).length ? `<div class="chlinks">${m.reslinks.map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('')}</div>` : ''}` : '';
@@ -12153,7 +12201,7 @@ html.chopen{overflow:hidden}
 .chlinks,.chopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chlink{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--paper);text-decoration:none;font-weight:600;font-size:14px;unicode-bidi:plaintext}
 .chopt,.chex{min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:6px 14px;font-size:15px}
-.chhello{margin:auto 0 0;display:grid;gap:8px}.chhello p{margin:0}.chexs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chlangs{font-size:13px}
+.chcmd{display:inline-flex;margin:4px 0;font-weight:600;unicode-bidi:plaintext;direction:ltr}.chhello{margin:auto 0 0;display:grid;gap:8px}.chhello p{margin:0}.chexs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chlangs{font-size:13px}
 .chf{display:flex;gap:8px;align-items:flex-end;padding:10px max(3.2vw,var(--pad)) calc(10px + var(--sab));border-top:1px solid var(--line);background:var(--paper)}
 .chf textarea{flex:1;resize:none;font-size:16px;line-height:1.4;min-height:46px;max-height:120px;padding:11px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .chsend{min-width:48px;min-height:46px;border-radius:50%!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center}[dir=rtl] .chsend svg{transform:scaleX(-1)}
@@ -12162,7 +12210,7 @@ html.chopen{overflow:hidden}
 .chflash{outline:4px solid var(--y);outline-offset:3px;animation:chfl 1.2s 2}@keyframes chfl{50%{outline-color:transparent}}
 @media (prefers-reduced-motion:reduce){#chat,.chdots i,.chflash{animation:none}}
 </style>`);
-window.__chat = { CHAT, fd: chFD, decide: chDecide, route: chRoute, build: chBuild, exec: chExec, open: chatOpen, close: chClose, lang: chLang, ent: chEnt, people: chPeople, due: chFindDue, date: chFindDate, ground: chGround, args: chArgs, answer: chAnswer, READ: CH_READ };
+window.__chat = { CHAT, facts: chFacts, turns: chTurns, md: chMd, fd: chFD, decide: chDecide, route: chRoute, build: chBuild, exec: chExec, open: chatOpen, close: chClose, lang: chLang, ent: chEnt, people: chPeople, due: chFindDue, date: chFindDate, ground: chGround, args: chArgs, answer: chAnswer, READ: CH_READ };
 
 /* ===== Chat assistant — the words of src/x996_chat.js =====
    Answers are written by code in the language of the MESSAGE (English, Arabic, Hindi, Urdu — Urdu too, although the app's screens have no Urdu);
