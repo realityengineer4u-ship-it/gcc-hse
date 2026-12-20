@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '2989247dd2de';
+const BUILD = '2ec7a5b7951d';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -12274,6 +12274,8 @@ const SFW = {
   q_yn: { en: '{n} checks', ar: '{n} بند', hi: '{n} जाँच', ur: '{n} جانچ' },
   yn_done: { en: '{n} of {N} answered', ar: '{n} من {N} اتجاوبوا', hi: '{N} में से {n} जवाब', ur: '{N} میں سے {n} جواب' },
   all: { en: 'All {v}', ar: 'كله {v}', hi: 'सब {v}', ur: 'سب {v}' },
+  yn_read: { en: '{N} checks — read each line and answer it', ar: '{N} بند — اقرا كل بند وجاوبه', hi: '{N} जाँच — हर लाइन पढ़ें और जवाब दें', ur: '{N} جانچ — ہر لائن پڑھیں اور جواب دیں' },
+  rest_all: { en: 'The other {n}: {v}', ar: 'الباقي ({n}) كله {v}', hi: 'बाकी {n}: सब {v}', ur: 'باقی {n}: سب {v}' },
   each: { en: 'Go through them', ar: 'راجعهم بند بند', hi: 'एक-एक देखें', ur: 'ایک ایک دیکھیں' },
   hide: { en: 'Hide the list', ar: 'اخفي القائمة', hi: 'सूची छिपाएँ', ur: 'فہرست چھپائیں' },
   ph: { en: 'Type here', ar: 'اكتب هنا', hi: 'यहाँ लिखें', ur: 'یہاں لکھیں' },
@@ -12479,10 +12481,10 @@ function sfAsk(m, st) { const F = m.sf, L = m.lang || 'en', d = F.data, ty = F.t
       <div class="sfrow sftw"><label><span>${esc(sfw('from', L))}</span><input class="sfin" type="time" data-sfk="${a}" value="${esc(ty[a] ?? d[a] ?? '')}"></label><label><span>${esc(sfw('to', L))}</span><input class="sfin" type="time" data-sfk="${b}" value="${esc(ty[b] ?? d[b] ?? '')}"></label><button type="button" class="btn sfgo" data-sfok>${esc(sfw('save', L))}</button></div>`; }
   else if (st.kind === 'sel') body = `<div class="sfcs">${st.opts.map(o => chip(`data-sfv='${esc(JSON.stringify({ [st.id]: o }))}'`, esc(o), d[st.id] === o)).join('')}</div>`;
   else if (st.kind === 'chk') { const cur = d[st.id] || []; body = `<p class="sfh2">${esc(sfw('q_chk', L))}</p><div class="sfcs" dir="ltr">${st.opts.map(o => chip(`data-sft="${esc(o)}"`, esc(/^others?$/i.test(o) ? sfw('other', L) : o), cur.includes(o))).join('')}</div><div class="sfrow end"><button type="button" class="btn sfgo" data-sfok ${cur.length ? '' : 'disabled'}>${esc(sfw('ok', L))}${cur.length ? ' · ' + cur.length : ''}</button></div>`; }
-  else if (st.kind === 'yn') { const y = sfYn(F, st), a = d[st.id] || [], o0 = st.opts[0];
-    body = `<div class="sfyn"><div class="sfbar" role="progressbar" aria-valuemin="0" aria-valuemax="${y.N}" aria-valuenow="${y.n}"><i style="width:${y.N ? Math.round(100 * y.n / y.N) : 0}%"></i></div><p class="sfh2">${esc(sfw('yn_done', L, { n: y.n, N: y.N }))}</p>
-      <div class="sfrow"><button type="button" class="btn sfgo" data-sfall>${esc(sfw('all', L, { v: o0 }))}</button><button type="button" class="ghost" data-sflist>${esc(F.list ? sfw('hide', L) : sfw('each', L))}</button></div>
-      ${F.list ? `<ol class="sfitems" dir="ltr">${(st.items || []).map((it, i) => it[0] === '#' ? `<li class="sfsec">${esc(it.slice(1))}</li>` : `<li><span>${esc(it)}</span><span class="sfseg" role="radiogroup">${st.opts.map(o => `<button type="button" role="radio" aria-checked="${a[i]?.g?.[0] === o}" class="${a[i]?.g?.[0] === o ? 'on' : ''}${/^(no|bad|✗|x)$/i.test(o) ? ' neg' : ''}" data-sfyn="${i}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</span></li>`).join('')}</ol>` : ''}</div>`; }
+  else if (st.kind === 'yn') { const y = sfYn(F, st), a = d[st.id] || [], o0 = st.opts[0], left = y.N - y.n;   // every line is shown: nothing is answered unseen
+    body = `<div class="sfyn"><p class="sfh2">${esc(sfw('yn_read', L, { N: y.N }))}</p><div class="sfbar" role="progressbar" aria-valuemin="0" aria-valuemax="${y.N}" aria-valuenow="${y.n}"><i style="width:${y.N ? Math.round(100 * y.n / y.N) : 0}%"></i></div><p class="sfh2 sfynn">${esc(sfw('yn_done', L, { n: y.n, N: y.N }))}</p>
+      <ol class="sfitems" dir="ltr">${(st.items || []).map((it, i) => it[0] === '#' ? `<li class="sfsec">${esc(it.slice(1))}</li>` : `<li><span>${esc(it)}</span><span class="sfseg" role="radiogroup">${st.opts.map(o => `<button type="button" role="radio" aria-checked="${a[i]?.g?.[0] === o}" class="${a[i]?.g?.[0] === o ? 'on' : ''}${/^(no|bad|✗|x)$/i.test(o) ? ' neg' : ''}" data-sfyn="${i}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</span></li>`).join('')}</ol>
+      <div class="sfrow end">${left ? `<button type="button" class="ghost sfgo sfrestb" data-sfall>${esc(sfw('rest_all', L, { v: o0, n: left }))}</button>` : ''}<button type="button" class="btn sfgo" data-sfok>${esc(sfw('ok', L))}</button></div></div>`; }
   else { const sg = ['t', 'ta'].includes(st.kind) ? sfSugg(F, st.id) : [], ta = st.kind === 'ta', v = ty[st.id] ?? d[st.id] ?? '';
     body = `${sg.length ? `<p class="sfh2">${esc(sfw('used', L, { p: F.proj }))}</p><div class="sfcs" dir="auto">${sg.map(x => chip(`data-sfv='${esc(JSON.stringify({ [st.id]: x.v }))}' data-sfr="${esc(x.rid)}"`, esc(x.v), null)).join('')}</div>` : ''}
       <div class="sfrow">${ta ? `<textarea class="sfin" rows="2" dir="auto" maxlength="600" data-sfk="${st.id}" placeholder="${esc(sfw('ph', L))}">${esc(v)}</textarea>` : `<input class="sfin" ${st.kind === 'n' ? 'inputmode="decimal"' : ''} dir="auto" maxlength="200" data-sfk="${st.id}" value="${esc(v)}" placeholder="${esc(sfw('ph', L))}" enterkeyhint="done">`}<button type="button" class="btn sfgo" data-sfok>${esc(sfw('save', L))}</button></div>`; }
@@ -12510,8 +12512,8 @@ function chSfHTML(m) { const F = m.sf, f = FORM[F?.fid]; if (!f) return `<div cl
     <p class="sub sfrest">${esc(sfw('rest', L, { v: later.join('، ') }))}</p>${st && !F.note && !F.busy && pr.n < 2 ? `<p class="sub sfhint">${esc(sfw('hint', L))}</p>` : ''}</div></div>`; }
 function sfScroll(m) { const el = $(`#chat [data-sf="${m.id}"]`), lg = $('#chlog'); if (!el || !lg) return; const last = CHAT.msgs[CHAT.msgs.length - 1] === m;
   if (el.offsetHeight <= lg.clientHeight - 8) { if (last) lg.scrollTop = lg.scrollHeight; else el.scrollIntoView({ block: 'nearest' }); } else { const q = $('.sfq', el) || el; lg.scrollTop += q.getBoundingClientRect().top - lg.getBoundingClientRect().top - Math.max(0, lg.clientHeight - q.offsetHeight - 70); } }
-function sfPaint(m, focus) { const el = $(`#chat [data-sf="${m.id}"]`); chMemSave(); if (!el) { chDraw(); return; }
-  const tmp = document.createElement('div'); tmp.innerHTML = chSfHTML(m); el.replaceWith(tmp.firstElementChild); sfScroll(m);
+function sfPaint(m, focus, keep) { const el = $(`#chat [data-sf="${m.id}"]`), lg = $('#chlog'), y = lg?.scrollTop; chMemSave(); if (!el) { chDraw(); return; }
+  const tmp = document.createElement('div'); tmp.innerHTML = chSfHTML(m); el.replaceWith(tmp.firstElementChild); if (keep && lg) lg.scrollTop = y; else sfScroll(m);
   if (focus) { const i = $(`#chat [data-sf="${m.id}"] .sfin`); if (i && i.type !== 'date') i.focus({ preventScroll: true }); } }
 function sfOpen(m) { const F = m.sf, L = m.lang || 'en', f = FORM[F.fid]; const c = chBuild('draft_form', { form: F.fid, project: F.proj });
   if (c.error) { m.sf.bad = chCardOut(c, L, { tool: 'draft_form', args: {} }).text; sfPaint(m); return; }
@@ -12529,17 +12531,22 @@ function chSfBind(el) { chMicMount(el);
       if (b.dataset.sfr) { const r = (S.records || []).find(x => x.id === b.dataset.sfr), k0 = Object.keys(v)[0], sec = FORM[F.fid].sec.find(s => s.f.some(x => x[0] === k0));
         if (r && sec) sec.f.forEach(([k]) => { if (k !== k0 && k.startsWith(k0) && !sfV(F.data[k]) && typeof r.data?.[k] === 'string' && r.data[k].trim()) v[k] = r.data[k].trim(); }); }
       sfSet(m, v); return; }
-    if (b.dataset.sft != null && st) { const cur = new Set(F.data[st.id] || []); cur.has(b.dataset.sft) ? cur.delete(b.dataset.sft) : cur.add(b.dataset.sft); F.data[st.id] = st.opts.filter(o => cur.has(o)); sfPaint(m); return; }
+    if (b.dataset.sft != null && st) { const cur = new Set(F.data[st.id] || []); cur.has(b.dataset.sft) ? cur.delete(b.dataset.sft) : cur.add(b.dataset.sft); F.data[st.id] = st.opts.filter(o => cur.has(o)); sfPaint(m, false, true); return; }
+    if (b.dataset.sfok != null && st?.kind === 'yn') { F.list = false; F.cur = null; if (!sfHas(F, st)) F.skip = [...new Set([...(F.skip || []), st.id])]; F.chg = [st.id]; sfPaint(m, true); return; }
     if (b.dataset.sfok != null && st) { if (st.kind === 'chk') { if (!sfV(F.data[st.id])) return; F.cur = null; F.skip = (F.skip || []).filter(x => x !== st.id); sfPaint(m, true); return; }
       const ins = $$('.sfin', b.closest('.sfq')), v = {}; for (const i of ins) { let x = i.value.trim(); if (!x) continue; if (st.kind === 'n') { x = chDig(x).replace(',', '.'); if (!isFinite(+x)) { F.bad = sfw('bad', L); sfPaint(m, true); return; } } v[i.dataset.sfk] = x; }
       if (st.kind === 'tw' ? !st.keys.some(k => v[k] || sfV(F.data[k])) : !Object.keys(v).length) { F.bad = sfw('bad', L); sfPaint(m, true); return; }
       sfSet(m, v); return; }
     if (b.dataset.sfskip != null && st) { F.skip = [...new Set([...(F.skip || []), st.id])]; F.cur = null; F.bad = ''; F.list = false; sfPaint(m, true); return; }
-    if (b.dataset.sfall != null && st?.kind === 'yn') { const a = (F.data[st.id] || []).slice(); sfYn(F, st).idx.forEach(i => { if (!a[i]?.g?.[0]) a[i] = { g: [st.opts[0]] }; }); F.data[st.id] = a; F.list = false; F.cur = null; F.chg = [st.id]; sfPaint(m, true); return; }
-    if (b.dataset.sflist != null) { F.list = !F.list; F.cur = st?.id || null; sfPaint(m); return; }
-    if (b.dataset.sfyn != null && st?.kind === 'yn') { const a = (F.data[st.id] || []).slice(), i = +b.dataset.sfyn; a[i] = { g: [b.dataset.v] }; F.data[st.id] = a; F.cur = st.id; sfPaint(m); return; }
+    if (b.dataset.sfall != null && st?.kind === 'yn') { const a = (F.data[st.id] || []).slice(); sfYn(F, st).idx.forEach(i => { if (!a[i]?.g?.[0]) a[i] = { g: [st.opts[0]] }; }); F.data[st.id] = a; F.cur = null; F.chg = [st.id]; sfPaint(m, true); return; }
+    if (b.dataset.sflist != null) { F.list = !F.list; F.cur = st?.id || null; sfPaint(m, false, true); return; }
+    if (b.dataset.sfyn != null && st?.kind === 'yn') { const a = (F.data[st.id] || []).slice(), i = +b.dataset.sfyn; a[i] = { g: [b.dataset.v] }; F.data[st.id] = a; F.cur = st.id; sfYnDraw(card, F, st, b); chMemSave(); return; }
     if (b.dataset.sfopen != null) { sfOpen(m); return; }
     if (b.dataset.sfdrop != null) { F.end = 'later'; F.res = sfw('dropped', L, { t: FORM[F.fid].title }); CHAT.sfMid = null; sfPaint(m); } }, true); }
+function sfYnDraw(card, F, st, b) { const seg = b.closest('.sfseg'); $$('button', seg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  const y = sfYn(F, st), L = CHAT.msgs.find(x => x.sf === F)?.lang || 'en', bar = $('.sfq .sfbar', card); if (bar) { bar.setAttribute('aria-valuenow', y.n); $('i', bar).style.width = (y.N ? Math.round(100 * y.n / y.N) : 0) + '%'; }
+  const h = $('.sfq .sfynn', card); if (h) h.textContent = sfw('yn_done', L, { n: y.n, N: y.N }); const rb = $('.sfq .sfrestb', card); if (rb) { if (y.N - y.n) rb.textContent = sfw('rest_all', L, { v: st.opts[0], n: y.N - y.n }); else rb.remove(); }
+  const r = $(`.sfr[data-sfe="${st.id}"] .sfv`, card); if (r) r.textContent = sfVal(F, st, L); }
 function sfSet(m, v) { const F = m.sf; const ch = sfApply(F, v); Object.keys(v).forEach(k => { if (F.typed) delete F.typed[k]; }); F.skip = (F.skip || []).filter(x => !Object.keys(v).includes(x)); F.cur = null; F.bad = ''; F.list = false; F.chg = ch; sfPaint(m, true); }
 
 /* ---------- speaking to the chat (owner 20 Dec: "add writing by voice in the chat") ----------
@@ -12582,7 +12589,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="sfcss">
 .sfl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .sfl li+li{border-top:1px solid var(--line)}
 .sfr{all:unset;box-sizing:border-box;width:100%;min-height:42px;padding:7px 14px;display:grid;grid-template-columns:10px minmax(90px,40%) minmax(0,1fr) 16px;align-items:center;gap:10px;cursor:pointer;font-size:15px;line-height:1.35}
-.sfr:hover{background:var(--bg)}.sfr:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
+@media (hover:hover){.sfr:hover{background:var(--bg)}.sfc:hover{border-color:var(--mute)}}.sfr:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
 .sfd{width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:2px solid var(--rv)}.sfr.ok .sfd{background:var(--ok);border-color:var(--ok)}.sfr.part .sfd{border-color:var(--ok);background:linear-gradient(90deg,var(--ok) 50%,transparent 50%)}
 .sfk{color:var(--mute);font-size:14px;text-align:start}.sfv{font-weight:600;text-align:start;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;unicode-bidi:plaintext}.sfv em{font-style:normal;font-weight:500;color:var(--rv)}
 .sfe{color:var(--mute);opacity:.55}.sfr.cur{background:var(--rvb)}.sfr.cur .sfe{opacity:1}
@@ -12593,7 +12600,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="sfcss">
 .sfc{min-height:42px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:15px;line-height:1.2;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-align:start}
 .sfc.sm{min-height:34px;padding:4px 10px;font-size:14px;border-style:dashed;color:var(--ink)}#chat .sfcs .sfc:not(.add){max-width:100%}.sfcs[dir=auto] .sfc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
 .sfleft{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;border-top:1px solid var(--line)}.sfleft .sfk{margin-inline-end:4px}
-.sfc small{color:var(--mute);font-size:12px}.sfc:hover{border-color:var(--mute)}.sfc.on{background:var(--bar);border-color:var(--bar);color:#f4f2ec}.sfc.on small{color:#c9cdd1}.sfc.add{border-style:dashed;color:var(--mute)}
+.sfc small{color:var(--mute);font-size:12px}.sfc.on{background:var(--bar);border-color:var(--bar);color:#f4f2ec}.sfc.on small{color:#c9cdd1}.sfc.add{border-style:dashed;color:var(--mute)}
 .sfc[aria-pressed=true]::before{content:'✓';font-weight:700}
 .sfrow{display:flex;gap:8px;align-items:stretch}.sfrow.end{justify-content:flex-end}
 .sfin{flex:1;min-width:0;font-size:16px;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);box-sizing:border-box}
@@ -12604,7 +12611,7 @@ textarea.sfin{resize:vertical;line-height:1.4}.sfin:focus{outline:3px solid var(
 .sfbad{margin:0!important;color:var(--bad);font-size:14px;font-weight:600}
 .sfbar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.sfbar i{display:block;height:100%;background:var(--ok);transition:width .3s ease}
 .sfyn{display:grid;gap:10px}
-.sfitems{margin:0;padding:0;list-style:none;display:grid;gap:0;max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.sfitems{margin:0;padding:0;list-style:none;display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .sfitems li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;font-size:14px;line-height:1.35;counter-increment:sfi}
 .sfitems li+li{border-top:1px solid var(--line)}.sfitems li.sfsec{display:block;background:var(--bg);font-weight:700;font-size:13px}
 .sfseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.sfseg button{all:unset;min-width:40px;min-height:36px;padding:0 8px;box-sizing:border-box;text-align:center;font-size:13px;font-weight:600;cursor:pointer;color:var(--mute)}
