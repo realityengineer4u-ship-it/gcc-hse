@@ -3301,7 +3301,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '9781d23a0226';
+const BUILD = 'ef4aaa00a696';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -5354,7 +5354,7 @@ function orgEdges(N) { const E = [], seen = new Set(), key = (a, b) => [a, b].so
 // default layout: departments side by side (stacked on a phone), each reporting tree top-down, people with no line beside the trees in a small grid
 const OW = 200, OH = 96, OGX = 28, OGY = 72, ODG = 96, OPAD = 20, OHD = 40, OLG = 24, OPOS = 'gcc-org-pos';
 const orgPosGet = () => { try { const o = JSON.parse(localStorage.getItem(OPOS) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-function orgLayout(N, bands) { const L = {}, W = {}, D = {};
+function orgLayout(N, bands) { const L = {}, W = {}, D = {}, B = [];
   const wid = id => W[id] ?? (W[id] = (ks => ks.length ? Math.max(OW, ks.reduce((s, k) => s + wid(k.id), 0) + OGX * (ks.length - 1)) : OW)(orgKids(N, id)));
   const depth = id => D[id] ?? (D[id] = 1 + Math.max(0, ...orgKids(N, id).map(k => depth(k.id))));
   const place = (id, x, y) => { const ks = orgKids(N, id), w = wid(id), kw = ks.reduce((s, k) => s + wid(k.id), 0) + OGX * Math.max(0, ks.length - 1); L[id] = [x + (w - OW) / 2, y];
@@ -5369,7 +5369,10 @@ function orgLayout(N, bands) { const L = {}, W = {}, D = {};
         cols = Math.ceil(n / rows), lx = ox + (tw ? tw + OGX + 24 : 0);
       loose.forEach((r, i) => { L[r.id] = [lx + Math.floor(i / rows) * (OW + OGX), oy + (i % rows) * (OH + OLG)]; });
       lw = (tw ? OGX + 24 : 0) + cols * (OW + OGX) - OGX; lh = rows * (OH + OLG) - OLG; }
-    if (bands) oy += Math.max(th, lh) + 2 * OPAD + OHD + 44; else ox += tw + lw + ODG; });
+    if (bands) oy += Math.max(th, lh) + 2 * OPAD + OHD + 44; else { B.push({ d, w: tw + lw, h: Math.max(th, lh), x: ox }); ox += tw + lw + ODG; } });
+  // on a laptop the departments go in rows, as many as make the whole chart biggest on the screen (one long row made "Fit" unreadable)
+  const RG = 2 * OPAD + OHD + 44, pack = lim => { const at = []; let x = 0, y = 0, rh = 0, mw = 0; B.forEach(b => { if (x && x + b.w > lim) { y += rh + RG; x = 0; rh = 0; } at.push([x - b.x, y]); mw = Math.max(mw, x + b.w); x += b.w + ODG; rh = Math.max(rh, b.h); }); return { at, k: Math.min(1.75 / mw, 1 / (y + rh)) }; };
+  if (B.length > 1) { const best = B.flatMap((b, i) => B.slice(i).map((c, j) => c.x + c.w - b.x)).map(pack).reduce((a, b) => b.k > a.k * 1.02 ? b : a), mv = Object.fromEntries(B.map((b, i) => [b.d, best.at[i]])); Object.keys(L).forEach(id => { const m = mv[N[id].dept]; L[id][0] += m[0]; L[id][1] += m[1]; }); }
   return L; }
 // saved positions first; someone new goes where the default puts them next to their manager, moved aside until no card is under them
 function orgPlace(N, bands) { const sv = orgPosGet(), L = orgLayout(N, bands), P = {}, free = [];
@@ -5464,7 +5467,7 @@ function viewOrg(v) {
      <div class="olegend">${legend('rep', 'Reports to — same department')}${legend('works', 'Works with — any department')}${legend('bad', 'Line manager in another department — fix it in the panel')}</div></div>
      ${list ? '' : pane}</div></div>`;
   const vp = $('#ogx', v), world = $('#ogw', v), tmp = $('#otmp', v), xb = $('#owx', v), menu = $('#omenu', v), card = id => world.querySelector(`.ocard[data-o="${CSS.escape(id)}"]`);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, clampK = k => Math.min(2, Math.max(0.2, k));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, clampK = k => Math.min(2, Math.max(0.08, k));
   const V = S.orgV || (S.orgV = { x: 0, y: 0, k: 1, fresh: true });
   const apply = anim => { if (anim && !reduce) { world.classList.add('anim'); clearTimeout(OG.at); OG.at = setTimeout(() => world.classList.remove('anim'), 320); } world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.k})`; };
   const toWorld = (cx, cy) => { const r = vp.getBoundingClientRect(); return [(cx - r.left - V.x) / V.k, (cy - r.top - V.y) / V.k]; };
