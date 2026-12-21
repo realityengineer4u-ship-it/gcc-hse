@@ -3301,7 +3301,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '9cc553efd2f3';
+const BUILD = '5bc5e4d5c29f';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -12800,7 +12800,9 @@ const CHLW = { ar: null, hi: null, ur: null };
 async function chLangLoad(L) { if (!(L in CHLW) || CHLW[L]) return; CHLW[L] = {}; try { const r = await fetch('tpl/lang/' + L + '.json?b=' + (typeof BUILD === 'string' ? BUILD : ''), { cache: 'force-cache' }); if (!r.ok) throw 0; CHLW[L] = await r.json(); if (CHAT.open && !CHAT.busy) { const m = sfMsg(); m && !m.sf.end ? sfPaint(m, false, true) : 0; } } catch { CHLW[L] = null; } }
 const chW = (en, L) => { if (L === 'en' || !en) return en; const own = L === 'ar' ? SF_AR[en] : null; if (own) return own; const w = CHLW[L]?.[en]; if (w) return w; const g = chGl(en, L); return g; };
 const CH_RUN = /<(textarea|style|script)[\s\S]*?<\/\1>|<[^>]+>|&(?!amp;)[#a-z0-9]+;|[A-Za-z0-9](?:(?:[A-Za-z0-9 .:/\-–_'’+%×@#°]|,(?=\d)|&amp;)*[A-Za-z0-9%°])?/gi;
-function chBidiH(h, L) { if (L !== 'ar' && L !== 'ur') return h; return h.replace(CH_RUN, x => x[0] === '<' || (x[0] === '&') || /^\d+(?:[.,]\d+)*%?$/.test(x) ? x : '\u2068' + x + '\u2069'); }
+// a source written in English inside an Arabic / Urdu answer is one left-to-right line: its brackets, commas and link keep their places
+const CH_SRCL = /(ماخذ|المصدر): ((?:[^<\u0600-\u06FF]|<\/?(?:a|bdi)\b[^>]*>)+)/g;
+function chBidiH(h, L) { if (L !== 'ar' && L !== 'ur') return h; return h.replace(CH_SRCL, '$1: <bdi dir="ltr">$2</bdi>').replace(CH_RUN, x => x[0] === '<' || (x[0] === '&') || /^\d+(?:[.,]\d+)*%?$/.test(x) ? x : '\u2068' + x + '\u2069'); }
 setTimeout(() => Object.assign(window.__chat, { LAWQ: CH_LAWQ, bidi: chBidiH }), 0);
 
 /* ===== The chat reaches every piece of information of the system (owner, 21 Dec 2026: "as if talking to the brain of the system … each user by his
@@ -13562,7 +13564,7 @@ function cvRouteS(v, L, rtl) { const n = v.s.length, step = 272 / (n - 1), X = v
   const ic = (s, x) => s.i === 'pen' ? `<path class="c-ic" d="M${x - 5} 45l1-4l7-7l3 3l-7 7z"/>` : s.i === 'go' ? `<g>${cvHat(x, 43, .62)}</g>` : '';
   let s = `<path class="c-sl" stroke-width="4" d="M${X[0]} 40H${X[n - 1]}"/><path class="${v.stop ? 'c-sb' : v.plan ? 'c-sy' : 'c-sk'} vdraw" ${cvd(100)} pathLength="1" stroke-width="4" d="M${X[0]} 40H${X[at]}"/>`;
   v.s.forEach((q, i) => { const x = X[i], c = q.q ? (v.stop ? 'c-fb' : 'c-fy') : q.x ? 'c-fk' : v.plan ? 'c-fy' : 'c-fs', d = 100 + i * 170;
-    s += `<g class="${q.q ? 'vpulse' : ''}"><g class="vpop" ${cvd(d)}>${q.r ? `<title>${esc(chPos(q.r, L))}</title>` : ''}<circle class="${c}" cx="${x}" cy="40" r="${r}"/>${q.x && !q.i ? `<path class="c-sp" stroke-width="2.8" d="M${x - 5} 40l4 4l7-8"/>` : q.i ? ic(q, x) : `<text class="${q.q && v.stop ? 'c-tp' : q.q || v.plan ? 'c-tk' : 'c-tl'}" x="${x}" y="44.5" text-anchor="middle">${i}</text>`}</g></g>`; });
+    s += `<g class="${q.q ? 'vpulse' : ''}"><g class="vpop" ${cvd(d)}>${q.r ? `<title>${esc(chPos(q.r, L))}</title>` : ''}<circle class="${c}" cx="${x}" cy="40" r="${r}"/>${q.x && !q.i ? `<path class="c-sp" stroke-width="2.8" d="M${x - 5} 40l4 4l7-8"/>` : q.i ? ic(q, x) : `<text class="${q.q && v.stop ? 'c-tp' : q.q || v.plan ? 'c-tk' : 'c-tl'}" x="${x}" y="44.5" text-anchor="middle">${i + 1}</text>`}</g></g>`; });
   s += `<g class="vtravel" style="--mx:${X[0] - X[at]}px"><path class="c-fw c-ring" d="M${X[at] - 7} 4h10l4 4v14h-14z"/><path class="c-sl" stroke-width="1.6" d="M${X[at] - 4} 11h7M${X[at] - 4} 15h8"/></g>`;
   const w = v.s[at]; return cvS(320, 60, s, 'stage flat') + (!v.plan && cur >= 0 ? `<p class="cvc" aria-hidden="true">${esc(cvw('step', L, { a: at + 1, b: n }))}${w.r ? ' · ' + esc(chPos(w.r, L)) : ''}</p>` : ''); }
 function cvPins(v, L, rtl) { const lo = Math.min(0, Math.max(-20, ...[Math.min(...v.p.map(x => x.d))])) - 3, hi = Math.max(v.r, 7), px = d => { const x = 20 + 280 * (Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo); return rtl ? 320 - x : x; };
