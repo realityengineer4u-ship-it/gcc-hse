@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'e8b2f10a6ebf';
+const BUILD = '1e025e33a2b6';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -12316,7 +12316,7 @@ function chClick(e) {
 function chMsgHTML(m) {
   const dir = chDir(m.lang), body = esc(m.text || '').replace(/\n/g, '<br>');
   if (m.who === 'me') return `<div class="chm me" dir="${dir}"><p>${body}</p></div>`;
-  if (m.kind === 'wait') return `<div class="chm bot wait" data-chmid="${m.id}" aria-label="${esc(cw('Thinking…'))}"><span class="chdots"><i></i><i></i><i></i></span></div>`;
+  if (m.kind === 'wait') return `<div class="chm bot wait" data-chmid="${m.id}" aria-label="${esc(cw('Thinking…', null, m.lang))}"><span class="chdots"><i></i><i></i><i></i></span></div>`;
   const links = (m.links || []).map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('');
   const pj = ['project', 'projects'].includes(m.pend?.what), opts = m.options?.length && m.pend ? `<div class="chopts${pj || m.options.length > 8 ? ' col' : ''}">${m.options.map(o => `<button type="button" class="chip chopt" data-chopt="${esc(o)}" data-chm="${m.id}">${pj && chProjName(o) && chProjName(o) !== o ? `<b>${esc(o)}</b> <span>${esc(chProjName(o))}</span>` : esc(o === 'ALL' ? cq('all', m.lang || 'en') : m.pend?.what === 'form' ? chGl(o, m.lang || 'en') : o)}</button>`).join('')}</div>` : m.options?.length ? `<div class="chopts sub">${m.options.map(esc).join(' · ')}</div>` : '';
   const chips = m.chips?.length ? `<div class="chopts">${m.chips.map(c => `<button type="button" class="chip chex" data-chex="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
@@ -12328,7 +12328,7 @@ function chMsgHTML(m) {
   const noteBox = !done && (c.note_req || c.tool === 'record_act' && ['return', 'stop_work', 'allow_work', 'return_closeout'].includes(c.act)) ? `<label class="chnl" for="chn${m.id}">${esc(T('reason'))}<b class="req">*</b></label><textarea id="chn${m.id}" rows="2" dir="auto" maxlength="400">${esc(m.note ?? c.note ?? '')}</textarea>` :
     !done && c.note && c.tool !== 'action_raise' ? `<p class="chq" dir="auto">“${esc(c.note)}”</p>` : '';
   const resPick = !done && c.result ? `<div class="chres2" role="radiogroup">${['complete', 'incomplete'].map(v => `<label class="ck"><input type="radio" name="chres${m.id}" value="${v}" ${c.result === v ? 'checked' : ''}><span>${esc(T(v === 'complete' ? 'work_complete' : 'work_incomplete'))}</span></label>`).join('')}</div>` : '';
-  const keys = done ? '' : m.state === 'busy' ? `<p class="sub"><span class="aispin"></span>${esc(cw('Working…'))}</p>` : `<div class="bar chkeys"><button type="button" class="btn ${m.armed ? 'chwarn' : ''}" data-chdo="yes" data-chm="${m.id}">${esc(m.armed ? cw('Yes — confirm again') : c.hand === 'sign' ? cw('Open to sign') : c.hand ? cw('Confirm and open') : cw('Confirm'))}</button><button type="button" class="ghost" data-chdo="no" data-chm="${m.id}">${esc(cw('Cancel'))}</button></div>`;
+  const keys = done ? '' : m.state === 'busy' ? `<p class="sub"><span class="aispin"></span>${esc(cw('Working…', null, m.lang))}</p>` : `<div class="bar chkeys"><button type="button" class="btn ${m.armed ? 'chwarn' : ''}" data-chdo="yes" data-chm="${m.id}">${esc(m.armed ? cw('Yes — confirm again', null, m.lang) : c.hand === 'sign' ? cw('Open to sign', null, m.lang) : c.hand ? cw('Confirm and open', null, m.lang) : cw('Confirm', null, m.lang))}</button><button type="button" class="ghost" data-chdo="no" data-chm="${m.id}">${esc(cw('Cancel', null, m.lang))}</button></div>`;
   return `<div class="chm bot card" dir="${dir}" data-chcard="${m.id}"><p class="chct">${body}</p>${(m.lines || []).map(l => `<p class="chl">${esc(l)}</p>`).join('')}${resPick}${noteBox}${m.err && !done ? `<p class="err" role="alert">${esc(m.err)}</p>` : ''}${m.armed && !done ? `<p class="chl chwarnt" role="alert">${esc(T('confirm_twice'))}</p>` : ''}${keys}${res}</div>`; }
 const CH_EX = {"ex_waiting": "What is waiting for me?", "ex_actions": "Open corrective actions", "ex_crane": "Is crane TC-02 OK to use?", "ex_how": "How do I close a corrective action?", "ex_live": "Which permits are active now?", "ex_stop": "Expiring certificates", "ex_raise": "Raise a hot work permit for tomorrow"};
 function chExamples() { const L = LANG, ro = readOnly(), x = ro ? ['ex_waiting', 'ex_actions', 'ex_crane', 'ex_how'] : hasRole('HSE') || hasRole('CM') ? ['ex_waiting', 'ex_live', 'ex_crane', 'ex_stop'] : ['ex_waiting', 'ex_raise', 'ex_crane', 'ex_how'];
@@ -12833,7 +12833,7 @@ const CQ_W = {
   missing: /(تقارير|تقرير|اسابيع).{0,25}(ناقص|مبعت|ما بعت|متبعت)|(مبعتش|ما بعتش|مبعتوش).{0,25}(تقرير|تقارير)|missing (weekly )?(reports?|weeks?)|(have|has|did)(n't| not) (sent|send|submitted?).{0,20}reports?|साप्ताहिक रिपोर्ट.{0,15}(बाकी|नहीं)|ہفتہ وار رپورٹ.{0,15}(باقی|نہیں)/,
   assets: /(^|\s)(ال)?(معدات|معده|اوناش|اليات)(\s|$)|\b(equipment|cranes|machines|vehicles)\b|उपकरण|آلات/, workers: /(مشغلين|سايقين|ونشجيه|ريجر|عمال).{0,20}(مسجل|شهاد)|\b(operators|riggers|registered workers)\b|ऑपरेटर|آپریٹر/,
   full: /تفاصيل|كل (ال)?(بيانات|معلومات)|بالتفصيل|محتوي|\b(details?|full (form|record)|everything in|contents?)\b|पूरी जानकारी|विवरण|تفصیل/, list: /\b(list|show|which|what|how many|all|who|count|number|give me|tell me|statistics|total)\b|[?؟]|(^|\s)(و)?(اعرض|وريني|هات|هاتلي|اعطيني|اعطني|اديني|قولي|قول|عايز اعرف|كام|كم|(ال)?عدد|ايه|ما|مين|من|اجمالي)(\s|$)|कितने|कितनी|कौन|दिखाओ|बताओ|کتنے|کتنی|کون|دکھاؤ|بتاؤ/ };
-const CQ_KNOW = /who pays|pays? for|compensation|\bfines?\b|penalt|by law|\blaw\b|legal|تعويض|غرام|علاج|علي حساب|علي مين|قانون|الابلاغ عن|خلال كام|how soon|must .{0,20}be reported|जुर्माना|मुआवज|جرمانہ|معاوضہ|اشهر|شيوعا|الشايعه|انواع|امثله|يعني ايه|تعريف|ازاي|كيف|معني|most common|common|typical|types of|example|what is an?\b|meaning|definition/;
+const CQ_KNOW = /(ا|ن|ي)عمل ايه|اتصرف|what (should|do|can) (i|we) do|क्या करें|کیا کریں|who pays|pays? for|compensation|\bfines?\b|penalt|by law|\blaw\b|legal|تعويض|غرام|علاج|علي حساب|علي مين|قانون|الابلاغ عن|خلال كام|how soon|must .{0,20}be reported|जुर्माना|मुआवज|جرمانہ|معاوضہ|اشهر|شيوعا|الشايعه|انواع|امثله|يعني ايه|تعريف|ازاي|كيف|معني|most common|common|typical|types of|example|what is an?\b|meaning|definition/;
 const CQ_WHAT = ['people', 'person', 'who', 'projects', 'weekly', 'missing', 'permits', 'records', 'actions', 'incidents', 'assets', 'workers', 'notices', 'subs', 'invites', 'requests', 'activity', 'form', 'me'];
 // a period: the chat's own words, this / last year, a month by name; '' = everything
 const CQ_MON = [/يناير|january|जनवरी|جنوری/, /فبراير|february|फ़रवरी|فروری/, /مارس|\bmarch\b|मार्च|مارچ/, /ابريل|april|अप्रैल|اپریل/, /مايو|\bmay\b|मई|مئی/, /يونيو|يونيه|june|जून|جون/, /يوليو|يوليه|july|जुलाई|جولائی/, /اغسطس|august|अगस्त|اگست/, /سبتمبر|september|सितंबर|ستمبر/, /اكتوبر|october|अक्टूबर|اکتوبر/, /نوفمبر|november|नवंबर|نومبر/, /ديسمبر|december|दिसंबर|دسمبر/];
@@ -13660,7 +13660,9 @@ const CHK = {
 }
 // the chat's own keys and hints, in the app's language (Arabic, Hindi) — rendered already translated, like the AI words (aw, x995)
 const CHW = { ar: {}, hi: {} };
-function cw(s, p) { const L = typeof LANG === 'string' ? LANG : 'en', t = (L !== 'en' && CHW[L]?.[s]) || s; return p ? t.replace(/\{(\w+)\}/g, (m, k) => p[k] ?? '') : t; }
+// the keys of a card in Urdu (the app itself has no Urdu)
+const CHW_UR = { 'Yes — confirm again': 'ہاں — دوبارہ تصدیق کریں', 'Open to sign': 'دستخط کے لیے کھولیں', 'Confirm and open': 'تصدیق کریں اور کھولیں', 'Confirm': 'تصدیق کریں', 'Cancel': 'منسوخ', 'Working…': 'ہو رہا ہے…', 'Thinking…': 'سوچ رہا ہوں…' };
+function cw(s, p, lang) { const L = lang || (typeof LANG === 'string' ? LANG : 'en'), t = (L === 'ur' && CHW_UR[s]) || (L !== 'en' && CHW[L]?.[s]) || s; return p ? t.replace(/\{(\w+)\}/g, (m, k) => p[k] ?? '') : t; }
 { const W = (en, ar, hi) => { CHW.ar[en] = ar; CHW.hi[en] = hi; };
   W('HSE assistant', 'مساعد السلامة', 'HSE सहायक'); W('Clear the conversation', 'مسح المحادثة', 'बातचीत साफ़ करें'); W('Close', 'إغلاق', 'बंद करें');
   W('Ask, or tell me what to do…', 'اسأل، أو قل لي ماذا أفعل…', 'पूछें, या बताएँ क्या करना है…'); W('Message', 'الرسالة', 'संदेश'); W('Send', 'إرسال', 'भेजें');
