@@ -3301,7 +3301,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '5bc5e4d5c29f';
+const BUILD = '188e7bd2b329';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -9994,6 +9994,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="w2css">
 #alog .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}#alog .filters input{flex:1 1 220px}#alog .filters select{flex:0 1 auto}
 @media (max-width:899px){.kindbar button{min-height:44px}}
 .sgcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.sgcmp figure{margin:0;display:grid;gap:4px;align-content:start}.sgcmp figcaption{font:700 14px/1.2 Barlow,sans-serif}.sgcmp .sigfile.sm{width:100%;max-width:220px;height:auto}
+.prow.sgq2 .ph{display:block;cursor:default}.sgq2 .sgcmp{max-width:480px;margin:12px 0}.sgq2 .pa{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:10px}
 .sgqask:empty{display:none}.sgqask .note{margin-top:8px}.sgqask input.bad{outline:2px solid var(--bad)}
 .covm{display:grid;gap:8px;margin:8px 0}.covp{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:start;padding:12px 14px;border:1px solid color-mix(in srgb,var(--bad) 45%,var(--line));border-inline-start:4px solid var(--bad);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
 .covp>span{grid-column:1}.covp .covn{color:var(--bad);font-weight:600;font-size:15px}.covp .covgo{grid-column:2;grid-row:1/span 3;align-self:center;font-size:24px;color:var(--mute)}
