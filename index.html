@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '1e025e33a2b6';
+const BUILD = '3d3297589130';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11501,6 +11501,7 @@ function chAsset(ref) { const k = chAKey(ref); if (!k) return []; return chAsset
 // a form by its everyday words (4 languages), its number ("066", "F066", "form 66") or its title
 function chForm(text) { const t = chFold(text), U = chDig(text).toUpperCase().replace(/\s+/g, '');
   if (FORM[U]) return U; let hit = null, len = 0;
+  const ft = FORMS.filter(f => f.title.length > 8 && (' ' + t + ' ').includes(' ' + chFold(f.title) + ' ')).sort((x, y) => y.title.length - x.title.length)[0]; if (ft) return ft.id;   // a form's own title, before its everyday words ("Lifting Permit" is 014A, not 014)
   for (const [fid, ws] of Object.entries(CHK.FORM_SYN)) for (const w of ws) if (chRe(w).test(' ' + t + ' ') && chFold(w).length > len) { hit = fid; len = chFold(w).length; }
   if (hit) return hit;
   const n = chDig(text).match(/(?:form|نموذج|फ़ॉर्म|फॉर्म|فارم|\bf)\s*#?\s*0*(\d{1,3})([a-z]?)\b/i); if (n) { const id = 'F' + n[1].padStart(3, '0') + (n[2] || '').toUpperCase(); if (FORM[id]) return id; }
@@ -12408,6 +12409,9 @@ const SFW = {
   yn_done: { en: '{n} of {N} answered', ar: '{n} من {N} اتجاوبوا', hi: '{N} में से {n} जवाब', ur: '{N} میں سے {n} جواب' },
   all: { en: 'All {v}', ar: 'كله {v}', hi: 'सब {v}', ur: 'سب {v}' },
   yn_read: { en: '{N} checks — read each line and answer it', ar: '{N} بند — اقرا كل بند وجاوبه', hi: '{N} जाँच — हर लाइन पढ़ें और जवाब दें', ur: '{N} جانچ — ہر لائن پڑھیں اور جواب دیں' },
+  own: { en: 'Answer this one yourself: “Yes” here may mean a problem', ar: 'جاوب البند ده بنفسك: «نعم» هنا ممكن تعني مشكلة', hi: 'इसका जवाब खुद दें: यहाँ «हाँ» का मतलब समस्या हो सकता है', ur: 'اس کا جواب خود دیں: یہاں «ہاں» کا مطلب مسئلہ ہو سکتا ہے' },
+  own_left: { en: 'Still to answer yourself: {n}', ar: 'باقي تجاوبه بنفسك: {n}', hi: 'खुद जवाब देना बाकी: {n}', ur: 'خود جواب دینا باقی: {n}' },
+  own_all: { en: 'These lines describe faults, so answer them one by one.', ar: 'البنود دي مكتوبة كأعطال، فجاوبها بند بند.', hi: 'ये लाइनें खराबियाँ बताती हैं, इसलिए एक-एक करके जवाब दें।', ur: 'یہ لائنیں خرابیاں بتاتی ہیں، اس لیے ایک ایک کر کے جواب دیں۔' },
   rest_all: { en: 'The other {n}: {v}', ar: 'الباقي ({n}) كله {v}', hi: 'बाकी {n}: सब {v}', ur: 'باقی {n}: سب {v}' },
   each: { en: 'Go through them', ar: 'راجعهم بند بند', hi: 'एक-एक देखें', ur: 'ایک ایک دیکھیں' },
   hide: { en: 'Hide the list', ar: 'اخفي القائمة', hi: 'सूची छिपाएँ', ur: 'فہرست چھپائیں' },
@@ -12489,6 +12493,13 @@ function sfPlan(fid) { if (sfPlanC.has(fid)) return sfPlanC.get(fid); const f = 
         opts: t === 'yesno' ? ['Yes', 'No'] : o.o || (t === 'yn' ? o.g?.[0] : null), items: o.items, spec }); } }
   const r = { steps, later }; sfPlanC.set(fid, r); return r; }
 const sfV = v => Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== '';
+// Lines worded as a fault (or a plain fact), where the first answer is not "all is well": "the rest: YES" never answers them, by key, typing or voice.
+// { form: { field: [line indexes, 0-based] | 'all' } } — 'all' = the whole list is worded as faults, so there is no such key. New checklist line of this kind → add it here.
+const CHF_ONE = { F014A: { chk: [2] }, F017: { chk: [7] }, F031: { chk: [7, 10, 12, 14] }, F034: { chk: [47, 48] }, F042: { chk: [11, 12, 16, 17, 37] }, F053: { chk: 'all' }, F068: { chk: 'all' } };
+const sfOwn = (F, st, i) => { const o = CHF_ONE[F.fid]?.[st.id]; return o === 'all' || !!o?.includes(i); };
+const sfBulk = (F, st) => { const a = F.data[st.id] || []; return sfYn(F, st).idx.filter(i => !a[i]?.g?.[0] && !sfOwn(F, st, i)); };   // the lines "the rest" may answer
+const sfOwnLeft = (F, st) => { const a = F.data[st.id] || []; return sfYn(F, st).idx.filter(i => !a[i]?.g?.[0] && sfOwn(F, st, i)); };
+function sfRest(F, st) { const a = (F.data[st.id] || []).slice(); sfBulk(F, st).forEach(i => { a[i] = { g: [st.opts[0]] }; }); return a; }
 function sfYn(F, st) { const a = F.data[st.id] || [], idx = (st.items || []).map((it, i) => it[0] === '#' ? -1 : i).filter(i => i >= 0); return { idx, n: idx.filter(i => a[i]?.g?.[0]).length, N: idx.length }; }
 function sfHas(F, st) { if (st.kind === 'yn') { const y = sfYn(F, st); return y.N > 0 && y.n === y.N; } return st.keys.every(k => sfV(F.data[k])); }
 function sfShown(F, st) { if (!st.spec) return true; const v = F.data[st.spec]; return (Array.isArray(v) ? v : [v]).some(x => /^other/i.test(String(x || ''))); }
@@ -12586,7 +12597,7 @@ function sfParse(F, st, text) { const t = String(text).trim(), tf = chFold(t).tr
   if (st.kind === 'n') { const m = chDig(t).match(/-?\d+(?:[.,]\d+)?/); return m ? { [st.id]: m[0].replace(',', '.') } : null; }
   if (st.kind === 'chk') { const parts = t.split(/\s*(?:,|،|\+|\/| and | و | aur | اور )\s*/).filter(Boolean), got = parts.map(p => chFillOpt(p, st.opts)).filter(Boolean); return got.length ? { [st.id]: [...new Set([...(F.data[st.id] || []), ...got])] } : null; }
   if (st.kind === 'sel') { const v = chFillOpt(t, st.opts); return v ? { [st.id]: v } : null; }
-  if (st.kind === 'yn') { if (/^(all|كله|الكل|كلهم|सब|سب)/.test(tf) || CHF_YES.test(tf)) { const v = st.opts[0], a = (F.data[st.id] || []).slice(); sfYn(F, st).idx.forEach(i => { if (!a[i]?.g?.[0]) a[i] = { g: [v] }; }); return { [st.id]: a }; } return null; }
+  if (st.kind === 'yn') { if (/^(all|كله|الكل|كلهم|सब|سب)/.test(tf) || CHF_YES.test(tf)) { return { [st.id]: sfRest(F, st) }; } return null; }
   return t ? { [st.id]: t.slice(0, st.kind === 'ta' ? 600 : 200) } : null; }
 
 /* ---------- the card ---------- */
@@ -12615,9 +12626,9 @@ function sfAsk(m, st) { const F = m.sf, L = m.lang || 'en', d = F.data, ty = F.t
       <div class="sfrow sftw"><label><span>${esc(sfw('from', L))}</span><input class="sfin" type="time" data-sfk="${a}" value="${esc(ty[a] ?? d[a] ?? '')}"></label><label><span>${esc(sfw('to', L))}</span><input class="sfin" type="time" data-sfk="${b}" value="${esc(ty[b] ?? d[b] ?? '')}"></label><button type="button" class="btn sfgo" data-sfok>${esc(sfw('save', L))}</button></div>`; }
   else if (st.kind === 'sel') body = `<div class="sfcs">${st.opts.map(o => chip(`data-sfv='${esc(JSON.stringify({ [st.id]: o }))}'`, esc(chW(o, L)), d[st.id] === o)).join('')}</div>`;
   else if (st.kind === 'chk') { const cur = d[st.id] || []; body = `<p class="sfh2">${esc(sfw('q_chk', L))}</p><div class="sfcs">${st.opts.map(o => chip(`data-sft="${esc(o)}"`, esc(/^others?$/i.test(o) ? sfw('other', L) : chW(o, L)), cur.includes(o))).join('')}</div><div class="sfrow end"><button type="button" class="btn sfgo" data-sfok ${cur.length ? '' : 'disabled'}>${esc(sfw('ok', L))}${cur.length ? ' · ' + cur.length : ''}</button></div>`; }
-  else if (st.kind === 'yn') { const y = sfYn(F, st), a = d[st.id] || [], o0 = st.opts[0], left = y.N - y.n;   // every line is shown: nothing is answered unseen
-    body = `<div class="sfyn"><p class="sfh2">${esc(sfw('yn_read', L, { N: y.N }))}</p><div class="sfbar" role="progressbar" aria-valuemin="0" aria-valuemax="${y.N}" aria-valuenow="${y.n}"><i style="width:${y.N ? Math.round(100 * y.n / y.N) : 0}%"></i></div><p class="sfh2 sfynn">${esc(sfw('yn_done', L, { n: y.n, N: y.N }))}</p>
-      <ol class="sfitems">${(st.items || []).map((it, i) => it[0] === '#' ? `<li class="sfsec">${esc(chW(it, L).replace(/^#/, ''))}</li>` : `<li><span>${esc(chW(it, L))}${chW(it, L) !== it ? `<small class="sfen" dir="ltr">${esc(it)}</small>` : ''}</span><span class="sfseg" role="radiogroup">${st.opts.map(o => `<button type="button" role="radio" aria-checked="${a[i]?.g?.[0] === o}" class="${a[i]?.g?.[0] === o ? 'on' : ''}${/^(no|bad|✗|x)$/i.test(o) ? ' neg' : ''}" data-sfyn="${i}" data-v="${esc(o)}">${esc(sfYnL(o, L))}</button>`).join('')}</span></li>`).join('')}</ol>
+  else if (st.kind === 'yn') { const y = sfYn(F, st), a = d[st.id] || [], o0 = st.opts[0], left = sfBulk(F, st).length, all1 = CHF_ONE[F.fid]?.[st.id] === 'all', own = sfOwnLeft(F, st).length;   // every line is shown: nothing is answered unseen
+    body = `<div class="sfyn"><p class="sfh2">${esc(sfw('yn_read', L, { N: y.N }))}</p><div class="sfbar" role="progressbar" aria-valuemin="0" aria-valuemax="${y.N}" aria-valuenow="${y.n}"><i style="width:${y.N ? Math.round(100 * y.n / y.N) : 0}%"></i></div><p class="sfh2 sfynn">${esc(sfw('yn_done', L, { n: y.n, N: y.N }))}</p>${all1 || (own && !left) ? `<p class="sfown">${esc(sfw(all1 ? 'own_all' : 'own_left', L, { n: own }))}</p>` : ''}
+      <ol class="sfitems">${(st.items || []).map((it, i) => it[0] === '#' ? `<li class="sfsec">${esc(chW(it, L).replace(/^#/, ''))}</li>` : `<li><span>${esc(chW(it, L))}${chW(it, L) !== it ? `<small class="sfen" dir="ltr">${esc(it)}</small>` : ''}${!all1 && sfOwn(F, st, i) ? `<small class="sfown">${esc(sfw('own', L))}</small>` : ''}</span><span class="sfseg" role="radiogroup">${st.opts.map(o => `<button type="button" role="radio" aria-checked="${a[i]?.g?.[0] === o}" class="${a[i]?.g?.[0] === o ? 'on' : ''}${/^(no|bad|✗|x)$/i.test(o) ? ' neg' : ''}" data-sfyn="${i}" data-v="${esc(o)}">${esc(sfYnL(o, L))}</button>`).join('')}</span></li>`).join('')}</ol>
       <div class="sfrow end">${left ? `<button type="button" class="ghost sfgo sfrestb" data-sfall>${esc(sfw('rest_all', L, { v: sfYnL(o0, L), n: left }))}</button>` : ''}<button type="button" class="btn sfgo" data-sfok>${esc(sfw('ok', L))}</button></div></div>`; }
   else { const sg = ['t', 'ta'].includes(st.kind) ? sfSugg(F, st.id) : [], ta = st.kind === 'ta', v = ty[st.id] ?? d[st.id] ?? '';
     body = `${sg.length ? `<p class="sfh2">${esc(sfw('used', L, { p: F.proj }))}</p><div class="sfcs" dir="auto">${sg.map(x => chip(`data-sfv='${esc(JSON.stringify({ [st.id]: x.v }))}' data-sfr="${esc(x.rid)}"`, esc(x.v), null)).join('')}</div>` : ''}
@@ -12672,14 +12683,14 @@ function chSfBind(el) { chMicMount(el);
       if (st.kind === 'tw' ? !st.keys.some(k => v[k] || sfV(F.data[k])) : !Object.keys(v).length) { F.bad = sfw('bad', L); sfPaint(m, true); return; }
       sfSet(m, v); return; }
     if (b.dataset.sfskip != null && st) { F.skip = [...new Set([...(F.skip || []), st.id])]; F.cur = null; F.bad = ''; F.list = false; sfPaint(m, true); return; }
-    if (b.dataset.sfall != null && st?.kind === 'yn') { const a = (F.data[st.id] || []).slice(); sfYn(F, st).idx.forEach(i => { if (!a[i]?.g?.[0]) a[i] = { g: [st.opts[0]] }; }); F.data[st.id] = a; F.cur = null; F.chg = [st.id]; sfPaint(m, true); return; }
+    if (b.dataset.sfall != null && st?.kind === 'yn') { F.data[st.id] = sfRest(F, st); const own = sfOwnLeft(F, st); F.cur = own.length ? st.id : null; F.chg = [st.id]; sfPaint(m, true); if (own.length) $(`[data-sf="${m.id}"] [data-sfyn="${own[0]}"]`)?.closest('li')?.scrollIntoView({ block: 'center' }); return; }
     if (b.dataset.sflist != null) { F.list = !F.list; F.cur = st?.id || null; sfPaint(m, false, true); return; }
     if (b.dataset.sfyn != null && st?.kind === 'yn') { const a = (F.data[st.id] || []).slice(), i = +b.dataset.sfyn; a[i] = { g: [b.dataset.v] }; F.data[st.id] = a; F.cur = st.id; sfYnDraw(card, F, st, b); chMemSave(); return; }
     if (b.dataset.sfopen != null) { sfOpen(m); return; }
     if (b.dataset.sfdrop != null) { F.end = 'later'; F.res = sfw('dropped', L, { t: FORM[F.fid].title }); CHAT.sfMid = null; sfPaint(m); } }, true); }
 function sfYnDraw(card, F, st, b) { const seg = b.closest('.sfseg'); $$('button', seg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
   const y = sfYn(F, st), L = CHAT.msgs.find(x => x.sf === F)?.lang || 'en', bar = $('.sfq .sfbar', card); if (bar) { bar.setAttribute('aria-valuenow', y.n); $('i', bar).style.width = (y.N ? Math.round(100 * y.n / y.N) : 0) + '%'; }
-  const h = $('.sfq .sfynn', card); if (h) h.textContent = sfw('yn_done', L, { n: y.n, N: y.N }); const rb = $('.sfq .sfrestb', card); if (rb) { if (y.N - y.n) rb.textContent = sfw('rest_all', L, { v: sfYnL(st.opts[0], L), n: y.N - y.n }); else rb.remove(); }
+  const h = $('.sfq .sfynn', card); if (h) h.textContent = sfw('yn_done', L, { n: y.n, N: y.N }); const rb = $('.sfq .sfrestb', card); if (rb) { const n = sfBulk(F, st).length; if (n) rb.textContent = sfw('rest_all', L, { v: sfYnL(st.opts[0], L), n }); else rb.remove(); }
   const r = $(`.sfr[data-sfe="${st.id}"] .sfv`, card); if (r) r.textContent = sfVal(F, st, L); }
 function sfSet(m, v) { const F = m.sf; const ch = sfApply(F, v); Object.keys(v).forEach(k => { if (F.typed) delete F.typed[k]; }); F.skip = (F.skip || []).filter(x => !Object.keys(v).includes(x)); F.cur = null; F.bad = ''; F.list = false; F.chg = ch; sfPaint(m, true); }
 
@@ -12747,6 +12758,7 @@ textarea.sfin{resize:vertical;line-height:1.4}.sfin:focus{outline:3px solid var(
 .sfyn{display:grid;gap:10px}
 .sfitems{margin:0;padding:0;list-style:none;display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .sfitems li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;font-size:14px;line-height:1.35;counter-increment:sfi}
+.sfown{display:block;color:var(--warn,#b45309);font-size:12.5px;line-height:1.35;margin:3px 0 0;text-align:start;font-weight:600}
 .sfen{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px;text-align:start}
 .sfitems li+li{border-top:1px solid var(--line)}.sfitems li.sfsec{display:block;background:var(--bg);font-weight:700;font-size:13px}
 .sfseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.sfseg button{all:unset;min-width:40px;min-height:36px;padding:0 8px;box-sizing:border-box;text-align:center;font-size:13px;font-weight:600;cursor:pointer;color:var(--mute)}
