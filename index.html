@@ -3301,7 +3301,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '9aabe0264175';
+const BUILD = '9cc553efd2f3';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11113,7 +11113,7 @@ async function aiScanRow(i, file) { const D = S.asDlg; if (!D || !D.rows[i]) ret
   if (out.res) aiApplyRow(D, i, out.res, kind); else if (out.queued) r.ai = { st: 'queued' }; else r.ai = { st: 'err', msg: aw('Reading failed: {e}', { e: out.err || '' }) };
   asDrawDlg(); }
 document.addEventListener('change', e => { const t = e.target; if (t?.dataset?.aiscan == null) return; const f = t.files?.[0]; if (f) aiScanRow(+t.dataset.aiscan, f); });
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-aiok]'); if (!b || !S.asDlg) return; asDlgGrab(); const r = S.asDlg.rows[+b.dataset.aiok]; if (r?.ai) r.ai.ok = true; const y = [...document.querySelectorAll('#asdlg, #asdlg *')].map((x, i) => [i, x.scrollTop]).filter(x => x[1]); asDrawDlg(); const n = document.querySelectorAll('#asdlg, #asdlg *'); y.forEach(([i, t]) => { if (n[i]) n[i].scrollTop = t; }); });   // the dialog is drawn again where it stood
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-aiok]'); if (!b || !S.asDlg) return; asDlgGrab(); const r = S.asDlg.rows[+b.dataset.aiok]; if (r?.ai) r.ai.ok = true; const y = [...document.querySelectorAll('#asdlg, #asdlg *')].map((x, i) => [i, x.scrollTop]).filter(x => x[1]); asDrawDlg(); aiDecorateDlg(); const n = document.querySelectorAll('#asdlg, #asdlg *'); y.forEach(([i, t]) => { if (n[i]) n[i].scrollTop = t; }); });   // the dialog is drawn again where it stood
 // Save waits until every row read by AI was checked (the database rules still decide what is valid)
 document.addEventListener('submit', e => { if (e.target?.id !== 'asf' || !S.asDlg) return; const i = S.asDlg.rows.findIndex(r => r.ai?.st === 'done' && !r.ai.ok);
   if (i < 0) return; e.preventDefault(); e.stopImmediatePropagation(); const el = $('#asd_err'); if (el) el.textContent = aw('Check the details read from the photo, then tap “Details are right”.'); $(`[data-aipan="${i}"]`)?.scrollIntoView({ block: 'center' }); }, true);
