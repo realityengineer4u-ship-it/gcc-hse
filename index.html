@@ -628,7 +628,7 @@ details.pgrp{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;bac
 .updbar .updk{display:flex;gap:8px;flex:none}
 #projsel[hidden]{display:none}.lgname{font-size:14px;overflow-wrap:anywhere}
 @media (max-width:700px){.thm{width:44px;height:44px}#projsel{min-height:44px}.seg button{min-height:44px}.btn.sm,.ghost.sm,a.sm,button.sm{min-height:44px}#nav a,#nav button{font-size:12px}}
-@media (max-width:430px){header:has(#projsel:not([hidden])) .brand .bh{display:none}}@media (max-width:360px){header .brand{font-size:0;gap:0}}
+@media (max-width:430px){body:not(.out) header:has(#projsel:not([hidden])) .brand .bh{display:none}}@media (min-width:900px){#who,#who>*{flex:none}.me{max-width:170px;overflow:hidden;text-overflow:ellipsis}#projsel{flex:0 1 auto;min-width:88px}}@media (min-width:900px) and (max-width:999px){#who>.act.pos{display:none}}@media (max-width:360px){header .brand{font-size:0;gap:0}}
 /* Home, "My actions" (src/x985_home.js; UX review 2026-12-18): sign first, then late / stopped / expired, then the rest folded */
 .hmhead .lede{margin:4px 0 0}.hmhead .lede b{font-weight:700}.hmproj{color:var(--mute)}
 .hm1 h2,.hm2 h2,.hm3 h2,#hlive h2{font-size:22px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -2960,8 +2960,8 @@ function viewWeekly(v, proj) {
       for (const p of u.list) { if (p.dup || p.err || !p.proj) continue; const fx = applyWeeklyChoices(p, w), before = S.weekly.find(d => d.week === w && d.proj === p.proj), mg = wkMerge(before, fx.items, [...p.issues, ...fx.notes], 'file');   // what the file does not carry (lines typed online) stays
         await Store.put('weekly', `${w}_${p.proj}`, { week: w, proj: p.proj, items: mg.items, issues: mg.issues, choices: fx.choices, ...(mg.mix ? { mix: 1 } : {}), src: p.src, range: p.meta?.Week || '', meta: p.meta, by: S.me, at: Date.now() }); weeklyNotes(w, p.proj, mg.items, { range: p.meta?.Week || '', src: p.src, before, kept: fx.notes.filter(x => /kept as in the file/.test(x)), lines: mg.kept }); done.push({ week: w, proj: p.proj, items: mg.items }); n++; }
       const hp = wkHolesAll([...new Set(done.map(d => d.proj))], done);   // weeks these projects never sent: stay here, where the missing week can be picked
-      S.upl = null; S.wk = w; if (!hp.length) { toast(`${n} project reports saved for ${wkLabel(w)}`); location.hash = 'dashboard'; return; }
-      toast(`${n} project reports saved for ${wkLabel(w)} — ${hp.map(x => `${x.proj}: no report for the week${x.weeks.length > 1 ? 's' : ''} of ${wkWeeksText(x.weeks)}`).join(' · ')}`, 1);
+      S.upl = null; S.wk = w; if (!hp.length) { toast(`${n} project report${n === 1 ? '' : 's'} saved for ${wkLabel(w)}`); location.hash = 'dashboard'; return; }
+      toast(`${n} project report${n === 1 ? '' : 's'} saved for ${wkLabel(w)} — ${hp.map(x => `${x.proj}: no report for the week${x.weeks.length > 1 ? 's' : ''} of ${wkWeeksText(x.weeks)}`).join(' · ')}`, 1);
       const to = hp.length === 1 ? wkHoleHref(hp[0].proj).slice(1) : 'weekly'; if (route() === to) render(); else location.hash = to; }; }
   $('#eload').onclick = () => { S.ep = $('#ep').value; S.ew = $('#ew').value; entry(); }; if (S.ep) entry();
 }
@@ -3301,7 +3301,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '188e7bd2b329';
+const BUILD = '4ca4a96fc228';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
