@@ -3301,7 +3301,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '241c332cb572';
+const BUILD = 'fb5230f8e6b2';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -12099,7 +12099,7 @@ const chGl = (en, L) => L === 'en' ? en : L === 'ar' ? (GLOSS[en]?.[0] || I18N.a
 function chPos(code, L) { const en = roleName(code); return L === 'ur' ? (CH_UR.pos[code] || en) : chGl(en, L); }
 const CH_STK = { draft: 'Draft', review: 'In review', returned: 'Returned', active: 'Active — work may start', suspended: 'Work stopped', closing: 'Close-out in review', closed: 'Closed', approved: 'Approved', recorded: 'Recorded', findings: 'Open findings', cancelled: 'Cancelled', expired: 'Expired — close out', open: 'Open — to be closed out' };
 function chSt(s, L, sum) { const k = sum?.expired ? 'expired' : sum?.open ? 'open' : s, en = CH_STK[k] || k; if (L === 'ur') return CH_UR.st[k] || CH_UR.st[s] || en; const w = chGl(en, L); return L === 'en' ? w.charAt(0).toLowerCase() + w.slice(1) : w; }
-const chCertN = (t, L) => { const en = certName(t); return L === 'en' ? en : chGl(en, L); };
+const chCertN = (t, L) => { const en = certName(t); return L === 'en' ? en : CH_CERT[t]?.[{ ar: 0, hi: 1, ur: 2 }[L]] || chGl(en, L); };
 function chAnswer(res, L) {
   if (L !== 'en' && (res.items || []).some(x => x?.form && x.title)) res = { ...res, items: res.items.map(x => x?.form && x.title ? { ...x, title: chGl(x.title, L) } : x) };
   const S_ = chSep(L), it = res.items || [], links = it.filter(x => x && x.link).slice(0, 6).map(x => ({ label: x.no || x.title || x.name || '', href: x.link })), T = (k, p) => chT(k, L, p);
@@ -12790,6 +12790,12 @@ Words: the forms' own words (sections, labels, options, checklist lines) in Arab
 the official English stays what is stored, and stands small under a checklist line (it is what the paper says).
 Order: ONE place — every bubble of a right-to-left language passes chBidiH before it is shown: each run of Latin letters / codes / ranges is isolated, so
 "7 ديسمبر 2026", "GS383", "07:00 – 15:00", "Art. 3" stand where they were written, whatever the sentence around them. */
+// the certificate and competence names (CERT_TYPES / PC_TYPES of x950): Arabic · Hindi · Urdu
+const CH_CERT = {
+  TPI: ['شهادة فحص الطرف الثالث', 'थर्ड पार्टी जाँच प्रमाणपत्र', 'تھرڈ پارٹی معائنہ سرٹیفکیٹ'], REG: ['ملكية المركبة', 'गाड़ी का रजिस्ट्रेशन (मुल्किया)', 'گاڑی کی رجسٹریشن (ملکیہ)'], INS: ['التأمين', 'बीमा', 'انشورنس'], PAT: ['فحص كهربائي', 'बिजली की जाँच', 'برقی معائنہ'],
+  COP: ['مشغل ونش', 'क्रेन ऑपरेटर', 'کرین آپریٹر'], RIG: ['عامل تحميل ورفع', 'रिगर', 'رگر'], BNK: ['مرشد حركة الونش', 'सिग्नलमैन', 'سگنل مین'], LSV: ['مشرف رفع', 'लिफ्टिंग सुपरवाइज़र', 'لفٹنگ سپروائزر'], MOP: ['مشغل منصة رفع', 'MEWP ऑपरेटर', 'MEWP آپریٹر'],
+  FOP: ['مشغل رافعة شوكية', 'फोर्कलिफ्ट ऑपरेटर', 'فورک لفٹ آپریٹر'], TOP: ['مشغل تليهاندلر', 'टेलीहैंडलर ऑपरेटर', 'ٹیلی ہینڈلر آپریٹر'], EOP: ['مشغل معدات حفر', 'खुदाई मशीन ऑपरेटर', 'کھدائی مشین آپریٹر'], DRV: ['رخصة قيادة', 'ड्राइविंग लाइसेंस', 'ڈرائیونگ لائسنس'], SCF: ['عامل سقالات', 'स्कैफोल्डर', 'سکیفولڈر'],
+  SCI: ['مفتش سقالات', 'स्कैफोल्ड इंस्पेक्टर', 'سکیفولڈ انسپکٹر'], CSE: ['دخول الأماكن المغلقة', 'बंद जगह में प्रवेश', 'بند جگہ میں داخلہ'], GTS: ['فاحص غاز', 'गैस टेस्टर', 'گیس ٹیسٹر'], ELC: ['رخصة كهربائي', 'इलेक्ट्रीशियन लाइसेंस', 'الیکٹریشن لائسنس'], WLD: ['لحام', 'वेल्डर', 'ویلڈر'], FAD: ['مسعف أولي', 'प्राथमिक उपचारकर्ता', 'فرسٹ ایڈر'], FWD: ['مسؤول حريق', 'फायर वार्डन', 'فائر وارڈن'] };
 const CHLW = { ar: null, hi: null, ur: null };
 async function chLangLoad(L) { if (!(L in CHLW) || CHLW[L]) return; CHLW[L] = {}; try { const r = await fetch('tpl/lang/' + L + '.json?b=' + (typeof BUILD === 'string' ? BUILD : ''), { cache: 'force-cache' }); if (!r.ok) throw 0; CHLW[L] = await r.json(); if (CHAT.open && !CHAT.busy) { const m = sfMsg(); m && !m.sf.end ? sfPaint(m, false, true) : 0; } } catch { CHLW[L] = null; } }
 const chW = (en, L) => { if (L === 'en' || !en) return en; const own = L === 'ar' ? SF_AR[en] : null; if (own) return own; const w = CHLW[L]?.[en]; if (w) return w; const g = chGl(en, L); return g; };
