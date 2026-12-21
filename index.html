@@ -3301,7 +3301,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '4ca4a96fc228';
+const BUILD = '9781d23a0226';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -13008,7 +13008,7 @@ Object.assign(window.__chat, { askRoute: t => chAskRoute(t, chEnt(t), true), ask
 const DOW = {
   no: ['That is outside your permissions. It can be done by: {who}.', 'ده خارج صلاحياتك. اللي يقدر يعملها: {who}.', 'यह आपके अधिकार से बाहर है। यह कर सकते हैं: {who}।', 'یہ آپ کے اختیار سے باہر ہے۔ یہ کر سکتے ہیں: {who}۔'],
   w_raiser: ['who raised it', 'اللي فتحه', 'बनाने वाला', 'بنانے والا'], w_sender: ['who sent it', 'اللي بعته', 'भेजने वाला', 'بھیجنے والا'], w_eng: ['engineer in charge', 'المهندس المسؤول', 'प्रभारी इंजीनियर', 'ذمہ دار انجینئر'], w_adm: ['Department head', 'رئيس القسم', 'विभाग प्रमुख', 'شعبہ سربراہ'],
-  w_lead: ['System Lead', 'مسؤول النظام', 'सिस्टम लीड', 'سسٹم لیڈ'], w_role: ['staff with a position on {p}', 'الموظفين اللي ليهم منصب على {p}', '{p} पर पद वाले कर्मचारी', '{p} پر عہدے والا عملہ'], w_dash: ['people given the dashboard', 'اللي معاهم صلاحية لوحة المتابعة', 'जिन्हें डैशबोर्ड दिया गया', 'جنہیں ڈیش بورڈ دیا گیا'],
+  w_lead: ['System Lead', 'مسؤول النظام', 'सिस्टम लीड', 'سسٹم لیڈ'], w_pa: ['Project admin', 'مدير صلاحيات المشروع', 'प्रोजेक्ट एडमिन', 'پروجیکٹ ایڈمن'], w_role: ['staff with a position on {p}', 'الموظفين اللي ليهم منصب على {p}', '{p} पर पद वाले कर्मचारी', '{p} پر عہدے والا عملہ'], w_dash: ['people given the dashboard', 'اللي معاهم صلاحية لوحة المتابعة', 'जिन्हें डैशबोर्ड दिया गया', 'جنہیں ڈیش بورڈ دیا گیا'],
   // corrective actions
   t_due: ['Change the due date of "{t}": {a} → {b}', 'تغيير ميعاد "{t}": من {a} إلى {b}', '"{t}" की तारीख़ बदलें: {a} से {b}', '"{t}" کی تاریخ بدلیں: {a} سے {b}'],
   t_prio: ['Change the priority of "{t}": {a} → {b}', 'تغيير أولوية "{t}": من {a} إلى {b}', '"{t}" की प्राथमिकता बदलें: {a} से {b}', '"{t}" کی ترجیح بدلیں: {a} سے {b}'],
@@ -13175,10 +13175,10 @@ function doActFind(ref, want) { const all = doActs(); if (!ref) return []; const
 /* ---------- 3. the answers of a build: refusal, information, link, question, card ---------- */
 const doHeads = () => Object.keys(S.members || {}).filter(id => S.members[id].admin && id !== S.me);
 const doHold = (role, p) => Object.keys(S.members || {}).filter(id => { const m = S.members[id]; return id !== S.me && m.kind !== 'sub' && m.status === 'approved' && !m.admin && (m.roles || []).includes(role) && (m.projects || []).some(c => c === 'ALL' || c === p); });
-const doAdm = () => ({ w: 'w_adm', ids: doHeads() }), doRole = (r, p) => ({ r, ids: doHold(r, p) }), doLeadOf = (p, cap) => ({ w: 'w_lead', ids: [pLead(p), ...paHolders(p, cap)].filter((x, i, a) => x && x !== S.me && a.indexOf(x) === i), opt: 1 });
+const doAdm = () => ({ w: 'w_adm', ids: doHeads() }), doRole = (r, p) => ({ r, ids: doHold(r, p) }), doLeadOf = (p, cap) => { const l = pLead(p), h = paHolders(p, cap).filter(x => x !== l && x !== S.me); return [{ w: 'w_lead', ids: [l].filter(x => x && x !== S.me), opt: 1 }, { w: 'w_pa', ids: h, opt: 1 }]; };   // the System Lead, and apart from them whoever only holds that permission on the project
 // outside this person's permissions: said in those words, with who can do it (positions and names)
 function doNo(who, k = {}) { if (isSub()) who = [{ w: 'w_eng', ids: [member().sponsor].filter(Boolean) }];
-  const c = { error: 'forbidden', why: 'out_of_rights', ...k, out: L => { const seen = new Set(), t = who.map(x => { const ids = (x.ids || []).filter(i => !seen.has(i)).slice(0, 4), lb = x.r ? chPos(x.r, L) : dw(x.w, L, { p: x.p || '' }); ids.forEach(i => seen.add(i)); return ids.length ? lb + ' (' + ids.map(i => chIso(chName(i), L)).join(chSep(L)) + ')' : x.r || x.opt || x.ids?.length ? '' : lb; }).filter(Boolean);
+  const c = { error: 'forbidden', why: 'out_of_rights', ...k, out: L => { const seen = new Set(), t = who.flat().map(x => { const ids = (x.ids || []).filter(i => !seen.has(i)).slice(0, 4), lb = x.r ? chPos(x.r, L) : dw(x.w, L, { p: x.p || '' }); ids.forEach(i => seen.add(i)); return ids.length ? lb + ' (' + ids.map(i => chIso(chName(i), L)).join(chSep(L)) + ')' : x.r || x.opt || x.ids?.length ? '' : lb; }).filter(Boolean);
     return { kind: 'refuse', text: DOW.no[DO_L.indexOf(L)].replace('{who}', () => t.join(L === 'ar' || L === 'ur' ? '؛ ' : '; ') || dw('w_adm', L)), links: [], card: c }; } }; return c; }
 // a fact that ends it (already so, nothing waiting …), or a list with links
 const doSay = (why, p = {}, o = {}) => { const c = { error: 'info', why: typeof why === 'string' ? why : 'list', out: L => ({ kind: o.kind || 'refuse', text: typeof why === 'function' ? why(L) : dw(why, L, typeof p === 'function' ? p(L) : p), links: (o.links || []).map(l => ({ label: typeof l.label === 'function' ? l.label(L) : l.label, href: l.href })), card: c }) }; return c; };
@@ -13220,7 +13220,7 @@ const DO_BUILD = {
     if (real === 'out') { if (x.status === 'out') return doSay('as_out', P); if (x.status === 'stopped' && !boss) return doNo(hs); return mk('t_out', { second: true, lines: L => [dw('l_out', L)] }); }
     if (x.status !== 'out') return doSay('as_in', P); if (x.stop && !boss) return doNo(hs); if (x.stop && !a.why) return doAsk('why', 'q_why_back'); return mk('t_onsite', { note_req: !!x.stop }); },
 
-  do_req(a) { if (!S.admin && !paHas('people') && !paHas('remove')) return doNo([...chMyProjects().slice(0, 3).map(p => doLeadOf(p, 'people')), doAdm()]);
+  do_req(a) { if (!S.admin && !paHas('people') && !paHas('remove')) { const w = a.person ? doWho1(a.person, m => m.status === 'pending' && m.kind !== 'sub') : [], rp = w.length === 1 && paReqProj(S.members[w[0].id]); return doNo([...(rp ? [rp] : chMyProjects().slice(0, 3)).map(p => doLeadOf(p, 'people')), doAdm()]); }
     const mine = S.admin ? Object.keys(S.members).filter(id => S.members[id].status === 'pending' && S.members[id].kind !== 'sub') : paReqs(), link = id => '#admin-requests~req-' + id, L1 = [{ label: L => dw('l_g_req', L), href: '#admin-requests' }]; const far = a.person && !doWho1(a.person, (m, id) => mine.includes(id)).length && doWho1(a.person, m => m.status === 'pending' && m.kind !== 'sub').length; if (far) return doNo([doAdm()]); if (!mine.length) return doSay('rq_0', {}, { kind: 'answer', links: L1 });
     if (a.op === 'list') return doSay(L => [dw('rq_n', L, { n: mine.length }), ...mine.slice(0, 10).map(id => { const m = S.members[id]; return '• ' + [m.name, m.job, m.reqRole && chPos(m.reqRole, L), m.reqProject].filter(Boolean).map(x => chIso(x, L)).join(' — '); }), dw('rq_how', L)].join('\n'), {}, { kind: 'answer', links: mine.length > 1 ? L1 : [{ label: S.members[mine[0]].name, href: link(mine[0]) }] });
     const h = a.person ? doWho1(a.person, (m, id) => mine.includes(id)) : []; if (a.person && !h.length) return doNF(a.person); if (h.length !== 1) return doAsk('person', 'q_person', (h.length ? h.map(p => p.name) : mine.map(id => S.members[id].name)).slice(0, 8));
