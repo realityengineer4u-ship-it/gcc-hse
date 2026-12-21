@@ -3299,7 +3299,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '2ec7a5b7951d';
+const BUILD = '98bf8df4ba14';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -11336,7 +11336,7 @@ const CH_DIG = Object.fromEntries([...'٠١٢٣٤٥٦٧٨٩', ...'۰۱۲۳۴۵۶
 const chDig = s => String(s ?? '').replace(/[٠-٩۰-۹०-९]/g, c => CH_DIG[c]);
 // the same folding on the words and on the message: harakat, tatweel, alef forms, alef maqsura, the Devanagari nukta / chandrabindu
 const chFold = s => chDig(s).normalize('NFC').toLowerCase().replace(/[ً-ْٰـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
-  .replace(/़/g, '').replace(/ँ/g, 'ं').replace(/[’`]/g, "'");
+  .replace(/़/g, '').replace(/ँ/g, 'ं').replace(/[’`]/g, "'").replace(/بي?ري?مي?تات/g, 'تصاريح').replace(/بي?ري?مي?ت(?![\u0600-\u06FF])/g, 'تصريح');
 const CH_RX = new Map();
 const chRe = w => { let r = CH_RX.get(w); if (!r) { r = new RegExp('(?<![a-z0-9\\u0600-\\u06FF\\u0900-\\u097F])' + chFold(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])'); CH_RX.set(w, r); } return r; };
 // longest word of the list found in the (folded) text, 0 when none
@@ -11513,7 +11513,7 @@ const CH_PRON = /\b(it|this|that one|this one)\b|(?<![؀-ۿ])(ده|دي|هذا|�
 // the note a person adds after ":", ",", "because" … (the reason of a return, the title of an action, an announcement's own words)
 const chTail = text => { const m = text.match(/(?:[:،,–—-]\s+|\bbecause\b|\breason\b|عشان|لأن|لان|بسبب|क्योंकि|कारण|کیونکہ|وجہ)\s*(.+)$/); return m ? m[1].trim().replace(/^["'.\s]+|["'.\s]+$/g, '') : ''; };
 const chAllP = t => /all projects|all sites|every project|every site|كل المشاريع|جميع المشاريع|سبب المشاريع|सभी प्रोजेक्ट|सारे प्रोजेक्ट|تمام پروجیکٹس|سب پروجیکٹس/.test(t);
-const CH_READS = ['my_waiting', 'record', 'asset', 'person_certs', 'actions', 'inspections', 'incidents', 'live_permits', 'expiring', 'find_records', 'weekly', 'help', 'hello'];
+const CH_READS = ['my_waiting', 'record', 'asset', 'person_certs', 'actions', 'inspections', 'incidents', 'live_permits', 'expiring', 'find_records', 'weekly', 'help', 'hello', 'stats', 'ask'];
 const CH_ACTS = ['open_page', 'record_act', 'draft_form', 'action_raise', 'action_assign', 'action_close', 'asset_register', 'cert_renew', 'notice_send', 'member_rights'];
 const CH_STATUS = { active: /\bactive\b|\blive\b|سار|شغال|चालू|सक्रिय|چالو|فعال/, review: /\bin review\b|\bpending\b|مراجعة|रिव्यू|समीक्षा|ریویو/, returned: /\breturned\b|معاد|مرتجع|लौटा|वापस भेजे|واپس/,
   suspended: /\bstopped\b|\bsuspended\b|موقوف|متوقف|रुके|रोके|رکے/, closed: /\bclosed\b|مغلق|مقفول|बंद हो|بند ہو/, draft: /\bdrafts?\b|مسود|ड्राफ़्ट|ड्राफ्ट|ڈرافٹ/, findings: /\bfindings\b|ملاحظات|कमियाँ|خامیاں/ };
@@ -11530,7 +11530,39 @@ const CH_HI_W = ['hi', 'hello', 'hey', 'hiya', 'good morning', 'good afternoon',
   'السلام عليكم', 'سلام عليكم', 'السلام', 'سلام', 'اهلا', 'اهلين', 'اهلا وسهلا', 'مرحبا', 'مرحبتين', 'هاي', 'صباح الخير', 'صباح النور', 'مساء الخير', 'مساء النور', 'كيف الحال', 'كيف حالك', 'كيفك', 'ازيك', 'ازيكم', 'عامل ايه', 'عامله ايه', 'عاملين ايه', 'ايه الاخبار', 'اخبارك ايه', 'الحمد لله', 'تمام',
   'नमस्ते', 'नमस्कार', 'हैलो', 'हेलो', 'कैसे हो', 'कैसे हैं', 'आप कैसे हैं', 'namaste', 'kaise ho', 'kaise hain', 'السلام علیکم', 'سلام علیکم', 'آپ کیسے ہیں', 'کیسے ہو', 'کیا حال ہے'];
 const CH_TY_W = ['thanks', 'thank you', 'thank u', 'thx', 'ty', 'great thanks', 'شكرا', 'شكرا جزيلا', 'متشكر', 'متشكرين', 'تسلم', 'تسلم ايدك', 'الف شكر', 'مشكور', 'जय हो', 'शुक्रिया', 'धन्यवाद', 'dhanyavad', 'shukriya', 'شکریہ', 'بہت شکریہ'];
-const CH_HI_FILL = ['ya', 'يا', 'يا باشا', 'باشا', 'يا صاحبي', 'صاحبي', 'يا معلم', 'there', 'bro', 'assistant', 'bot', 'كده', 'عليكم', 'ji', 'जी', 'جی', 'please', 'again', 'so much', 'a lot', 'very much', 'جدا', 'خالص', 'بيك', 'ليك'];
+const CH_HI_FILL = ['ya', 'يا', 'يا باشا', 'باشا', 'يا صاحبي', 'صاحبي', 'يا معلم', 'there', 'bro', 'assistant', 'bot', 'كده', 'عليكم', 'ji', 'जी', 'جی', 'please', 'again', 'so much', 'a lot', 'very much', 'جدا', 'خالص', 'بيك', 'ليك', 'و', 'انت', 'انتي', 'انتم', 'احوالك', 'احوالكم', 'اخبارك', 'النهارده', 'اليوم', 'today', 'you', 'and'];
+// "what can you do?" / "who are you?" and "give me the statistics" — both answered by code, so they work with the AI machine off too
+const CH_ABOUT = /\bwhat (can|could|do) you (do|offer|help)|\bhow can you help|\bwho are you\b|\bwhat('s| is) your name\b|ماذا (تستطيع|يمكنك|تقدر|تفعل)|(تقدر|تستطيع|يمكنك|ممكن) (تعمل|تقدم|تساعد|تعملي|تساعدني)\S*( لي)? ?(ايه|في ايه|ماذا|بايه)|بتعمل ايه|(ما|ايه|شو) (هو )?اسمك|اسمك ايه|من انت|انت مين|(ما هي|ايه) (وظيفتك|امكانياتك|قدراتك)|आप क्या कर सकते|तुम क्या कर सकते|आप कौन|आपका नाम|آپ کیا کر سکتے|آپ کون|آپ کا نام/;
+const CH_NAMEQ = /who are you|your name|اسمك|من انت|انت مين|आप कौन|आपका नाम|آپ کون|آپ کا نام/;
+// "what are the steps?" — of the form on the card, or named, or of the last one spoken of
+const CH_STEPS = /(^|\s)(ما هي |ماهي |ايه هي |ايه |شو )?(ال)?خطوات(?! السلام)|what are the steps|the next steps?\b|कदम क्या|اقدامات کیا/;
+const chLastForm = () => [...CHAT.msgs].reverse().find(m => m.kind === 'sf')?.sf?.fid || null;
+function chSteps(fid, proj, L) { const f = fid && FORM[fid], out = [chX(f ? 'sp_h' : 'sp_h0', L, { t: f?.title })], n = () => out.length + '. ', fl = f ? (typeof baseFlow === 'function' ? baseFlow(f, proj || chMyProjects()[0]) : f.flow) : null, nm = a => (a || []).map(x => chPos(x.r || x, L)).join(L === 'en' || L === 'hi' ? ' → ' : ' ← ');
+  if (!f) out.push(n() + chX('sp_pick', L)); out.push(n() + chX('sp_fill', L)); out.push(n() + chX('sp_open', L));
+  if (!f) { out.push(n() + chX('sp_any', L)); return out.join('\n'); }
+  if (fl?.steps?.length) out.push(n() + chX('sp_sign', L, { r: nm(fl.steps) })); if (isPermit(f)) out.push(n() + chX('sp_live', L)); if (fl?.close?.length) out.push(n() + chX('sp_close', L, { r: nm(fl.close) })); return out.join('\n'); }
+const CH_STATS = /احصاي|احصائ|احصاء|ملخص|نظره عامه|نظرة عامة|الوضع العام|الموقف العام|\bstatistics?\b|\bstats\b|\bsummary\b|\boverview\b|आँकड़|आंकड़|सारांश|اعداد و شمار|خلاصہ/;
+const CHX = {
+  about: { en: 'I\'m the HSE assistant inside GCC HSE Hub. I can:\n• Tell you what waits for you: "what is waiting for me?"\n• Find any permit or form and where it stands: "status of HWP-0012"\n• Give the statistics: "give me the statistics" or "how many permits are active?"\n• Check equipment and certificates: "is crane TC-02 OK to use?", "expiring certificates"\n• Show corrective actions, inspections, incidents and man-hours\n• Prepare a permit with you, one question at a time: "I need a permit for welding tomorrow"\n• Return, stop work, raise or assign an action — I show a card first and nothing changes until you confirm\nSigning always stays with you, on the form itself.',
+    ar: 'أنا مساعد السلامة جوه GCC HSE Hub. أقدر:\n• أقولك المطلوب منك: «إيه المطلوب مني؟»\n• أجيبلك أي تصريح أو نموذج وواقف عند مين: «حالة HWP-0012»\n• أديك الإحصائيات: «اعطيني آخر الإحصائيات» أو «كام تصريح شغال؟»\n• أراجع المعدات والشهادات: «ونش TC-02 ينفع يشتغل؟» أو «الشهادات اللي قربت تنتهي»\n• أعرضلك الإجراءات التصحيحية والتفتيش والحوادث وساعات العمل\n• أجهّز معاك التصريح سؤال سؤال: «عايز تصريح لحام بكرة»\n• أرجّع تصريح، أوقف شغل، أفتح إجراء تصحيحي أو أسلّمه لحد — بعرض عليك كارت الأول ومفيش حاجة بتتغير غير لما تأكد\nالتوقيع بيفضل ليك انت، على الفورم نفسه.',
+    hi: 'मैं GCC HSE Hub का HSE सहायक हूँ। मैं कर सकता हूँ:\n• बताना कि आपके लिए क्या रुका है: "मेरे लिए क्या बाकी है?"\n• कोई भी परमिट या फ़ॉर्म और उसकी स्थिति ढूँढना: "HWP-0012 status"\n• आँकड़े देना: "आँकड़े दो"\n• उपकरण और सर्टिफ़िकेट जाँचना: "is crane TC-02 OK to use?"\n• करेक्टिव एक्शन, निरीक्षण, घटनाएँ और मैन-ऑवर दिखाना\n• आपके साथ परमिट तैयार करना, एक-एक सवाल करके\n• लौटाना, काम रोकना, एक्शन बनाना — पहले कार्ड दिखाता हूँ, आपकी पुष्टि के बिना कुछ नहीं बदलता\nहस्ताक्षर हमेशा आप ही फ़ॉर्म पर करते हैं।',
+    ur: 'میں GCC HSE Hub کا HSE اسسٹنٹ ہوں۔ میں کر سکتا ہوں:\n• بتانا کہ آپ کے لیے کیا رکا ہے: "میرے لیے کیا باقی ہے؟"\n• کوئی بھی پرمٹ یا فارم اور اس کی حالت ڈھونڈنا: "HWP-0012 status"\n• اعداد و شمار دینا\n• آلات اور سرٹیفکیٹ چیک کرنا: "is crane TC-02 OK to use?"\n• کریکٹو ایکشن، معائنے، حادثات اور مین آور دکھانا\n• آپ کے ساتھ پرمٹ تیار کرنا، ایک ایک سوال کر کے\n• واپس کرنا، کام روکنا، ایکشن بنانا — پہلے کارڈ دکھاتا ہوں، آپ کی تصدیق کے بغیر کچھ نہیں بدلتا\nدستخط ہمیشہ آپ خود فارم پر کرتے ہیں۔' },
+  who: { en: 'I\'m the HSE assistant inside GCC HSE Hub, GCC Contracting\'s safety system. Ask me "what can you do?" for the full list.', ar: 'أنا مساعد السلامة جوه GCC HSE Hub، نظام السلامة بتاع GCC Contracting. اسألني «تقدر تعمل إيه؟» وأقولك القائمة كاملة.', hi: 'मैं GCC HSE Hub का HSE सहायक हूँ — GCC Contracting का सुरक्षा सिस्टम।', ur: 'میں GCC HSE Hub کا HSE اسسٹنٹ ہوں — GCC Contracting کا سیفٹی سسٹم۔' },
+  sp_h: { en: 'Steps for the {t}:', ar: 'خطوات {t}:', hi: '{t} के कदम:', ur: '{t} کے مراحل:' }, sp_h0: { en: 'Steps to raise a permit or form:', ar: 'خطوات عمل أي تصريح أو نموذج:', hi: 'परमिट या फ़ॉर्म बनाने के कदम:', ur: 'پرمٹ یا فارم بنانے کے مراحل:' },
+  sp_pick: { en: 'Tell me which one — e.g. "I need a permit for welding" — or tap "+" and pick it.', ar: 'قولي نوعه — مثلاً «عايز تصريح لحام» — أو دوس على «+» واختاره.', hi: 'बताइए कौन-सा — जैसे "welding permit" — या "+" दबाकर चुनें।', ur: 'بتائیں کون سا — جیسے "welding permit" — یا "+" دبا کر چنیں۔' },
+  sp_fill: { en: 'Answer the questions on the card here in the chat, checklist included.', ar: 'جاوب أسئلة الكارت هنا في الشات، ومعاها قائمة التحقق لو فيه.', hi: 'यहीं चैट के कार्ड पर सवालों के जवाब दें, चेकलिस्ट सहित।', ur: 'یہیں چیٹ کے کارڈ پر سوالوں کے جواب دیں، چیک لسٹ سمیت۔' },
+  sp_open: { en: 'Open the form, check it, add photos, look at "Who signs this", then Submit.', ar: 'افتح الفورم، راجعه، حط الصور، وشوف «مين يوقّع»، وبعدين دوس إرسال.', hi: 'फ़ॉर्म खोलें, जाँचें, फ़ोटो जोड़ें, "Who signs this" देखें, फिर Submit करें।', ur: 'فارم کھولیں، چیک کریں، تصاویر لگائیں، "Who signs this" دیکھیں، پھر Submit کریں۔' },
+  sp_any: { en: 'It goes to the people who sign, one after the other; you get a notification at each decision.', ar: 'بيروح للي بيوقّعوا واحد ورا التاني، وبيوصلك إشعار مع كل قرار.', hi: 'यह एक-एक करके साइन करने वालों के पास जाता है; हर फ़ैसले पर सूचना मिलती है।', ur: 'یہ باری باری دستخط کرنے والوں کے پاس جاتا ہے؛ ہر فیصلے پر اطلاع ملتی ہے۔' },
+  sp_sign: { en: 'It is signed by: {r}.', ar: 'بيتوقّع بالترتيب من: {r}.', hi: 'इनके हस्ताक्षर होते हैं: {r}।', ur: 'ان کے دستخط ہوتے ہیں: {r}۔' }, sp_live: { en: 'Work starts only when the status is Active.', ar: 'الشغل يبدأ بس لما الحالة تبقى «ساري».', hi: 'काम तभी शुरू करें जब स्थिति Active हो।', ur: 'کام تب ہی شروع کریں جب حالت Active ہو۔' },
+  sp_close: { en: 'When the work ends: Request close-out, signed by: {r}.', ar: 'لما الشغل يخلص: دوس «طلب الإغلاق»، وبيتوقّع من: {r}.', hi: 'काम खत्म होने पर: Request close-out, हस्ताक्षर: {r}।', ur: 'کام ختم ہونے پر: Request close-out، دستخط: {r}۔' },
+  off: { en: 'I didn\'t understand that one. The AI machine cannot be reached right now, so I can\'t chat freely. I still answer from your records — try "what is waiting for me?", "give me the statistics" or "I need a permit for welding".', ar: 'مفهمتش دي. جهاز الذكاء الاصطناعي مش متاح دلوقتي، فمش هقدر أدردش بحرية. بس لسه بجاوبك من سجلاتك — جرّب «إيه المطلوب مني؟» أو «اعطيني آخر الإحصائيات» أو «عايز تصريح لحام».', hi: 'AI मशीन अभी उपलब्ध नहीं है, इसलिए खुली बातचीत नहीं हो सकती। आपके रिकॉर्ड से जवाब देता रहूँगा — जैसे "मेरे लिए क्या बाकी है?" या "आँकड़े दो"।', ur: 'AI مشین ابھی دستیاب نہیں، اس لیے کھلی گفتگو نہیں ہو سکتی۔ آپ کے ریکارڈ سے جواب دیتا رہوں گا — جیسے "میرے لیے کیا باقی ہے؟"۔' },
+  st_h: { en: 'Where things stand — {p}, {d}:', ar: 'الموقف دلوقتي — {p}، {d}:', hi: 'अभी की स्थिति — {p}, {d}:', ur: 'ابھی کی صورتحال — {p}، {d}:' }, st_all: { en: 'all your projects', ar: 'كل مشاريعك', hi: 'आपके सभी प्रोजेक्ट', ur: 'آپ کے تمام پروجیکٹس' },
+  st_live: { en: 'Permits active now: {n} ({s} stopped, {x} past their time)', ar: 'تصاريح شغالة دلوقتي: {n} ({s} موقوف، {x} وقته خلص)', hi: 'चालू परमिट: {n} ({s} रुके, {x} का समय खत्म)', ur: 'چالو پرمٹ: {n} ({s} رکے، {x} کا وقت ختم)' },
+  st_rev: { en: 'Forms in review: {n}', ar: 'نماذج في المراجعة: {n}', hi: 'समीक्षा में फ़ॉर्म: {n}', ur: 'جائزے میں فارم: {n}' }, st_me: { en: 'Waiting for your signature: {n}', ar: 'مستنية توقيعك: {n}', hi: 'आपके हस्ताक्षर बाकी: {n}', ur: 'آپ کے دستخط باقی: {n}' },
+  st_act: { en: 'Open corrective actions: {n} ({x} overdue)', ar: 'إجراءات تصحيحية مفتوحة: {n} ({x} متأخر)', hi: 'खुले करेक्टिव एक्शन: {n} ({x} देर से)', ur: 'کھلے کریکٹو ایکشن: {n} ({x} تاخیر سے)' },
+  st_exp: { en: 'Certificates expired: {x} · ending within 30 days: {n}', ar: 'شهادات منتهية: {x} · هتنتهي خلال 30 يوم: {n}', hi: 'समाप्त सर्टिफ़िकेट: {x} · 30 दिन में खत्म: {n}', ur: 'ختم شدہ سرٹیفکیٹ: {x} · 30 دن میں ختم: {n}' }, st_inc: { en: 'Incident reports this month: {n}', ar: 'بلاغات حوادث الشهر ده: {n}', hi: 'इस महीने घटना रिपोर्ट: {n}', ur: 'اس مہینے حادثہ رپورٹ: {n}' },
+  st_wk: { en: 'Man-hours, latest week reported ({d}): {n} — {k} project(s)', ar: 'ساعات العمل في آخر أسبوع مسجّل ({d}): {n} — من {k} مشروع', hi: 'पिछले रिपोर्ट सप्ताह ({d}) के मैन-ऑवर: {n} — {k} प्रोजेक्ट', ur: 'آخری رپورٹ شدہ ہفتے ({d}) کے مین آور: {n} — {k} پروجیکٹ' } };
+const chX = (k, L, p = {}) => (CHX[k][L] || CHX[k].en).replace(/\{(\w+)\}/g, (m, x) => chIso(p[x] ?? '', L));
 function chHello(t) { let x = ' ' + t.replace(/[!?.,،؟؛:;'"()،؟۔।]+/g, ' ').replace(/\s+/g, ' ').trim() + ' '; if (x.trim().split(' ').length > 8) return null; let ty = false, hi = false;
   const strip = (ws, f) => { for (const w of [...ws].map(chFold).sort((a, b) => b.length - a.length)) { const re = new RegExp('(?<=\\s)' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s)', 'g'); if (re.test(x)) { x = x.replace(re, ' '); f(); } } };
   strip(CH_TY_W, () => { ty = true; }); strip(CH_HI_W, () => { hi = true; }); strip(CH_HI_FILL, () => {});
@@ -11540,8 +11572,13 @@ function chRoute(text, lang) {
   const t = chT0(text), E = chEnt(text), how = CH_HOWRX.test(t), K = CHK, I = K.INTENTS, sc = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, chHit(t, v)]));
   const P = () => E.projects[0] || null, q = CH_Q.test(t), mineW = /\b(my|mine|me|mere|meri|mera)\b|بتاعتي|بتوعي|عليا|عليّ|मेरे|मेरी|मेरा|میرے|میری|میرا/.test(t);
   { const g = chHello(t); if (g && !E.records.length && !E.assets.length) return { tool: 'hello', args: { thanks: g === 'thanks' }, conf: 'kw' }; }
+  if (!E.records.length && !E.assets.length && t.trim().split(/\s+/).length <= 12) {
+    if (CH_STEPS.test(t)) return { tool: 'hello', args: { steps: chForm(text) || chLastForm(), project: P() }, conf: 'kw' };
+    if (CH_ABOUT.test(t) && !chForm(text)) return { tool: 'hello', args: { about: true, who: CH_NAMEQ.test(t) }, conf: 'kw' };
+    if (CH_STATS.test(t) && !how && !chHit(t, K.VERB_DRAFT) && !chForm(text) && !sc.incidents && !sc.weekly && !sc.actions && !sc.cert && !sc.my_waiting && !sc.inspections) return { tool: 'stats', args: { project: P(), company: CQ_CO.test(cqT(' ' + t + ' ')) || undefined }, conf: 'kw' }; }
   const many = CH_MANY.test(t);
   const whoSigns = /who (signs|approves|has to sign|must sign|should sign)|(مين|من) (بيوقع|يوقع|لازم يوقع|يعتمد)|कौन साइन|کون دستخط/.test(t);
+  if (E.records.length) { const x = chAskRoute(text, E, false); if (x) return x; }
   // help first: "how do I …" / "what is form …" / "who signs a hot work permit?" (no record number)
   if ((how || (whoSigns && !E.records.length)) && !E.records.length && !E.assets.length && !sc.my_waiting && !sc.incidents && !sc.weekly && !(sc.actions && !/close|اقفل|اغلق|बंद|بند/.test(t))) {
     if (!(sc.cert && chPeople(text).length)) return { tool: 'help', args: { query: text }, conf: 'kw' }; }
@@ -11593,6 +11630,7 @@ function chRoute(text, lang) {
   if (sc.my_waiting && sc.my_waiting >= Math.max(sc.cert, sc.actions)) {
     if (!q) for (const a of ['approve', 'return', 'approve_closeout']) if (chHit(t, K.ACTS[a])) return { tool: 'record_act', args: { record: null, act: a }, conf: 'kw' };
     return { tool: 'my_waiting', args: {}, conf: 'kw' }; }
+  { const x = chAskRoute(text, E, false); if (x) return x; }
   if (sc.expiring && !chPeople(text).length) return { tool: 'expiring', args: { days: chDays(t) }, conf: 'kw' };
   if (q && !sc.cert && /\b(allowed|operate|work as|licensed|qualified|can (he|she))\b|مسموح|ينفع يشتغل|يقدر يشتغل|इजाज़त|अनुमति|चला सकता|اجازت|چلا سکتا/.test(t)) { const pa = chPeople(text).find(p => p.k === 'a'); if (pa) return { tool: 'person_certs', args: { person: pa.name }, conf: 'kw' }; }
   if (sc.cert) { const ppl = chPeople(text); if (ppl.length) return { tool: 'person_certs', args: { person: (ppl.find(p => p.k === 'a') || ppl[0]).name }, conf: 'kw' }; }
@@ -11603,13 +11641,14 @@ function chRoute(text, lang) {
     return { tool: 'incidents', args: { kind: k, period: chPeriod(text) || 'this_month', project: P() }, conf: 'kw' }; }
   if (sc.inspection) return { tool: 'inspections', args: { date: chFindDate(text), project: P() }, conf: 'kw' };
   if (sc.live_permits || /(permits?|परमिट|پرمٹ|تصاريح).{0,25}(active|live|चालू|सक्रिय|چالو|فعال|ساريه|سارية|شغاله|شغالة)/.test(t)) return { tool: 'live_permits', args: { project: P() }, conf: 'kw' };
+  if (sc.weekly && !P() && (can('dashboard') || chMyProjects().length > 1)) return { tool: 'ask', args: { what: 'weekly', item: cqWkItem(cqT(t)) || 2, company: CQ_CO.test(cqT(t)) || undefined }, conf: 'kw' };
   if (sc.weekly) return { tool: 'weekly', args: { project: P(), item: /manpower|عدد العمال|मैनपावर|افرادی/.test(t) ? 1 : 2 }, conf: 'kw' };
   // a list of records: a form or a status named, a word for records, and "list / show / which / how many" (no write verb)
   const st = Object.entries(CH_STATUS).find(([, re]) => re.test(t))?.[0] || null, raisedBy = /\b(raised|opened|created|submitted)\b|\bdid \w+ (raise|open|submit)\b|اللي عملها|فتحها|بنائے|बनाए|भरे/.test(t);
   if ((fid || st || raisedBy || many) && CH_RECNOUN.test(t) && /\b(list|show|which|what|how many|all|find|search)\b|[?؟]|اعرض|وريني|كام|ايه|اي |कौन|कितने|दिखाओ|کون|کتنے|دکھاؤ/.test(t) && (!chHit(t, K.VERB_DRAFT) || raisedBy)) {
     const by = mineW && (st === 'returned' || st === 'draft' || raisedBy) ? S.myName : chPeople(text).filter(p => p.k === 'm')[0]?.name || null;
     return { tool: 'find_records', args: { form: fid, status: st, period: chPeriod(text), by, project: P(), permits: !fid && /\bpermits?\b|تصاريح|تصريح|परमिट|پرمٹ/.test(t) || undefined, count: many || undefined }, conf: many || ((fid || raisedBy) && (st || by || raisedBy)) ? 'kw' : 'default' }; }
-  return null;
+  return chAskRoute(text, E, true);
 }
 const chDays = t => { const m = chDig(t).match(/(\d{1,3})\s*(days|day|يوم|ايام|أيام|दिन|دن)/); return m ? Math.min(365, +m[1]) : 30; };
 function chRole(v) { if (!v) return null; const u = String(v).toUpperCase().trim(); if (ROLES[u] && u !== 'MGR' && u !== 'ADM') return u;
@@ -11686,7 +11725,14 @@ const CH_READ = {
     if (a.count) { const by = {}, pj = {}; all.forEach(x => { const k = x.expired ? 'expired' : x.open ? 'open' : x.status; by[k] = (by[k] || 0) + 1; pj[x.proj] = (pj[x.proj] || 0) + 1; });
       return { tool: 'find_records', count: all.length, form: a.form, permits: !!a.permits, status: a.status || null, project: a.project || null, by, pj, items: [] }; }
     return { tool: 'find_records', form: a.form, items: all.slice(0, 20), more: Math.max(0, all.length - 20) }; },
-  hello(a) { return { tool: 'hello', thanks: !!a.thanks }; },
+  hello(a) { return { tool: 'hello', thanks: !!a.thanks, about: !!a.about, who: !!a.who, steps: 'steps' in a, form: a.steps || null, project: a.project || null }; },
+  stats(a) { const p = a.project || null; if (p && !allProj() && !chMyProjects().includes(p)) return { tool: 'stats', error: 'no_access', ref: p };
+    const inP = x => !p || x.proj === p, recs = chRecs().filter(r => realRec(r) && inP(r)), live = CH_READ.live_permits({ project: p }).items, acts = CH_READ.actions({ project: p }).items || [];
+    const ids = new Set(chAssets().filter(inP).map(x => x.id)), ex = CH_READ.expiring({ days: 30 }).items.filter(x => ids.has(x.id)), inc = CH_READ.incidents({ project: p, kind: 'all', period: 'this_month' });
+    const wk = can('dashboard') || can('weekly') || hasRole('HSE') ? CH_READ.weekly({ item: 2, project: p }) : {}, last = (wk.items || []).map(x => x.week).sort().at(-1), wi = (wk.items || []).filter(x => x.week === last && x.w != null && isFinite(+x.w));
+    return { tool: 'stats', project: p, live: live.length, stopped: live.filter(x => x.status === 'suspended').length, over: live.filter(x => x.expired && x.status !== 'suspended').length, review: recs.filter(r => r.status === 'review').length,
+      me: CH_READ.my_waiting().items.filter(inP).length, acts: acts.length, late: acts.filter(x => x.overdue).length, expd: ex.filter(x => x.days < 0).length, exps: ex.filter(x => x.days >= 0).length, inc: inc.error ? null : inc.count,
+      company: !!a.company, wk: wi.length ? { d: last, n: wi.reduce((s, x) => s + +x.w, 0), k: wi.length } : null, items: [] }; },
   weekly(a) { const seen = typeof wkSeen === 'function' ? wkSeen() : (S.weekly || []), item = +a.item || 2, p = a.project || null;
     const projs = p ? [p] : [...new Set(seen.map(d => d.proj))].filter(x => chMyProjects().includes(x) || can('dashboard'));
     if (!seen.length || (p && !seen.some(d => d.proj === p))) return { tool: 'weekly', error: 'no_access', ref: p || chMyProjects().join(', ') };
@@ -11878,6 +11924,10 @@ async function chLLM(text, lang) {
 /* ---------- 10b. free conversation: what the rules cannot place goes to the larger model on the AI machine (POST /v1/talk), streamed ----------
    The app writes the FACTS by code from the rows this person may see (chRecs / chActs / chAssets — what RLS gave); the server owns the system prompt;
    the model only talks — nothing it writes is ever acted on (commands stay rules + cards). Without the AI machine: the rules' own answer. */
+// the AI machine's address changes when it restarts: after a failure (and when the chat opens) the address is read again and the chat goes back to it by itself
+let chAiT = -1e5;
+async function chAiBack() { if (performance.now() - chAiT < 8000 || typeof aiOn !== 'function' || !aiOn() || !navigator.onLine) return; chAiT = performance.now(); const up = await aiReach().catch(() => false), was = Math.max(CHAT.llmOff || 0, CHAT.talkOff || 0) > Date.now();
+  if (up && was) { CHAT.llmOff = CHAT.talkOff = 0; if (!CHAT.busy) chStatus(); } else if (!up) { CHAT.llmOff = CHAT.talkOff = Date.now() + 30000; chStatus(); } }
 const chTalkOk = () => !((CHAT.talkOff || 0) > Date.now()) && navigator.onLine && typeof aiOn === 'function' && aiOn() && aiUp() && !!AI.row?.url;
 function chFacts() { const L = [], td = chToday(), pr = chMyProjects(), nm1 = r => FORM[r.form]?.title || r.form;
   try {
@@ -11901,14 +11951,16 @@ function chFacts() { const L = [], td = chToday(), pr = chMyProjects(), nm1 = r 
   } catch (e) { console.warn('chat facts', e); }
   return L.join('\n').slice(0, 5800); }
 function chTurns() { const out = [];
-  for (const m of CHAT.msgs) { if (m.kind === 'wait' || !(m.text || '').trim()) continue; let t = m.text;
+  for (const m of CHAT.msgs) { if (m.kind === 'wait' || !(m.text || '').trim()) continue; let t = m.text + chTableText(m.table);
     if (m.kind === 'card') t += (m.lines || []).length ? '\n' + m.lines.join('\n') : '';
     out.push({ role: m.who === 'me' ? 'user' : 'assistant', content: String(t).slice(0, 1400) }); }
   const k = out.slice(-30); let n = 0, i = k.length; while (i > 0 && n + k[i - 1].content.length <= 14000) { n += k[i - 1].content.length; i--; } return k.slice(Math.min(i, k.length - 1)); }
 // a command the model suggests in quotes ("approve GS389-HWP-0004") becomes a key: a tap sends it as the person's own message — the rules then make the card
 const chCmdOk = c => { if (/&lt;|<number>|&gt;/.test(c)) return false; if (/[A-Z]{2,}[\w]*-\d/.test(c)) return true; try { const x = chRoute(c.replace(/&amp;/g, '&'), chLang(c)); return (!!x && x.tool === 'draft_form' && !!x.args.form) || (CHF_START.test(chFold(c)) && !!chForm(c)); } catch { return false; } };
-const chMd = s => esc(s).replace(/(?:&quot;|“|"|«)([^"“”«»<>\n]{4,120}?)(?:&quot;|”|"|»)/g, (m, c) => chCmdOk(c) ? `<button type="button" class="chip chex chcmd" data-chex="${c}">${c}</button>` : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
-async function chTalk(m, fb) { let got = '', last = 0; const c = new AbortController(), tm = setTimeout(() => c.abort(), 60000);
+// the source the server writes under a law answer ("المصدر: … — https://…"): only official sites become links
+const chSrc = h => h.replace(/ — (https:\/\/([\w.-]+)\/?[^\s<]*)/g, (m, u, host) => /(^|\.)(gov\.ae|u\.ae|trakhees\.ae|ilo\.org|iso\.org|hse\.gov\.uk|osha\.gov)$/.test(host) ? ` — <a href="${u}" target="_blank" rel="noopener noreferrer"><bdi>${host.replace(/^www\./, '')}</bdi></a>` : ' — ' + host);
+const chMd = s => chSrc(esc(s)).replace(/(?:&quot;|“|"|«)([^"“”«»<>\n]{4,120}?)(?:&quot;|”|"|»)/g, (m, c) => chCmdOk(c) ? `<button type="button" class="chip chex chcmd" data-chex="${c}">${c}</button>` : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
+async function chTalk(m, fb) { let got = '', last = 0; const c = new AbortController(), tm = setTimeout(() => c.abort(), 90000);
   const paint = force => { const now = performance.now(); if (!force && now - last < 60) return; last = now; m.text = got; const el = $(`#chat [data-chmid="${m.id}"] p`);
     if (el) { el.innerHTML = chMd(got); const lg = $('#chlog'); if (lg && lg.scrollHeight - lg.scrollTop - lg.clientHeight < 160) lg.scrollTop = lg.scrollHeight; } else chDraw(); };
   try { const r = await fetch(AI.row.url.replace(/\/$/, '') + '/v1/talk', { method: 'POST', signal: c.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + await aiToken(), 'Content-Type': 'application/json' },
@@ -11929,6 +11981,7 @@ async function chDecide(text0, o = {}) {
     const v = chFill(pd, text); if (v != null) r = { tool: pd.tool, args: { ...pd.args, [pd.what === 'person' ? 'person' : pd.what]: v }, conf: 'kw', pend: 1 }; }
   if (r && r.ctx && !r.args.record && o.ctx !== false && CHAT.ctx && Date.now() - CHAT.ctx.at < 30 * 6e4 && CH_PRON.test(chT0(text))) { r.args.record = CHAT.ctx.no; r.conf = 'kw'; }
   // just the name of a form ("تصريح بداية عمل", "hot work permit") and nothing the rules place → the person wants that form: the usual card opens it
+  if (!pd) { const m2 = chAskMore(text, chEnt(text)); if (m2 && (!r || (!r.args?.record && ['ask', 'weekly', 'live_permits', 'find_records'].includes(r.tool) && text.trim().split(/\s+/).length <= 4))) r = m2; }
   if (!r && text.split(/\s+/).length <= 5 && !/[?؟]/.test(text)) { const fid = chForm(text); if (fid) r = { tool: 'draft_form', args: { form: fid, project: chEnt(text).projects[0] || null }, conf: 'kw' }; }
   if (mode !== 'rules' && (!r || (!r.pend && !chSure(r)))) { const tl = performance.now(), j = await chLLM(text, lang); llmMs = j ? performance.now() - tl : null;
     if (j) { llm = j; const t2 = j.tool, a2 = t2 === 'help' ? { query: text } : chGround(text, t2, chArgs(t2, j.args));
@@ -11941,18 +11994,21 @@ async function chDecide(text0, o = {}) {
     if (j && j.tool === r.tool) { const a2 = chGround(text, j.tool, chArgs(j.tool, j.args));
       for (const k of CH_2ND[r.tool]) { const x = r.args[k], y = a2[k], same = k.endsWith('role') ? chRole(x) === chRole(y) : chPerson(x, 'm')[0]?.id === chPerson(y, 'm')[0]?.id;
         if (x && y && !same) { ask2 = { what: k, options: k.endsWith('role') ? [ROLES[chRole(x)], ROLES[chRole(y)]].filter(Boolean) : [chPerson(x, 'm')[0]?.name, chPerson(y, 'm')[0]?.name].filter(Boolean) }; break; } } } }
+  if (!r && mode !== 'rules' && !o.noplan) { const pl = await chPlan(text); if (pl) { r = pl; via = 'model'; } }
+  if (r?.tool === 'ask') { const x = CH_READ.ask(r.args, lang); if (x.load) { try { await x.load(); } catch {} } }
   let out;
   if (ask2 && ask2.options.length === 2) { const q = (CHQ[ask2.what.endsWith('role') ? 'change' : ask2.what === 'person' ? 'person' : 'owner'] || CHQ.act); out = { kind: 'ask', text: (q[lang] || q.en), links: [], options: ask2.options, pend: { tool: r.tool, args: r.args, what: ask2.what } }; via = 'rules+model'; }
   else if (!r) out = { kind: 'refuse', text: chT(llm?.tool === 'none' ? 'not_in_system' : 'didnt_get', lang), links: [] };
   else { try { out = chFinish(text, lang, r); } catch (e) { console.warn('chat', e); out = { kind: 'refuse', text: chT('didnt_get', lang), links: [], err: String(e) }; } }
   // what the rules could not place, a greeting, a help question they had no card for → a human answer from the conversation model (the rules' answer stays the fallback)
-  if (mode !== 'rules' && o.talk !== false && chTalkOk() && (!r || r.tool === 'hello' || (out.kind === 'refuse' && [chT('didnt_get', lang), chT('not_in_system', lang)].includes(out.text)) || (r.tool === 'help' && out.res?.error === 'not_found')))
-    out = { kind: 'talk', text: '', links: [], fb: { kind: out.kind, text: out.text, links: out.links } };
+  if (mode !== 'rules' && o.talk !== false && chTalkOk() && (!r || (r.tool === 'hello' && !(r.args.about && !r.args.who) && !('steps' in r.args)) || (out.kind === 'refuse' && [chT('didnt_get', lang), chT('not_in_system', lang)].includes(out.text)) || (r.tool === 'help' && out.res?.error === 'not_found')))
+    out = { kind: 'talk', text: '', links: [], fb: { kind: out.kind, text: out.kind === 'refuse' ? chX('off', lang) : out.text, links: out.links } };
+  else if (mode !== 'rules' && out.kind === 'refuse' && !chTalkOk() && [chT('didnt_get', lang), chT('not_in_system', lang)].includes(out.text)) out.text = chX('off', lang);
   return { ...out, lang, tool: r?.tool || llm?.tool || null, args: r?.args || {}, via, ms: performance.now() - t0, llmMs, llm: llm ? { tool: llm.tool, ms: llm.ms } : null };
 }
 function chFinish(text, lang, r) {
-  if (CH_READS.includes(r.tool)) { const res = CH_READ[r.tool](r.args, lang), [t, links] = chAnswer(res, lang); if ((res.items || []).length === 1 && res.items[0].link?.startsWith('#rec-')) CHAT.ctx = { no: res.items[0].no, at: Date.now() };
-    return { kind: res.error ? (res.error === 'ambiguous' ? 'ask' : 'refuse') : 'answer', text: t, links, res, options: res.error === 'ambiguous' ? res.options : null }; }
+  if (CH_READS.includes(r.tool)) { const res = CH_READ[r.tool](r.args, lang), [t, links, table] = chAnswer(res, lang); if (r.tool === 'ask' && !res.error) CHAT.askCtx = { args: { ...r.args, _rows: undefined }, at: Date.now() }; if ((res.items || []).length === 1 && res.items[0].link?.startsWith('#rec-')) CHAT.ctx = { no: res.items[0].no, at: Date.now() };
+    return { kind: res.error ? (res.error === 'ambiguous' ? 'ask' : 'refuse') : 'answer', text: t, links, table, res, options: res.error === 'ambiguous' ? res.options : null }; }
   const c = r.args._noverb ? chAsk('act') : chBuild(r.tool, r.args);
   if (c.record?.no) CHAT.ctx = { no: c.record.no, at: Date.now() };
   return chCardOut(c, lang, r); }
@@ -11977,7 +12033,7 @@ function chSt(s, L, sum) { const k = sum?.expired ? 'expired' : sum?.open ? 'ope
 const chCertN = (t, L) => { const en = certName(t); return L === 'en' ? en : chGl(en, L); };
 function chAnswer(res, L) {
   const S_ = chSep(L), it = res.items || [], links = it.filter(x => x && x.link).slice(0, 6).map(x => ({ label: x.no || x.title || x.name || '', href: x.link })), T = (k, p) => chT(k, L, p);
-  const e = res.error, tool = res.tool;
+  const e = res.error, tool = res.tool; if (tool === 'ask' && e !== 'ambiguous') return chAskOut(res, L);
   if (e === 'not_found') { if (tool === 'record') return [T('not_found_rec', { ref: res.ref }), []]; if (tool === 'asset') return [T('not_found_asset', { ref: res.ref }), []];
     if (tool === 'person_certs') return [res.member ? T('member_no_cert', { name: res.member }) : T('not_found_person', { ref: res.ref }), []];
     if (tool === 'actions' || tool === 'find_records') return [T('not_found_person', { ref: res.ref }).split(/[,،]/)[0] + '.', []]; return [T('not_in_system'), []]; }
@@ -12018,6 +12074,9 @@ function chAnswer(res, L) {
     return [[T('live_n', { n: it.length }), ...it.map(x => '• ' + T('find_line', { no: x.no, title: x.title, loc: x.loc, st: chSt(x.status, L, x) + (x.valid_to && x.status === 'active' && !x.expired ? ' · ' + T('rec_valid', { to: chFDT(x.valid_to, L) }).replace(/[.。۔।]$/, '') : '') }))].join('\n'), links]; }
   if (tool === 'expiring') { if (!it.length) return [T('exp_0', { d: res.days }), []];
     return [[T('exp_n', { d: res.days }), ...it.slice(0, 15).map(x => '• ' + T('exp_line', { no: x.no, name: x.name, cert: chCertN(x.cert, L), to: chFD(x.to, L), d: x.days < 0 ? T('days_ago', { d: -x.days }) : T('days_left', { d: x.days }) }))].join('\n'), links]; }
+  if (tool === 'stats') return chStatsOut(res, L);
+  if (tool === 'hello' && res.steps) return [chSteps(res.form, res.project, L), []];
+  if (tool === 'hello' && res.about) return [chX(res.who ? 'who' : 'about', L), []];
   if (tool === 'hello') return [res.thanks ? T('ty_back') : [T('hi_back'), T('hi_can')].join('\n'), []];
   if (tool === 'find_records' && res.count != null) { const what = res.form ? T('cnt_form', { f: FORM[res.form]?.title || res.form }) : T(res.permits ? 'cnt_permits' : 'cnt_records'), where = res.project ? res.project : T('cnt_yours');
     if (!res.count) return [T('cnt_0', { what, where }), []];
@@ -12138,12 +12197,12 @@ const chOn = () => !!(S.me && S.ready && typeof approved === 'function' && appro
 const chMemKey = () => 'gcc-chat-' + (S.me || ''), CH_KEEP = 3 * 864e5;
 let chMemT = 0;
 function chMemSave() { clearTimeout(chMemT); chMemT = setTimeout(() => { try { if (!S.me) return;
-  const keep = CHAT.msgs.filter(m => m.kind !== 'wait' && (m.text || '').trim()).slice(-60).map(m => ({ who: m.who, kind: m.kind === 'card' ? 'answer' : m.kind, text: m.text, lines: m.lines, links: m.links, lang: m.lang, keys: m.keys, sf: m.sf }));
+  const keep = CHAT.msgs.filter(m => m.kind !== 'wait' && (m.text || '').trim()).slice(-60).map(m => ({ who: m.who, kind: m.kind === 'card' ? 'answer' : m.kind, text: m.text, lines: m.lines, links: m.links, lang: m.lang, keys: m.keys, sf: m.sf, table: m.table }));
   localStorage.setItem(chMemKey(), JSON.stringify({ at: Date.now(), msgs: keep })); } catch {} }, 400); }
 function chMemLoad() { if (CHAT.loaded === S.me) return; CHAT.loaded = S.me; try { const j = JSON.parse(localStorage.getItem(chMemKey()) || 'null');
   if (j && Date.now() - j.at < CH_KEEP && Array.isArray(j.msgs) && !CHAT.msgs.length) { CHAT.msgs = j.msgs.map(m => ({ ...m, id: 'm' + (++CHAT.seq) })); CHAT.sfMid = [...CHAT.msgs].reverse().find(m => m.kind === 'sf' && !m.sf?.end)?.id || null; } else if (j && Date.now() - j.at >= CH_KEEP) localStorage.removeItem(chMemKey()); } catch {} }
 function chSay(m) { m.id = 'm' + (++CHAT.seq); CHAT.msgs.push(m); if (CHAT.msgs.length > 80) CHAT.msgs.splice(0, CHAT.msgs.length - 80); chDraw(); return m; }
-function chatOpen(text) { if (!chOn()) return; chMemLoad(); CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; setTimeout(() => $('#chin')?.focus(), 60); }
+function chatOpen(text) { if (!chOn()) return; chMemLoad(); CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; setTimeout(() => $('#chin')?.focus(), 60); chAiBack(); }
 function chClose() { CHAT.open = false; $('#chat')?.setAttribute('hidden', ''); document.documentElement.classList.remove('chopen'); $('#chatbtn')?.focus?.({ preventScroll: true }); }
 function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); return; }
   const el = document.createElement('section'); el.id = 'chat'; el.dataset.notr = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cw('HSE assistant'));
@@ -12160,13 +12219,15 @@ function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); ret
   $('#chform').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v || CHAT.busy) return; inp.value = ''; grow(); chSend(v); };
   el.addEventListener('click', chClick); chSfBind(el); el.addEventListener('keydown', e => { if (e.key === 'Escape') chClose(); }); }
 async function chSend(text, pre) {
-  chSay({ who: 'me', text, lang: chLang(text, chPrefLang()) }); CHAT.busy = true; const wait = chSay({ who: 'bot', kind: 'wait', text: '', lang: LANG });
+  chSay({ who: 'me', text, lang: chLang(text, chPrefLang()) }); CHAT.busy = true;
+  if (Math.max(CHAT.llmOff || 0, CHAT.talkOff || 0) > Date.now()) await Promise.race([chAiBack(), new Promise(ok => setTimeout(ok, 2500))]);   // it may be back at a new address
+  const wait = chSay({ who: 'bot', kind: 'wait', text: '', lang: LANG });
   if (!pre) { const L0 = chLang(text, chPrefLang());
     if (chSfLive() && !/[?؟]\s*$/.test(text)) pre = async () => chSfText(text, L0);
     else if (CHF_START.test(chFold(text))) pre = async () => chFillTrigger(text, L0) || chDecide(text); }
   let out; try { out = pre ? await pre() : await chDecide(text); if (out?.kind === 'card' && out.card?.tool === 'draft_form') out = chSfFromCard(out.card, out.lang || chLang(text, chPrefLang()), text); } catch (e) { out = { kind: 'refuse', text: chT('didnt_get', chLang(text)), lang: chLang(text) }; }
   CHAT.busy = false; CHAT.msgs = CHAT.msgs.filter(m => m !== wait); if (out.kind === 'none') { chDraw(); if (out.after) out.after(); return; } CHAT.last = out; CHAT.pend = out.kind === 'ask' && out.pend ? { ...out.pend, at: Date.now() } : null;
-  const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via, sf: out.sf };
+  const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via, sf: out.sf, table: out.table };
   if (out.kind === 'card') { m.card = out.card; CHAT.cards.set(out.card.id, out.card); }
   if (out.kind === 'talk') { m.kind = 'wait'; chSay(m); CHAT.busy = true; await chTalk(m, out.fb); CHAT.busy = false; CHAT.last = { ...out, kind: m.kind, text: m.text }; return; }
   chSay(m); if (m.kind === 'sf') { CHAT.sfMid = m.id; chSfAfter(m); } }
@@ -12192,7 +12253,7 @@ function chMsgHTML(m) {
   const opts = m.options?.length && m.pend ? `<div class="chopts">${m.options.map(o => `<button type="button" class="chip chopt" data-chopt="${esc(o)}" data-chm="${m.id}">${esc(o)}</button>`).join('')}</div>` : m.options?.length ? `<div class="chopts sub">${m.options.map(esc).join(' · ')}</div>` : '';
   if (m.kind === 'sf') return chSfHTML(m);
   if (m.kind === 'talk') return `<div class="chm bot talk" data-chmid="${m.id}" dir="${dir}"><p>${chMd(m.text || '')}</p></div>`;
-  if (m.kind !== 'card') return `<div class="chm bot ${m.kind === 'refuse' ? 'no' : m.kind === 'done' ? 'ok' : ''}" dir="${dir}"><p>${body}</p>${opts}${links ? `<div class="chlinks">${links}</div>` : ''}</div>`;
+  if (m.kind !== 'card') return `<div class="chm bot ${m.kind === 'refuse' ? 'no' : m.kind === 'done' ? 'ok' : ''}${m.table ? ' hastb' : ''}" dir="${dir}"><p>${body}</p>${chTableHTML(m)}${opts}${links ? `<div class="chlinks">${links}</div>` : ''}</div>`;
   const c = m.card, T = k => chT(k, m.lang), done = m.state && m.state !== 'busy';
   const res = done ? `<p class="chres ${m.state === 'failed' || m.state === 'cancelled' ? 'no' : 'ok'}" role="status">${m.state === 'done' || m.state === 'hand' ? '✓ ' : ''}${esc(m.res || '')}</p>${(m.reslinks || []).length ? `<div class="chlinks">${m.reslinks.map(l => `<a class="chlink" href="${esc(okHref(l.href))}">${esc(l.label)}</a>`).join('')}</div>` : ''}` : '';
   const noteBox = !done && (c.note_req || c.tool === 'record_act' && ['return', 'stop_work', 'allow_work', 'return_closeout'].includes(c.act)) ? `<label class="chnl" for="chn${m.id}">${esc(T('reason'))}<b class="req">*</b></label><textarea id="chn${m.id}" rows="2" dir="auto" maxlength="400">${esc(m.note ?? c.note ?? '')}</textarea>` :
@@ -12204,8 +12265,9 @@ const CH_EX = {"ex_waiting": "What is waiting for me?", "ex_actions": "Open corr
 function chExamples() { const L = LANG, ro = readOnly(), x = ro ? ['ex_waiting', 'ex_actions', 'ex_crane', 'ex_how'] : hasRole('HSE') || hasRole('CM') ? ['ex_waiting', 'ex_live', 'ex_crane', 'ex_stop'] : ['ex_waiting', 'ex_raise', 'ex_crane', 'ex_how'];
   return `<div class="chhello"><p><b>${esc(cw('Hello {n}', { n: (S.myName || '').split(' ')[0] }))}</b></p><p class="sub">${esc(cw('Ask about your permits, equipment, certificates, corrective actions or weekly figures — or tell me what to do. I show you a card first; nothing changes until you confirm.'))}</p>
     <div class="chexs">${x.map(k => `<button type="button" class="chip chex" data-chex="${esc(cw(CH_EX[k]))}">${esc(cw(CH_EX[k]))}</button>`).join('')}</div><p class="sub chlangs">${esc(cw('English · العربية · हिंदी · اردو'))}</p></div>`; }
-function chDraw() { chMemSave(); const log = $('#chlog'); if (!log) return; const st = $('#chst');
-  if (st) { const llm = typeof aiOn === 'function' && aiOn() && aiUp() && !((CHAT.llmOff || 0) > Date.now()); st.textContent = !navigator.onLine ? cw('Offline — answers from this phone') : llm ? cw('Online') : cw('Quick answers — the AI helper is off'); st.className = 'sub ' + (llm ? 'on' : ''); }
+function chStatus() { const st = $('#chst');
+  if (st) { const llm = typeof aiOn === 'function' && aiOn() && aiUp() && !((CHAT.llmOff || 0) > Date.now()); st.textContent = !navigator.onLine ? cw('Offline — answers from this phone') : llm ? cw('Online') : cw('Quick answers — the AI helper is off'); st.className = 'sub ' + (llm ? 'on' : ''); } }
+function chDraw() { chMemSave(); const log = $('#chlog'); if (!log) return; chStatus();
   log.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(chMsgHTML).join('') : chExamples();
   log.scrollTop = log.scrollHeight; }
 function chDecorate() { if (!chOn()) { $('#chatbtn')?.remove(); if (CHAT.open) chClose(); return; }
@@ -12265,6 +12327,7 @@ const SFW = {
   need: { en: 'Needed', ar: 'مطلوب', hi: 'ज़रूरी', ur: 'ضروری' },
   reading: { en: 'Reading your message…', ar: 'بقرأ رسالتك…', hi: 'आपका संदेश पढ़ रहा हूँ…', ur: 'آپ کا پیغام پڑھ رہا ہوں…' },
   upd: { en: 'Filled from your message: {v} — check them below.', ar: 'ملّيت من رسالتك: {v} — راجعهم تحت.', hi: 'आपके संदेश से भरा: {v} — नीचे जाँचें।', ur: 'آپ کے پیغام سے بھرا: {v} — نیچے دیکھیں۔' },
+  go: { en: 'Sure — I ask, you answer (tap or type) and I fill it in. Start with this one:', ar: 'معاك — أنا أسألك وانت جاوب، بالزراير أو كتابة، وأنا أملا الفورم. ابدأ بالسؤال ده:', hi: 'ज़रूर — मैं पूछता हूँ, आप जवाब दें, मैं भरता हूँ। यहाँ से शुरू करें:', ur: 'ضرور — میں پوچھتا ہوں، آپ جواب دیں، میں بھرتا ہوں۔ یہاں سے شروع کریں:' },
   nothing: { en: 'I found nothing for this form in that. Answer the question on the card, or write it plainly, e.g. "fire watcher Ahmed Ali".', ar: 'ملقتش في الرسالة دي حاجة للفورم. جاوب السؤال اللي في الكارت، أو اكتبها كده مثلاً: «مراقب الحريق أحمد علي».', hi: 'इसमें इस फ़ॉर्म के लिए कुछ नहीं मिला। कार्ड का सवाल जवाब दें, या सीधे लिखें, जैसे "fire watcher Ahmed Ali"।', ur: 'اس میں اس فارم کے لیے کچھ نہیں ملا۔ کارڈ کا سوال جواب دیں، یا سیدھا لکھیں، جیسے "fire watcher Ahmed Ali"۔' },
   q_date: { en: 'When is the work?', ar: 'الشغل إمتى؟', hi: 'काम कब है?', ur: 'کام کب ہے؟' },
   q_tw: { en: 'Working hours?', ar: 'من الساعة كام لكام؟', hi: 'काम के घंटे?', ur: 'کام کے اوقات؟' },
@@ -12304,7 +12367,7 @@ const SFW = {
 };
 const sfw = (k, L, p = {}) => ((SFW[k] || {})[L] || SFW[k]?.en || k).replace(/\{(\w+)\}/g, (m, x) => p[x] ?? '');
 // the form's own labels are English (the company's paper); the card names the common ones in Arabic
-const SF_AR = { 'Date': 'التاريخ', 'Location': 'المكان', 'Location / area': 'المكان', 'Sub-contractor name': 'المقاول من الباطن', 'Subcontractor name': 'المقاول من الباطن',
+const SF_AR = { 'Date': 'التاريخ', 'Date of issue': 'التاريخ', 'End date': 'تاريخ الانتهاء', 'Start time': 'وقت البداية', 'End time': 'وقت النهاية', 'Location of the work': 'المكان', 'Name of company': 'اسم الشركة', 'Tools / equipment': 'العِدّة والمعدات', 'No. of operatives involved': 'عدد العمال', 'Supervisor contact no.': 'رقم تليفون المشرف', 'Any other precautions (specify)': 'احتياطات تانية', 'Hazards and control measures': 'المخاطر وإجراءات التحكم', 'Renewal / extension': 'التجديد', 'Gas tests': 'قياسات الغاز', 'Inspection log during work': 'سجل المرور أثناء الشغل', 'Location': 'المكان', 'Location / area': 'المكان', 'Sub-contractor name': 'المقاول من الباطن', 'Subcontractor name': 'المقاول من الباطن',
   'Nature of hot work': 'نوع الشغل', 'Description of hot work': 'وصف الشغل', 'Description of activity': 'وصف الشغل', 'Description of work': 'وصف الشغل', 'Work description': 'وصف الشغل',
   'Ignition source': 'مصادر الاشتعال', 'Particular hazards & control measures': 'المخاطر وإجراءات التحكم', 'Specific PPE': 'مهمات الوقاية', 'PPE': 'مهمات الوقاية', 'Gloves (type)': 'نوع الجوانتي',
   'Specific equipment': 'المعدات', 'Frequency of tests': 'عدد مرات قياس الغاز', 'Continuous monitoring': 'قياس مستمر', 'Hot work performer — name': 'منفذ الشغل', 'Hot work performer — ID no.': 'رقم هوية المنفذ',
@@ -12340,17 +12403,17 @@ const SF_SYN = {
 };
 
 /* ---------- the form, as steps ---------- */
-const SF_QW = /(^|\s)(ايه|إيه|ازاي|إزاي|ليه|فين|امتى|إمتى|هل|كيف|ماذا|لماذا|what|how|why|which|when|where|who|क्या|कैसे|क्यों|کیا|کیسے|کیوں)(\s*[?؟]?\s*$|\s)/i;
+const SF_QW = /(^|\s)(ما هي|ما هو|ماهي|ماهو|ايه|إيه|ازاي|إزاي|ليه|فين|امتى|إمتى|هل|كيف|ماذا|لماذا|what|how|why|which|when|where|who|क्या|कैसे|क्यों|کیا|کیسے|کیوں)(\s*[?؟]?\s*$|\s)/i;
 const SF_LATER = new Set(['grid', 'mx', 'body', 'calc', 'info']);
 const sfPlanC = new Map();
-function sfPlan(fid) { if (sfPlanC.has(fid)) return sfPlanC.get(fid); const f = FORM[fid], steps = [], later = [];
+function sfPlan(fid) { if (sfPlanC.has(fid)) return sfPlanC.get(fid); const f = FORM[fid], steps = [], later = [], used = new Set();
   for (const s of f.sec) { const fl = s.f;
     for (let i = 0; i < fl.length; i++) { const [k, label, t, o = {}] = fl[i];
       if (SF_LATER.has(t)) { if (t !== 'info' && t !== 'calc') later.push(label); continue; }
       if (CHF_PARTY.has(k)) continue;
-      const nx = fl[i + 1];
+      if (used.has(s.h + k)) continue; const nxi = [1, 2].find(n => fl[i + n]?.[2] === 'tm'), nx = fl[i + nxi];   // the "to" may have a date between
       if (t === 'tm' && nx && nx[2] === 'tm' && /from|start/i.test(label + ' ' + k) && /\bto\b|end|finish|till|until/i.test(nx[1] + ' ' + nx[0])) {
-        steps.push({ id: k, kind: 'tw', keys: [k, nx[0]], label, label2: nx[1], req: !!(o.req || nx[3]?.req), sec: s.h }); i++; continue; }
+        steps.push({ id: k, kind: 'tw', keys: [k, nx[0]], label, label2: nx[1], req: !!(o.req || nx[3]?.req), sec: s.h }); used.add(s.h + nx[0]); continue; }
       const prev = steps[steps.length - 1];
       const spec = /\(specify\)|— other|— others/i.test(label) && prev && (prev.kind === 'chk' || prev.kind === 'sel') && prev.sec === s.h ? prev.id : null;
       steps.push({ id: k, kind: t === 'yesno' ? 'sel' : ['d', 'tm', 't', 'ta', 'n', 'sel', 'chk', 'yn'].includes(t) ? t : 't', keys: [k], label, req: !!o.req, sec: s.h,
@@ -12427,10 +12490,11 @@ function sfToEnd(m) { const i = CHAT.msgs.indexOf(m); if (i >= 0) { CHAT.msgs.sp
 // something written while a card is open: an answer to its question, several values at once, or another request (then the normal chat)
 async function chSfText(text, L) { const m = sfMsg(), F = m.sf, Lm = m.lang || L, words = text.trim().split(/\s+/).length, tf = chFold(text).trim();
   if (CHF_STOP.test(tf)) return { kind: 'none', after: () => { sfToEnd(m); sfOpen(m); } };
-  const fid2 = chForm(text); if (CHF_START.test(tf) && fid2 && fid2 !== F.fid) return chFillTrigger(text, L) || chDecide(text);
+  const fid2 = chForm(text), r0 = chRoute(text, L); if (CHF_START.test(tf) && fid2 && fid2 !== F.fid) return chFillTrigger(text, L) || chDecide(text);
   if (fid2 && fid2 !== F.fid && words <= 6) return chDecide(text);                       // another form named → that form's card
-  if (SF_QW.test(tf)) return chDecide(text);                                                 // a question without "?" → the normal chat
-  const r = chRoute(text, L); if (r && r.conf === 'kw' && !['draft_form', 'help'].includes(r.tool) && words > 2) return chDecide(text);
+  if (CHF_START.test(tf) && !Object.keys(sfCode(F, text)).length) return { kind: 'none', after: () => { F.note = sfw('go', Lm); F.cur = null; F.skip = []; sfToEnd(m); } };   // "fill it for me, ask me everything" → the questions go on
+  if (SF_QW.test(tf) || (r0 && ['hello', 'stats'].includes(r0.tool))) return chDecide(text);                                                 // a question without "?" → the normal chat
+  const r = chRoute(text, L); if (r && r.conf === 'kw' && !['draft_form', 'help'].includes(r.tool) && (words > 2 || CH_READS.includes(r.tool))) return chDecide(text);
   if (r && r.tool === 'draft_form' && r.args?.form && r.args.form !== F.fid) return chDecide(text);
   const st = sfCur(F); let ch = [];
   const asAnswer = () => { const v = st ? sfParse(F, st, text) : null; if (v == null) return false; ch = sfApply(F, v); F.cur = null; return true; };
@@ -12632,6 +12696,183 @@ textarea.sfin{resize:vertical;line-height:1.4}.sfin:focus{outline:3px solid var(
 </style>`);
 Object.assign(window.__chat, { sfPlan, sfCode, sfCheck, sfParse, sfMsg, sfOpen, sfAI });
 
+/* ===== The chat reaches every piece of information of the system (owner, 21 Dec 2026: "as if talking to the brain of the system … each user by his
+permissions; what is outside them, it says so") =====
+One read tool `ask` { what, project, role, name, status, item, by, period … } over the rows this person already has (S.* = what RLS gave) — people, one
+person, who holds a position, projects, weekly figures (all 74 lines, per project and for the company), anything counted by project / status / form /
+owner / month, equipment, announcements, sub-contractors, prepared accounts, requests, the activity log, missing weekly reports, a record's full form,
+"what may I do". The gate of each is the app's own (S.admin, can(), pcan()); a refusal begins "outside your permissions" and says who can.
+chAskRoute = the rules (words in four languages); when they do not place a question about the system the AI machine only PICKS what / filters
+(POST /v1/plan, JSON held to a schema) and code answers. Answers are a sentence + a table (m.table), never numbers written by a model. */
+const CQ = {
+  out: { en: 'That is outside your permissions — {w}.', ar: 'ده خارج صلاحياتك — {w}.', hi: 'यह आपकी अनुमति से बाहर है — {w}।', ur: 'یہ آپ کی اجازت سے باہر ہے — {w}۔' },
+  w_head: { en: 'only the department head sees it', ar: 'بيشوفه رئيس القسم بس', hi: 'यह सिर्फ़ विभाग प्रमुख देखते हैं', ur: 'یہ صرف شعبے کے سربراہ دیکھتے ہیں' },
+  w_audit: { en: 'it needs the "Activity log" permission from the department head', ar: 'محتاج صلاحية «سجل النشاط» من رئيس القسم', hi: 'इसके लिए विभाग प्रमुख से "Activity log" अनुमति चाहिए', ur: 'اس کے لیے شعبے کے سربراہ سے "Activity log" اجازت چاہیے' },
+  w_weekly: { en: 'weekly figures of {p} are for its HSE officers and people with the weekly or dashboard permission', ar: 'أرقام {p} الأسبوعية لمسؤولي السلامة عليه واللي معاهم صلاحية التقارير الأسبوعية أو لوحة المعلومات', hi: '{p} के साप्ताहिक आँकड़े उसके HSE अधिकारियों और साप्ताहिक / डैशबोर्ड अनुमति वालों के लिए हैं', ur: '{p} کے ہفتہ وار اعداد اس کے HSE افسران اور ہفتہ وار / ڈیش بورڈ اجازت والوں کے لیے ہیں' },
+  w_proj: { en: 'you are not on {p}; ask the department head to add you', ar: 'انت مش على مشروع {p}؛ اطلب من رئيس القسم يضيفك', hi: 'आप {p} पर नहीं हैं; विभाग प्रमुख से जोड़ने को कहें', ur: 'آپ {p} پر نہیں ہیں؛ شعبے کے سربراہ سے شامل کرنے کو کہیں' },
+  w_contact: { en: 'mobile numbers and emails are shown to the department head and the project admin only', ar: 'أرقام الموبايل والإيميلات بتظهر لرئيس القسم ومسؤول المشروع بس', hi: 'मोबाइल और ईमेल सिर्फ़ विभाग प्रमुख और प्रोजेक्ट एडमिन को दिखते हैं', ur: 'موبائل اور ای میل صرف شعبے کے سربراہ اور پروجیکٹ ایڈمن کو دکھتے ہیں' },
+  mine_only: { en: 'These are your own projects ({p}); the rest is outside your permissions.', ar: 'دي مشاريعك انت بس ({p})؛ الباقي خارج صلاحياتك.', hi: 'ये सिर्फ़ आपके प्रोजेक्ट हैं ({p}); बाकी आपकी अनुमति से बाहर है।', ur: 'یہ صرف آپ کے پروجیکٹ ہیں ({p})؛ باقی آپ کی اجازت سے باہر ہے۔' },
+  all: { en: 'the whole company', ar: 'الشركة كلها', hi: 'पूरी कंपनी', ur: 'پوری کمپنی' }, yours: { en: 'your projects', ar: 'مشاريعك', hi: 'आपके प्रोजेक्ट', ur: 'آپ کے پروجیکٹ' },
+  people: { en: '{n} people registered — {w}:', ar: '{n} شخص مسجلين — {w}:', hi: '{n} लोग पंजीकृत — {w}:', ur: '{n} افراد رجسٹرڈ — {w}:' }, pend: { en: 'Waiting for access: {n}.', ar: 'مستنيين صلاحية دخول: {n}.', hi: 'प्रवेश की प्रतीक्षा में: {n}।', ur: 'رسائی کے منتظر: {n}۔' },
+  holds: { en: '{r} — {w}: {n}', ar: '{r} — {w}: {n}', hi: '{r} — {w}: {n}', ur: '{r} — {w}: {n}' }, none: { en: 'Nothing found — {w}.', ar: 'مفيش حاجة — {w}.', hi: 'कुछ नहीं मिला — {w}।', ur: 'کچھ نہیں ملا — {w}۔' },
+  noone: { en: 'Nobody holds {r} on {w}.', ar: 'مفيش حد ماسك {r} على {w}.', hi: '{w} पर {r} कोई नहीं है।', ur: '{w} پر {r} کوئی نہیں ہے۔' }, p_none: { en: 'No person called "{n}" that you can see.', ar: 'مفيش حد باسم «{n}» في اللي تقدر تشوفهم.', hi: '"{n}" नाम का कोई व्यक्ति नहीं मिला।', ur: '"{n}" نام کا کوئی شخص نہیں ملا۔' },
+  projects: { en: '{n} projects:', ar: '{n} مشروع:', hi: '{n} प्रोजेक्ट:', ur: '{n} پروجیکٹ:' }, count: { en: '{k}: {n} — {w}', ar: '{k}: {n} — {w}', hi: '{k}: {n} — {w}', ur: '{k}: {n} — {w}' },
+  wk: { en: '{i} — {w}. Latest week reported: {d}. Total this week {a}, this year {b}, to date {c}.', ar: '{i} — {w}. آخر أسبوع مسجّل: {d}. الإجمالي: الأسبوع {a}، السنة {b}، من البداية {c}.', hi: '{i} — {w}। पिछला सप्ताह: {d}। कुल: सप्ताह {a}, इस साल {b}, अब तक {c}।', ur: '{i} — {w}۔ آخری ہفتہ: {d}۔ کل: ہفتہ {a}، اس سال {b}، اب تک {c}۔' },
+  wk1: { en: '{i} — {w}, latest week reported ({d}):', ar: '{i} — {w}، آخر أسبوع مسجّل ({d}):', hi: '{i} — {w}, पिछला सप्ताह ({d}):', ur: '{i} — {w}، آخری ہفتہ ({d}):' }, wkmiss: { en: 'Not in the total (their latest report is older): {p}.', ar: 'مش داخلين في الإجمالي (آخر تقرير ليهم أقدم): {p}.', hi: 'कुल में शामिल नहीं (पुरानी रिपोर्ट): {p}।', ur: 'کل میں شامل نہیں (پرانی رپورٹ): {p}۔' },
+  st_h2: { en: 'Safety position of {w} — {d}', ar: 'موقف السلامة في {w} — {d}', hi: '{w} की सुरक्षा स्थिति — {d}', ur: '{w} کی حفاظتی صورتحال — {d}' }, st_rate: { en: 'Lost time injuries to date: {n} · frequency rate {r} per million man-hours', ar: 'إصابات مضيعة للوقت من البداية: {n} · معدل التكرار {r} لكل مليون ساعة عمل', hi: 'अब तक LTI: {n} · दर {r} प्रति दस लाख मैन-ऑवर', ur: 'اب تک LTI: {n} · شرح {r} فی دس لاکھ مین آور' },
+  st_mh: { en: 'Man-hours: {a} in the latest week ({d}, {k} projects) · {b} this year · {c} to date', ar: 'ساعات العمل: {a} في آخر أسبوع ({d}، {k} مشروع) · {b} السنة دي · {c} من البداية', hi: 'मैन-ऑवर: {a} पिछले सप्ताह ({d}, {k} प्रोजेक्ट) · {b} इस साल · {c} अब तक', ur: 'مین آور: {a} آخری ہفتے ({d}، {k} پروجیکٹ) · {b} اس سال · {c} اب تک' },
+  nomiss: { en: 'No weekly report is missing — {w}.', ar: 'مفيش تقارير أسبوعية ناقصة — {w}.', hi: 'कोई साप्ताहिक रिपोर्ट बाकी नहीं — {w}।', ur: 'کوئی ہفتہ وار رپورٹ باقی نہیں — {w}۔' }, miss: { en: 'Weekly reports missing: {n} — {w}', ar: 'تقارير أسبوعية ناقصة: {n} — {w}', hi: 'साप्ताहिक रिपोर्ट बाकी: {n} — {w}', ur: 'ہفتہ وار رپورٹیں باقی: {n} — {w}' },
+  me: { en: 'You are {n} — {r}. Projects: {p}.', ar: 'انت {n} — {r}. مشاريعك: {p}.', hi: 'आप {n} हैं — {r}। प्रोजेक्ट: {p}।', ur: 'آپ {n} ہیں — {r}۔ پروجیکٹ: {p}۔' }, me_can: { en: 'You can:', ar: 'تقدر:', hi: 'आप कर सकते हैं:', ur: 'آپ کر سکتے ہیں:' },
+  c_raise: { en: 'raise {n} forms, {m} of them permits', ar: 'ترفع {n} نموذج، منهم {m} تصريح', hi: '{n} फ़ॉर्म बनाना, {m} परमिट', ur: '{n} فارم بنانا، {m} پرمٹ' }, c_sign: { en: 'sign the steps of: {r}', ar: 'توقّع خطوات: {r}', hi: 'इनके चरण साइन करना: {r}', ur: 'ان کے مراحل پر دستخط: {r}' }, c_dash: { en: 'see the company dashboard and every project\'s weekly figures', ar: 'تشوف لوحة المعلومات وأرقام كل المشاريع', hi: 'कंपनी डैशबोर्ड और सभी साप्ताहिक आँकड़े देखना', ur: 'کمپنی ڈیش بورڈ اور تمام ہفتہ وار اعداد دیکھنا' },
+  c_week: { en: 'enter the weekly report', ar: 'تدخّل التقرير الأسبوعي', hi: 'साप्ताहिक रिपोर्ट भरना', ur: 'ہفتہ وار رپورٹ بھرنا' }, c_audit: { en: 'read the activity log', ar: 'تشوف سجل النشاط', hi: 'गतिविधि लॉग देखना', ur: 'سرگرمی لاگ دیکھنا' }, c_admin: { en: 'manage people, projects, routes and positions (department head)', ar: 'تدير الناس والمشاريع ومسارات الاعتماد والوظائف (رئيس قسم)', hi: 'लोग, प्रोजेक्ट, रूट और पद प्रबंधित करना', ur: 'افراد، پروجیکٹ، راستے اور عہدے سنبھالنا' }, c_ro: { en: 'read only — nothing to sign or change', ar: 'اطلاع فقط — من غير توقيع أو تعديل', hi: 'सिर्फ़ देखना', ur: 'صرف دیکھنا' },
+  form: { en: '{no} — {t}, {p}: everything filled in', ar: '{no} — {t}، {p}: كل البيانات المكتوبة', hi: '{no} — {t}, {p}: सारी भरी जानकारी', ur: '{no} — {t}، {p}: تمام درج معلومات' }, more: { en: 'Show all {n}', ar: 'اعرض الكل ({n})', hi: 'सभी {n} दिखाएँ', ur: 'تمام {n} دکھائیں' }, less: { en: 'Show less', ar: 'اعرض أقل', hi: 'कम दिखाएँ', ur: 'کم دکھائیں' },
+  act_h: { en: 'Latest changes in the system — {n}:', ar: 'آخر التغييرات في النظام — {n}:', hi: 'सिस्टम के नए बदलाव — {n}:', ur: 'سسٹم کی تازہ تبدیلیاں — {n}:' }, reqs: { en: 'Requests waiting for access: {n}', ar: 'طلبات دخول مستنية: {n}', hi: 'प्रवेश के अनुरोध: {n}', ur: 'رسائی کی درخواستیں: {n}' },
+  k_permits: { en: 'Permits', ar: 'التصاريح', hi: 'परमिट', ur: 'پرمٹ' }, k_records: { en: 'Forms and permits', ar: 'النماذج والتصاريح', hi: 'फ़ॉर्म और परमिट', ur: 'فارم اور پرمٹ' }, k_actions: { en: 'Open corrective actions', ar: 'الإجراءات التصحيحية المفتوحة', hi: 'खुले करेक्टिव एक्शन', ur: 'کھلے کریکٹو ایکشن' }, k_assets: { en: 'Equipment registered', ar: 'المعدات المسجلة', hi: 'पंजीकृत उपकरण', ur: 'رجسٹرڈ آلات' }, k_workers: { en: 'Workers and operators registered with certificates', ar: 'العمال والمشغلين المسجلين بشهادات', hi: 'सर्टिफ़िकेट वाले पंजीकृत कर्मी', ur: 'سرٹیفکیٹ والے رجسٹرڈ کارکن' }, k_incidents: { en: 'Incident reports', ar: 'بلاغات الحوادث', hi: 'घटना रिपोर्ट', ur: 'حادثہ رپورٹ' }, k_people: { en: 'People', ar: 'الناس', hi: 'लोग', ur: 'افراد' },
+  k_notices: { en: 'Announcements', ar: 'التعليمات والإعلانات', hi: 'घोषणाएँ', ur: 'اعلانات' }, k_subs: { en: 'Sub-contractor accounts', ar: 'حسابات مقاولي الباطن', hi: 'सब-कॉन्ट्रैक्टर खाते', ur: 'سب کنٹریکٹر اکاؤنٹ' }, k_invites: { en: 'Prepared accounts not yet used', ar: 'حسابات متجهزة ولسه ما اتستخدمتش', hi: 'तैयार पर अप्रयुक्त खाते', ur: 'تیار مگر غیر استعمال شدہ اکاؤنٹ' },
+  h_name: { en: 'Name', ar: 'الاسم', hi: 'नाम', ur: 'نام' }, h_pos: { en: 'Position', ar: 'الوظيفة', hi: 'पद', ur: 'عہدہ' }, h_proj: { en: 'Project', ar: 'المشروع', hi: 'प्रोजेक्ट', ur: 'پروجیکٹ' }, h_projs: { en: 'Projects', ar: 'المشاريع', hi: 'प्रोजेक्ट', ur: 'پروجیکٹ' }, h_lead: { en: 'System Lead', ar: 'قائد النظام', hi: 'सिस्टम लीड', ur: 'سسٹم لیڈ' }, h_live: { en: 'Live permits', ar: 'تصاريح شغالة', hi: 'चालू परमिट', ur: 'چالو پرمٹ' },
+  h_act: { en: 'Open actions', ar: 'إجراءات مفتوحة', hi: 'खुले एक्शन', ur: 'کھلے ایکشن' }, h_late: { en: 'Overdue', ar: 'متأخر', hi: 'देर से', ur: 'تاخیر' }, h_w: { en: 'Week', ar: 'الأسبوع', hi: 'सप्ताह', ur: 'ہفتہ' }, h_y: { en: 'Year', ar: 'السنة', hi: 'साल', ur: 'سال' }, h_c: { en: 'To date', ar: 'من البداية', hi: 'अब तक', ur: 'اب تک' }, h_mh: { en: 'Man-hours, week', ar: 'ساعات الأسبوع', hi: 'मैन-ऑवर', ur: 'مین آور' }, h_n: { en: 'Count', ar: 'العدد', hi: 'संख्या', ur: 'تعداد' }, h_st: { en: 'Status', ar: 'الحالة', hi: 'स्थिति', ur: 'حالت' }, h_no: { en: 'Number', ar: 'الرقم', hi: 'नंबर', ur: 'نمبر' }, h_title: { en: 'What', ar: 'الموضوع', hi: 'विषय', ur: 'موضوع' }, h_own: { en: 'Who', ar: 'مين', hi: 'कौन', ur: 'کون' }, h_until: { en: 'Until', ar: 'لحد', hi: 'तक', ur: 'تک' }, h_co: { en: 'Company', ar: 'الشركة', hi: 'कंपनी', ur: 'کمپنی' }, h_when: { en: 'When', ar: 'الوقت', hi: 'कब', ur: 'کب' }, h_weeks: { en: 'Missing weeks', ar: 'الأسابيع الناقصة', hi: 'बाकी सप्ताह', ur: 'باقی ہفتے' }, h_form: { en: 'Form', ar: 'النموذج', hi: 'फ़ॉर्म', ur: 'فارم' }, h_month: { en: 'Month', ar: 'الشهر', hi: 'महीना', ur: 'مہینہ' }, h_type: { en: 'Type', ar: 'النوع', hi: 'प्रकार', ur: 'قسم' }, h_fld: { en: 'Field', ar: 'الخانة', hi: 'फ़ील्ड', ur: 'خانہ' }, h_val: { en: 'Value', ar: 'القيمة', hi: 'मान', ur: 'قدر' }, h_part: { en: 'Body part', ar: 'مكان الإصابة', hi: 'शरीर का भाग', ur: 'جسم کا حصہ' },
+  tot: { en: 'Total', ar: 'الإجمالي', hi: 'कुल', ur: 'کل' }, dhead: { en: 'Department head', ar: 'رئيس قسم', hi: 'विभाग प्रमुख', ur: 'شعبے کا سربراہ' }, ro: { en: 'read only', ar: 'اطلاع فقط', hi: 'सिर्फ़ देखना', ur: 'صرف دیکھنا' }, allp: { en: 'All', ar: 'الكل', hi: 'सभी', ur: 'تمام' }, mgr: { en: 'Line manager', ar: 'المدير المباشر', hi: 'लाइन मैनेजर', ur: 'لائن مینیجر' }, wsign: { en: 'Waiting for their signature', ar: 'مستني توقيعه', hi: 'उनके हस्ताक्षर बाकी', ur: 'ان کے دستخط باقی' }, contact_h: { en: 'Contact', ar: 'التواصل', hi: 'संपर्क', ur: 'رابطہ' },
+};
+const cq = (k, L, p = {}) => ((CQ[k] || {})[L] || CQ[k]?.en || k).replace(/\{(\w+)\}/g, (m, x) => chIso(p[x] ?? '', L));
+const cqN = v => v == null || v === '' ? '—' : typeof v === 'number' || /^-?\d+(\.\d+)?$/.test(String(v)) ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(v);
+const cqT = s => chFold(s).replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');   // people type ه for ة
+// the 74 weekly lines by the words people use; number = the line of WK (the patterns are read on cqT text)
+const CQ_WK = [[/safe man.?hours|ساعات (العمل )?الامنه|ساعات امنه/, 3], [/since (the )?last lti|من اخر (اصابه|حادث)|بدون اصابات/, 4], [/frequency rate|ltifr|معدل (ال)?تكرار|फ्रीक्वेंसी/, 5], [/severity rate|معدل (ال)?(شده|خطوره)/, 6], [/induct|تعريف السلامه|انداكشن|اندكشن|इंडक्शन|انڈکشن/, 7], [/tbt attend|حضور ال(tbt|توول)/, 9], [/\btbt\b|tool ?box|توول? ?بوكس|تولبوكس|टूलबॉक्स|ٹول باکس/, 8], [/training attend|حضور التدريب/, 13], [/external training|3rd party training|تدريب خارجي/, 14], [/training|تدريب|प्रशिक्षण|ट्रेनिंग|تربیت|ٹریننگ/, 12], [/violation|مخالف|उल्लंघन|خلاف ورزی/, 20], [/award|recognition|تكريم|جوايز/, 21], [/near.?miss|وشيك|नियर मिस|نیئر مس/, 22], [/first.?aid|اسعاف|फर्स्ट एड|فرسٹ ایڈ/, 23], [/medical treatment|\bmtc\b|علاج طبي/, 24], [/lost time|\blti\b|مضيعه للوقت|اصابات? مقعده|एलटीआई/, 26], [/property damage|اضرار (ال)?ممتلكات|تلفيات/, 27], [/environment(al)? incident|حوادث بيييه|حوادث بيءيه/, 28], [/\bncr\b/, 29], [/\bsor\b/, 30], [/water consum|استهلاك (ال)?(مياه|مايه)|पानी की खपत/, 33], [/diesel|ديزل|سولار|डीज़ल|ڈیزل/, 34], [/electricity consum|استهلاك (ال)?كهربا|बिजली की खपत/, 35], [/solid waste|مخلفات صلبه|النفايات/, 36], [/liquid waste|مخلفات سايله/, 37], [/penalt|غرامات (ال)?(مشاريع|عمال)|جزاءات|जुर्माना|جرمانہ/, 45], [/fatalit|وفاه|وفيات|मौतें|اموات/, 57], [/lost (work ?)?days|ايام (ال)?ضايعه|ايام مفقوده/, 60], [/dangerous occurrence|احداث خطيره/, 61], [/manpower|workforce|عدد (ال)?(عمال|عماله|افراد)|العماله|मैनपावर|मज़दूर|افرادی قوت/, 1], [/man.?hours?|ساعات (ال)?عمل|मैन.?ऑवर|مین آور/, 2]];
+const CQ_CO = /مستوي الشركه|الشركه كلها|كل الشركه|(^|\s)الشركه(\s|$)|كل المشاريع|جميع المشاريع|whole company|company.?wide|company level|\bcompany\b|all projects|every project|पूरी कंपनी|सभी प्रोजेक्ट|پوری کمپنی|تمام پروجیکٹ/;
+const CQ_BY = [['project', /(by|per|each|every) (project|site)|(لكل|بكل|حسب|في كل|علي كل) (مشروع|موقع|المشروع|المشاريع)|توزيع.{0,20}(مشاريع|المشاريع)|(اكتر|اكثر) مشروع|مشروع (فيه|عنده) (اكتر|اكثر)|(which|what) project .{0,20}most|हर प्रोजेक्ट|ہر پروجیکٹ/], ['status', /(by|per) status|حسب الحاله|لكل حاله/], ['form', /(by|per) (form|type|kind)|(حسب|لكل) (ال)?(نوع|نموذج)/], ['owner', /(by|per) (person|owner|people)|(حسب|لكل) (ال)?(شخص|مسوول|موظف)|مين (اكتر|عنده اكتر)|who has the most/], ['month', /(by|per|each) month|monthly|(حسب|لكل|كل) (ال)?شهر|شهريا/], ['part', /body part|part of the body|مكان الاصابه|اماكن الاصابات/]];
+const CQ_W = {
+  me: /صلاحياتي|صلاحيتي|صلاحيات (بتاعتي|ليا)|انا مين(\s|$)|what (am i allowed|are my (permissions|rights|roles))|\bwho am i\b|\bmy (permissions|rights)\b|मेरी अनुमति|میری اجازت/,
+  people: /(ال)?(اشخاص|موظفين|مستخدمين|يوزرز|يوزرات|حسابات|مسجلين|فريق)|الناس (اللي|المسجل|الموجود)|(واحد|حد|ناس|شخص|عدد|كام) (المسجل|مسجل)|(^|\s)(ال)?يوزر(\s|$)|\b(users?|people|staff|employees|team members|accounts|personnel)\b|लोग|कर्मचारी|यूज़र|स्टाफ|لوگ|ملازمین|صارفین|عملہ/,
+  who: /(^|\s)(مين|من هو|من هي|من هم)(\s|$)|\bwho('s| is| are)\b|कौन|کون/, contact: /رقم|موبايل|تليفون|ايميل|بريد|\b(phone|mobile|email|contact|number of)\b|फ़ोन नंबर|मोबाइल|فون نمبر|موبائل/,
+  projects: /مشاريع|المواقع|\bprojects\b|\bsites\b|प्रोजेक्ट|پروجیکٹ/, lead: /system lead|قايد النظام|سيستم ليد|مسوول النظام|सिस्टम लीड|سسٹم لیڈ/,
+  notices: /(ال)?تعليمات|اعلانات|تعميم|استفتاء|\b(announcements?|notices?|polls?)\b|घोषणा|اعلان/, subs: /مقاول\S*\s*(من )?(ال)?باطن|المقاولين|sub.?contractors?|सब.?कॉन्ट्रैक्टर|سب کنٹریکٹر/,
+  invites: /حسابات (ال)?(متجهزه|مجهزه|جاهزه)|prepared accounts/, requests: /طلبات (ال)?(دخول|انضمام|تسجيل|صلاح)|(طالب|طلب|عايز) (ي)?(ال)?(دخول|يدخل|صلاحيه)|access requests?|pending (users|requests|people)/, activity: /سجل (ال)?نشاط|(اخر|احدث) (ال)?(تغييرات|حركات|نشاط)|activity log|audit log|(recent|latest) changes|गतिविधि लॉग|سرگرمی لاگ/,
+  missing: /(تقارير|تقرير|اسابيع).{0,25}(ناقص|مبعت|ما بعت|متبعت)|(مبعتش|ما بعتش|مبعتوش).{0,25}(تقرير|تقارير)|missing (weekly )?(reports?|weeks?)|(have|has|did)(n't| not) (sent|send|submitted?).{0,20}reports?|साप्ताहिक रिपोर्ट.{0,15}(बाकी|नहीं)|ہفتہ وار رپورٹ.{0,15}(باقی|نہیں)/,
+  assets: /(^|\s)(ال)?(معدات|معده|اوناش|اليات)(\s|$)|\b(equipment|cranes|machines|vehicles)\b|उपकरण|آلات/, workers: /(مشغلين|سايقين|ونشجيه|ريجر|عمال).{0,20}(مسجل|شهاد)|\b(operators|riggers|registered workers)\b|ऑपरेटर|آپریٹر/,
+  full: /تفاصيل|كل (ال)?(بيانات|معلومات)|بالتفصيل|محتوي|\b(details?|full (form|record)|everything in|contents?)\b|पूरी जानकारी|विवरण|تفصیل/, list: /\b(list|show|which|what|how many|all|who|count|number|give me|tell me|statistics|total)\b|[?؟]|(^|\s)(و)?(اعرض|وريني|هات|هاتلي|اعطيني|اعطني|اديني|قولي|قول|عايز اعرف|كام|كم|(ال)?عدد|ايه|ما|مين|من|اجمالي)(\s|$)|कितने|कितनी|कौन|दिखाओ|बताओ|کتنے|کتنی|کون|دکھاؤ|بتاؤ/ };
+const CQ_WHAT = ['people', 'person', 'who', 'projects', 'weekly', 'missing', 'permits', 'records', 'actions', 'incidents', 'assets', 'workers', 'notices', 'subs', 'invites', 'requests', 'activity', 'form', 'me'];
+// a period: the chat's own words, this / last year, a month by name; '' = everything
+const CQ_MON = [/يناير|january|जनवरी|جنوری/, /فبراير|february|फ़रवरी|فروری/, /مارس|\bmarch\b|मार्च|مارچ/, /ابريل|april|अप्रैल|اپریل/, /مايو|\bmay\b|मई|مئی/, /يونيو|يونيه|june|जून|جون/, /يوليو|يوليه|july|जुलाई|جولائی/, /اغسطس|august|अगस्त|اگست/, /سبتمبر|september|सितंबर|ستمبر/, /اكتوبر|october|अक्टूबर|اکتوبر/, /نوفمبر|november|नवंबर|نومبر/, /ديسمبر|december|दिसंबर|دسمبر/];
+const cqPer = text => { const t = cqT(' ' + text + ' '), y = +chToday().slice(0, 4), m = CQ_MON.findIndex(re => re.test(t)); if (/السنه (اللي فاتت|الماضيه)|العام الماضي|last year|पिछले साल|پچھلے سال/.test(t)) return String(y - 1); if (/السنه|العام (ده|الحالي)|(^|\s)سنه(\s|$)|this year|year to date|इस साल|اس سال/.test(t)) return String(y);
+  if (m >= 0) { const mm = String(m + 1).padStart(2, '0'); return (y + '-' + mm > chToday().slice(0, 7) ? y - 1 : y) + '-' + mm; } return chPeriod(text) || undefined; };
+const cqRange = p => !p ? null : /^\d{4}$/.test(p) ? [p + '-01-01', p + '-12-31'] : /^\d{4}-\d\d$/.test(p) ? [p + '-01', chAdd(chAdd(p + '-28', 4).slice(0, 8) + '01', -1)] : chRange(p);
+// the person a question is about: every word left after the question's own words must be part of one name
+const CQ_NOISE = /^(مين|من|هو|هي|رقم|موبايل|تليفون|تلفون|ايميل|بتاع|بتاعه|عايز|اعطيني|هات|هاتلي|قولي|عن|علي|في|معلومات|بيانات|وظيفه|شغال|ايه|ما|المهندس|مهندس|استاذ|بشمهندس|who|is|the|what|s|mobile|phone|number|email|contact|of|for|about|info|job|position|engineer|mr|eng|कौन|है|का|नंबर|फ़ोन|کون|ہے|کا|نمبر|فون)$/;
+const cqWho = text => { const w = chDig(text).split(/[\s,.;:!?؟،'’ـ"()]+/).filter(x => x.length > 1 && !CQ_NOISE.test(cqT(x))); if (!w.length || w.length > 4) return null; const h = chPerson(w.join(' '), 'm').filter(x => S.members[x.id]?.kind !== 'sub'); return h.length && h[0].k === w.length ? { name: w.join(' ') } : { miss: w.join(' ') }; };
+const cqWkItem = t => (CQ_WK.find(([re]) => re.test(t)) || [])[1] || null, cqBy = t => (CQ_BY.find(([, re]) => re.test(t)) || [])[0] || null;
+// the rules; `late` = nothing else placed the message. The commands were read before this.
+function chAskRoute(text, E, late) { const t = cqT(' ' + chDig(text) + ' '), W = CQ_W, p = E.projects[0] || null, co = CQ_CO.test(t) && !p, by = cqBy(t), n = t.trim().split(/\s+/).length, R = (what, a = {}) => ({ tool: 'ask', args: { what, project: p, company: co || undefined, ...a }, conf: 'kw' });
+  if (E.records.length) return !late && W.full.test(t) ? R('form', { record: E.records[0] }) : null; if (E.assets.length) return null;
+  if (!late) { if (W.me.test(t)) return R('me'); if (W.activity.test(t)) return R('activity'); if (W.missing.test(t)) return R('missing'); if (W.requests.test(t)) return R('requests'); if (W.invites.test(t)) return R('invites');
+    const it = cqWkItem(t); if (it && (W.list.test(t) || co || cqPer(text)) && (![1, 2, 22, 23].includes(it) || (co && (![22, 23].includes(it) || !cqPer(text))) || /تراكمي|اجمالي|من البدايه|السنه|this year|to date|cumulative|total/.test(t)) && !/ازاي|كيف|how (do|to|can)|ما هو|يعني ايه|قانون|law|legal/.test(t)) return R('weekly', { item: it });
+    if (/حوادث|حادث(ه)?(\s|$)|اصاب(ه|ات)|incidents?|injur|accident|घटना/.test(t) && !by && (W.list.test(t) || cqPer(text)) && (co || cqPer(text)?.length <= 7)) return R('incidents', { period: cqPer(text) });
+    if (by) { const k = by === 'part' || /حوادث|حادث|اصاب|incident|injur|घटना/.test(t) ? 'incidents' : /اجراء|corrective|\bactions?\b|एक्शन|ایکشن/.test(t) ? 'actions' : /تصاريح|تصريح|permit|परमिट|پرمٹ/.test(t) ? 'permits' : W.assets.test(t) ? 'assets' : W.people.test(t) ? 'people' : /نماذج|نموذج|\bforms?\b|\brecords?\b|فارم|फ़ॉर्म/.test(t) ? 'records' : null; if (k) return R(k, { by, period: cqPer(text) }); }
+    return null; }
+  if (/(^|\s)(ازاي|كيف|ليه|لماذا)(\s|$)|\bhow (do|can|to|should)\b|\bwhy\b|कैसे|کیسے/.test(t)) return null;
+  const role = chRole(text), it = cqWkItem(t), who = cqWho(text), one = who?.name && (W.who.test(t) || W.contact.test(t) || n <= 3);
+  if (/موبايل|تليفون|تلفون|ايميل|mobile|phone|e-?mail|फ़ोन|मोबाइल|فون|موبائل/.test(t) && who && !role) return R('person', { name: who.name || who.miss, contact: true });
+  if (W.lead.test(t)) return p ? R('who', { role: 'LEAD' }) : R('projects');
+  if (role && !one && (W.who.test(t) || W.people.test(t) || (W.list.test(t) && n <= 7))) return R('who', { role });
+  if (one) return R('person', { name: who.name });
+  if (who?.miss && /(^|\s)(مين هو|مين هي|من هو|من هي)(\s|$)|\bwho is\b/.test(t) && who.miss.split(' ').length <= 3) return R('person', { name: who.miss });
+  if (W.subs.test(t) && (W.list.test(t) || n <= 4)) return R('subs'); if (W.workers.test(t)) return R('workers'); if (W.people.test(t) && (W.list.test(t) || n <= 4)) return R('people', /منتظر|معلق|pending|waiting/.test(t) ? { status: 'pending' } : {});
+  if (it && (W.list.test(t) || n <= 3)) return R('weekly', { item: it }); if (W.notices.test(t) && (W.list.test(t) || n <= 3)) return R('notices'); if (W.assets.test(t) && (W.list.test(t) || n <= 3)) return R('assets', { status: /موقوف|واقف|stopped|रुके|رکے/.test(t) ? 'stopped' : undefined });
+  const st = Object.entries(CH_STATUS).find(([, re]) => re.test(text.toLowerCase()))?.[0], kind = /تصاريح|تصريح|permits?|परमिट|پرمٹ/.test(t) ? 'permits' : /نماذج|نموذج|فورمات|\bforms\b|checklists?|फ़ॉर्म|فارم/.test(t) ? 'records' : null;
+  if (kind && W.list.test(t)) return R(kind, { list: true, status: st, period: cqPer(text) });
+  if (W.projects.test(t) && !p && (W.list.test(t) || n <= 2)) return R('projects'); return null; }
+// "وفي GS400؟" / "and the HSE ones?" after an answer: the same question with the one thing changed
+function chAskMore(text, E) { const c = CHAT.askCtx; if (!c || Date.now() - c.at > 30 * 6e4 || text.trim().split(/\s+/).length > 6 || E.records.length || E.assets.length) return null; const t = cqT(' ' + text + ' ');
+  if (!/^\s*(و\s|وفي|وعلي|وبتاع|وبتوع|والشركه|وال|وكام|طب\s|طيب\s|and\b|what about|how about|और|اور)/.test(t) && !(E.projects.length && text.trim().split(/\s+/).length <= 3)) return null; const role = chRole(text), it = cqWkItem(t), by = cqBy(t), per = cqPer(text), a = { ...c.args }; let hit = 0;
+  if (E.projects.length) { a.project = E.projects[0]; a.company = undefined; hit = 1; } else if (CQ_CO.test(t)) { a.project = null; a.company = true; hit = 1; }
+  if (role && ['people', 'who'].includes(a.what)) { a.role = role; hit = 1; } if (it && a.what === 'weekly') { a.item = it; hit = 1; } if (by) { a.by = by; hit = 1; } if (per) { a.period = per; hit = 1; } return hit ? { tool: 'ask', args: a, conf: 'kw' } : null; }
+
+/* ---------- the answers ---------- */
+const cqErr = (w, k = {}) => ({ tool: 'ask', error: 'denied', w, k });
+const cqStaff = () => Object.entries(S.members || {}).map(([id, m]) => ({ id, ...m })).filter(m => m.kind !== 'sub' && (m.admin || m.status === 'approved'));
+const cqSee = () => { const all = allProj(), mine = new Set(chMyProjects()); return { all, mine, ok: p => all || mine.has(p) }; };
+const cqPos = (m, L) => m.admin && !(m.roles || []).length ? cq('dhead', L) : (m.roles || []).length ? m.roles.map(r => chPos(r, L)).join(chSep(L)) : cq('ro', L);
+const cqProjs = (m, L) => (m.projects || []).includes('ALL') || m.admin ? cq('allp', L) : (m.projects || []).join(', ') || '—';
+CH_READ.ask = function (a, L = 'en') { const see = cqSee(), p = a.project || null, V = [...see.mine], where = p || (see.all ? cq('all', L) : V.length === 1 ? V[0] : cq('yours', L));
+  const out = (text, cols, rows, o = {}) => ({ tool: 'ask', what: a.what, text, items: [], table: cols && rows?.length ? { cols, rows, num: o.num || [], foot: o.foot || null } : null, links: o.links || [] });
+  if (p && !see.ok(p) && !(a.what === 'weekly' && can('dashboard'))) return cqErr('w_proj', { p });
+  const H = ks => ks.map(k => cq('h_' + k, L)), lnk = (href, t) => ({ t: String(t ?? ''), href }), open = href => [{ label: cqOpen(href, L), href }], only = '\n' + cq('mine_only', L, { p: V.join(', ') });
+  const limited = a.company && !see.all ? only : '', inP = x => (!p || x.proj === p) && see.ok(x.proj), rng = cqRange(a.period), inR = d => !rng || (d >= rng[0] && d <= rng[1]);
+  const group = (rows, k) => { const f = { project: x => x.proj, status: x => chSt(x.expired ? 'expired' : x.status, L, x), form: x => x.type || FORM[x.form]?.title || x.form || '—', owner: x => x.owner ? chName(x.owner) : x.by ? chName(x.by) : '—', month: x => String(x.date || '').slice(0, 7) || '—', part: x => x.body || '—' }[k], m = {}; rows.forEach(x => { const g = f(x); m[g] = (m[g] || 0) + 1; }); return Object.entries(m).sort((x, y) => k === 'month' ? x[0].localeCompare(y[0]) : y[1] - x[1]); };
+  const counted = (k, rows, links) => { const n = rows.length, w = where + (rng ? ` (${chFD(rng[0], L)} – ${chFD(rng[1], L)})` : ''); if (!n) return out(cq('none', L, { w: cq(k, L) + ' — ' + w }) + limited, null, null, { links });
+    const by = a.by || (p || V.length < 2 ? ({ k_actions: 'owner', k_incidents: 'month', k_assets: 'form', k_workers: 'form' }[k] || 'status') : 'project'), g = group(rows, by);
+    return out(cq('count', L, { k: cq(k, L), n, w }) + limited, [cq('h_' + { project: 'proj', status: 'st', form: ['k_assets', 'k_workers'].includes(k) ? 'type' : 'form', owner: 'own', month: 'month', part: 'part' }[by], L), cq('h_n', L)], g.map(([x, c]) => [x, cqN(c)]), { num: [1], links }); };
+  switch (a.what) {
+    case 'people': { if (a.status === 'pending') return CH_READ.ask({ ...a, what: 'requests' }, L); const on = (m, q) => (m.projects || []).some(x => x === 'ALL' || x === q);
+      const ms = cqStaff().filter(m => (see.all || m.admin || (m.projects || []).some(x => x === 'ALL' || see.mine.has(x))) && (!p || m.admin || on(m, p)) && (!a.role || (m.roles || []).includes(a.role))), note = see.all ? '' : only;
+      if (a.by) { const rows = a.by === 'project' ? (S.cfg.projects || []).map(x => x.code).filter(see.ok).map(c => [c, ms.filter(m => (m.projects || []).includes(c)).length]) : Object.entries(ms.reduce((o, m) => { (m.roles?.length ? m.roles : ['-']).forEach(r => { o[r] = (o[r] || 0) + 1; }); return o; }, {})).map(([r, n]) => [r === '-' ? '—' : chPos(r, L), n]); return out(cq('people', L, { n: ms.length, w: where }) + note, H([a.by === 'project' ? 'proj' : 'pos', 'n']), rows.sort((x, y) => y[1] - x[1]).map(x => [x[0], cqN(x[1])]), { num: [1] }); }
+      ms.sort((x, y) => (y.admin ? 1 : 0) - (x.admin ? 1 : 0) || String(x.name).localeCompare(String(y.name))); const wait = S.admin && !p && !a.role ? Object.values(S.members).filter(m => m.status === 'pending').length : 0, w = where + (a.role ? ' — ' + chPos(a.role, L) : '');
+      return ms.length ? out(cq(a.role ? 'count' : 'people', L, { n: ms.length, w: a.role ? where : w, k: a.role ? chPos(a.role, L) : '' }) + (wait ? '\n' + cq('pend', L, { n: wait }) : '') + note, H(['name', 'pos', 'projs']), ms.map(m => [m.name, cqPos(m, L), cqProjs(m, L)]), { links: S.admin ? open('#admin-people') : [] }) : out(cq('none', L, { w }) + note); }
+    case 'person': { if (a.contact && !S.admin && !pprojects('people').length && !(chPerson(a.name || '', 'm')[0]?.id === S.me)) return cqErr('w_contact'); const h = chPerson(a.name || '', 'm').filter(x => S.members[x.id]?.kind !== 'sub'); if (!h.length) return out(cq('p_none', L, { n: a.name || '' })); if (h.length > 1) return { tool: 'ask', error: 'ambiguous', ref: a.name, options: h.map(x => x.name) };
+      const id = h[0].id, m = S.members[id], mine = id === S.me, wide = S.admin || mine || (m.projects || []).some(x => pcan(x, 'people')), shared = see.all || mine || m.admin || (m.projects || []).some(x => x === 'ALL' || see.mine.has(x)); if (!shared) return out(cq('p_none', L, { n: a.name }));
+      if (a.contact && !wide) return cqErr('w_contact');
+      const wait = chRecs().filter(r => ['review', 'closing'].includes(r.status)).map(chSum).filter(x => (x.waiting?.names || []).includes(m.name)), acts = chActs().filter(x => x.status === 'open' && x.owner === id), od = acts.filter(overdue).length;
+      const rows = [[cq('h_pos', L), cqPos(m, L) + (m.job ? ' — ' + m.job : '')], [cq('h_projs', L), cqProjs(m, L)], [cq('mgr', L), m.manager ? chName(m.manager) : '—'], [cq('wsign', L), wait.length ? wait.length + ' — ' + wait.slice(0, 4).map(x => x.no).join(', ') : '0'], [cq('h_act', L), acts.length + (od ? ' — ' + cq('h_late', L) + ' ' + od : '')]];
+      if (wide) rows.push([cq('contact_h', L), [m.mobile, m.email].filter(Boolean).join(' · ') || '—']); return out(m.name, ['', ''], rows); }
+    case 'who': { if (a.role === 'LEAD') { const x = (S.cfg.projects || []).find(q => q.code === p); return out(x?.lead ? cq('holds', L, { r: cq('h_lead', L), w: p, n: chName(x.lead) }) : cq('noone', L, { r: cq('h_lead', L), w: p })); }
+      if (!a.role || !p) return CH_READ.ask({ ...a, what: 'people' }, L); const s = signers(a.role, p); return out(s.length ? cq('holds', L, { r: chPos(a.role, L), w: p, n: s.map(x => x.name).join(chSep(L)) }) : cq('noone', L, { r: chPos(a.role, L), w: p })); }
+    case 'projects': { const ps = (S.cfg.projects || []).filter(x => see.ok(x.code) && (!p || x.code === p)); return out(cq('projects', L, { n: ps.length }) + (see.all ? '' : only), H(['proj', 'name', 'lead', 'live']), ps.map(x => [x.code, x.name || '—', x.lead ? chName(x.lead) : '—', cqN(chRecs().filter(r => r.proj === x.code && r.status === 'active' && isPermit(FORM[r.form])).length)]), { num: [3] }); }
+    case 'weekly': { const seen = wkSeen().filter(d => !p || d.proj === p), sn = WK[a.item] ? +a.item : 2, W = WK[sn]; if (!seen.length) return cqErr('w_weekly', { p: p || V.join(', ') });
+      const by = {}; seen.filter(d => !rng || (d.week <= rng[1] && chAdd(d.week, 6) >= rng[0])).forEach(d => { if (!by[d.proj] || d.week > by[d.proj].week) by[d.proj] = d; });
+      const rows = Object.values(by).map(d => ({ p: d.proj, week: d.week, ...(d.items?.[sn] || {}) })).filter(x => x.w != null || x.y != null || x.c != null || x.t).sort((x, y) => x.p.localeCompare(y.p)), name = CHT['wk_' + sn] ? chT('wk_' + sn, L) : chGl(WITEMS[sn], L); if (!rows.length) return out(cq('none', L, { w: name + ' — ' + where }));
+      const last = rows.map(x => x.week).sort().at(-1), now = rows.filter(x => x.week === last), old = rows.filter(x => x.week !== last), sum = k => { const v = now.map(x => x[k]).filter(x => x != null && x !== '' && isFinite(+x)); return v.length ? v.reduce((s, x) => s + +x, 0) : null; }, d = chFD(last, L), links = [{ label: chT('l_weekly', L), href: can('dashboard') ? '#dashboard' : '#weekly' }], lim = !can('dashboard') && !p ? '\n' + cq('mine_only', L, { p: rows.map(x => x.p).join(', ') }) : '', w = !p && !can('dashboard') ? cq('yours', L) : p || cq('all', L);
+      if (W.k === 't') return out(cq('wk1', L, { i: name, w, d }) + lim, H(['proj', 'val']), rows.map(x => [x.p, x.t || '—']), { links });
+      const add = W.k === 'n' && !W.lvl && rows.length > 1, s = add ? [cqN(sum('w')), cqN(sum('y')), cqN(sum('c'))] : [];
+      return out((add ? cq('wk', L, { i: name, w, d, a: s[0], b: s[1], c: s[2] }) + (old.length ? '\n' + cq('wkmiss', L, { p: old.map(x => x.p + ' (' + chFD(x.week, L) + ')').join(', ') }) : '') : cq('wk1', L, { i: name, w, d })) + lim, H(['proj', 'w', 'y', 'c']), (add ? now : rows).map(x => [x.p, cqN(x.w), cqN(x.y), cqN(x.c)]), { num: [1, 2, 3], links, foot: add ? [cq('tot', L), ...s] : null }); }
+    case 'missing': { const all = can('dashboard'), ps = (all ? wkProjects('all') : V.filter(wkReadable)).filter(x => !p || x === p), w = p || (all ? cq('all', L) : cq('yours', L)); if (!ps.length) return cqErr('w_weekly', { p: p || V.join(', ') });
+      const rows = wkHolesAll(ps), n = rows.reduce((s, x) => s + x.weeks.length, 0); return n ? out(cq('miss', L, { n, w }), H(['proj', 'weeks']), rows.map(x => [lnk('#weekly-' + x.proj, x.proj), x.weeks.map(q => chFD(q, L)).join(chSep(L))])) : out(cq('nomiss', L, { w })); }
+    case 'permits': case 'records': { const rows = chRecs().filter(r => realRec(r) && inP(r) && (a.what === 'records' || isPermit(FORM[r.form])) && (!a.status || r.status === a.status)).map(r => ({ ...chSum(r), by: r.by, date: r.data?.date || asRecDate(r) })).filter(x => inR(x.date)); if (a.list && !a.by) { const w = where + (a.status ? ' — ' + chSt(a.status, L) : ''); return rows.length ? out(cq('count', L, { k: cq('k_' + a.what, L), n: rows.length, w }), H(['no', 'form', 'st']), rows.sort((x, y) => String(y.date).localeCompare(String(x.date))).map(x => [lnk(x.link, x.no), chGl(x.title, L), chSt(x.expired ? 'expired' : x.status, L, x)]), { links: open('#register') }) : out(cq('none', L, { w: cq('k_' + a.what, L) + ' — ' + w })); }
+      return counted('k_' + a.what, rows, open('#register')); }
+    case 'actions': return counted('k_actions', chActs().filter(x => x.status === 'open' && inP(x)).map(x => ({ ...x, date: x.due, type: actTitle(x) })), open('#actions'));
+    case 'incidents': { const rows = chRecs().filter(r => r.form === 'F062' && realRec(r) && inP(r)).map(r => ({ proj: r.proj, status: r.status, form: r.form, by: r.by, body: r.data?.bodyPart || '', date: r.data?.accDate || r.data?.date || asRecDate(r) })).filter(x => inR(x.date)); return counted('k_incidents', rows, open('#register')); }
+    case 'assets': case 'workers': { const kind = a.what === 'workers' ? 'person' : 'eq', rows = chAssets().filter(x => x.kind === kind && x.status !== 'out' && inP(x) && (a.status !== 'stopped' || x.status === 'stopped')); if (a.by || rows.length > 40) return counted('k_' + a.what, rows.map(x => ({ proj: x.proj, status: x.status, type: asLabel(x), owner: x.uid, date: '' })), open('#assets'));
+      return rows.length ? out(cq('count', L, { k: cq('k_' + a.what, L), n: rows.length, w: where }) + limited, H([kind === 'eq' ? 'no' : 'name', 'type', 'proj', 'st']), rows.map(x => { const f = chAssetFacts(x); return [lnk(f.link, x.no || x.name), asLabel(x), x.proj, x.status === 'stopped' ? '⛔' : f.ok ? '✓' : '⚠']; }), { links: open('#assets') }) : out(cq('none', L, { w: cq('k_' + a.what, L) + ' — ' + where }) + limited); }
+    case 'notices': { const rows = (S.notices || []).filter(n => (S.admin || noticeFor(n)) && (!n.until || n.until > Date.now())); return rows.length ? out(cq('count', L, { k: cq('k_notices', L), n: rows.length, w: where }), H(['title', 'until']), rows.map(n => [lnk('#notice-' + n.id, n.title), n.until ? chFD(new Date(n.until).toISOString(), L) : '—'])) : out(cq('none', L, { w: cq('k_notices', L) })); }
+    case 'subs': { if (isSub() || readOnly()) return cqErr('w_head'); const rows = Object.values(S.members).filter(m => m.kind === 'sub' && (S.admin || m.sponsor === S.me || (m.projects || []).some(see.ok)) && (!p || (m.projects || []).includes(p))); return rows.length ? out(cq('count', L, { k: cq('k_subs', L), n: rows.length, w: where }), H(['name', 'co', 'projs', 'until']), rows.map(m => [m.name, m.company || '—', (m.projects || []).join(', '), m.until ? chFD(m.until, L) : '—']), { links: open('#subs') }) : out(cq('none', L, { w: cq('k_subs', L) + ' — ' + where })); }
+    case 'invites': { if (!S.admin) return cqErr('w_head'); if (S.invites == null) return { tool: 'ask', load: loadInvites }; const rows = S.invites.filter(i => i.kind !== 'sub' && i.status !== 'used'); return out(cq('count', L, { k: cq('k_invites', L), n: rows.length, w: where }), H(['name', 'pos', 'projs']), rows.map(i => [i.name || i.id, cqPos(i, L), cqProjs(i, L)]), { links: open('#admin-prepared') }); }
+    case 'requests': { if (!S.admin && !pprojects('people').length) return cqErr('w_head'); const rows = Object.values(S.members).filter(m => m.status === 'pending' && (S.admin || pcan(m.reqProject, 'people'))); return out(cq('reqs', L, { n: rows.length }), H(['name', 'pos', 'proj']), rows.map(m => [m.name, m.reqRole ? chPos(m.reqRole, L) : m.job || '—', m.reqProject || '—']), { links: open('#admin-requests') }); }
+    case 'activity': { if (!can('audit') && !pprojects('audit').length) return cqErr('w_audit'); if (!a._rows) return { tool: 'ask', load: async () => { const { data } = await S.sb.from('activity').select('*').order('at', { ascending: false }).limit(12); a._rows = (Array.isArray(data) ? data : []).filter(r => can('audit') || paActOk(r)); } };
+      const line = r => { try { const x = alogLine(r); return [x.verb, x.obj].filter(Boolean).join(' — ').replace(/<[^>]+>/g, ''); } catch { return r.tbl || ''; } }; return out(cq('act_h', L, { n: a._rows.length }), H(['when', 'own', 'title']), a._rows.map(r => [chFDT(Date.parse(r.at), L), r.uid || r.user_id || r.actor ? chName(r.uid || r.user_id || r.actor) : '—', line(r)]), { links: open('#activity') }); }
+    case 'form': { const h = chRec(a.record); if (h.length !== 1) return { tool: 'record', error: h.length ? 'ambiguous' : 'not_found', ref: a.record, options: h.map(r => r.no) }; const r = h[0], f = FORM[r.form], rows = [];
+      f.sec.forEach(s => s.f.forEach(([k, label, t]) => { const v = r.data?.[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length) || ['info', 'calc', 'body'].includes(t)) return; let x; if (t === 'yn') { const c = {}; v.forEach(y => { const g = y?.g?.[0]; if (g) c[g] = (c[g] || 0) + 1; }); x = Object.entries(c).map(([g, n]) => `${g} ${n}`).join(' · '); } else if (t === 'grid' || t === 'mx') x = Array.isArray(v) ? v.length + ' ×' : ''; else if (t === 'd') x = chFD(v, L); else x = Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? '' : String(v); if (x) rows.push([sfLbl(label, L), x]); }));
+      return out(cq('form', L, { no: r.no || '(draft)', t: f.title, p: r.proj }), H(['fld', 'val']), rows, { links: [{ label: r.no || chT('l_open', L), href: '#rec-' + r.id }] }); }
+    case 'me': { const m = member(), rz = chRaisable(), c = [], roles = (m.roles || []).map(x => chPos(x, L)).join(chSep(L)); if (rz.length) c.push(cq('c_raise', L, { n: rz.length, m: rz.filter(isPermit).length })); if (roles) c.push(cq('c_sign', L, { r: roles })); if (S.admin) c.push(cq('c_admin', L)); if (can('dashboard')) c.push(cq('c_dash', L)); if (can('weekly')) c.push(cq('c_week', L)); if (can('audit')) c.push(cq('c_audit', L)); if (readOnly()) c.push(cq('c_ro', L));
+      return out(cq('me', L, { n: S.myName, r: S.admin ? cq('dhead', L) : roles || cq('ro', L), p: allProj() ? cq('allp', L) : V.join(', ') || '—' }) + '\n' + cq('me_can', L) + '\n' + c.map(x => '• ' + x).join('\n')); }
+  } return out(cq('none', L, { w: where })); };
+const cqOpen = (href, L) => { const k = href.slice(1).split(/[-~]/)[0], pg = { register: 1, actions: 1, assets: 1, dashboard: 1, notices: 1, activity: 1, weekly: 1 }[k] ? k : k === 'admin' ? 'settings' : ''; return chT('l_open', L) + (pg && CHT['pg_' + pg] ? ' ' + chT('pg_' + pg, L) : ''); };
+function chAskOut(res, L) { if (res.error === 'denied') return [cq('out', L, { w: cq(res.w, L, res.k) }), []]; return [res.text || '', res.links || [], res.table]; }
+// "the statistics" = the whole position in one look: the figures of today and one line per project
+function chStatsOut(res, L) { const p = res.project, see = cqSee(), codes = (S.cfg.projects || []).map(x => x.code).filter(c => (!p || c === p) && see.ok(c)), by = {}; wkSeen().filter(d => !p || d.proj === p).forEach(d => { if (!by[d.proj] || d.week > by[d.proj].week) by[d.proj] = d; });
+  const all = Object.values(by), last = all.map(d => d.week).sort().at(-1), now = all.filter(d => d.week === last), sum = (sn, k, from) => from.reduce((s, d) => { const v = d.items?.[sn]?.[k]; return s + (v != null && isFinite(+v) ? +v : 0); }, 0), X = (k, q) => '• ' + chX(k, L, q), c2 = sum(2, 'c', all), lti = sum(26, 'c', all), rate = wkRate(lti, c2);
+  const text = [cq('st_h2', L, { w: p || (see.all ? cq('all', L) : cq('yours', L)), d: chFD(chToday(), L) }), X('st_live', { n: res.live, s: res.stopped, x: res.over }), X('st_rev', { n: res.review }), X('st_me', { n: res.me }), X('st_act', { n: res.acts, x: res.late }), X('st_exp', { x: res.expd, n: res.exps }), res.inc == null ? '' : X('st_inc', { n: res.inc }),
+    now.length ? '• ' + cq('st_mh', L, { a: cqN(sum(2, 'w', now)), b: cqN(sum(2, 'y', all)), c: cqN(c2), d: chFD(last, L), k: now.length }) : '', c2 && rate != null ? '• ' + cq('st_rate', L, { n: cqN(lti), r: rate.toFixed(2) }) : '', res.company && !see.all ? cq('mine_only', L, { p: [...see.mine].join(', ') }) : ''].filter(Boolean).join('\n');
+  const recs = chRecs(), acts = chActs().filter(x => x.status === 'open'), rows = codes.map(c => [c, cqN(recs.filter(r => r.proj === c && r.status === 'active' && isPermit(FORM[r.form])).length), cqN(acts.filter(x => x.proj === c).length), by[c]?.items?.[2]?.w != null ? cqN(by[c].items[2].w) : '—']).filter(r => r.slice(1).some(x => x !== '0' && x !== '—'));
+  return [text, can('dashboard') ? [{ label: cqOpen('#dashboard', L), href: '#dashboard' }] : [], codes.length > 1 && rows.length ? { cols: ['proj', 'live', 'act', 'mh'].map(k => cq('h_' + k, L)), rows, num: [1, 2, 3] } : null]; }
+// a table in a chat bubble: 8 lines, "show all" opens the rest in place
+function chTableHTML(m) { const T = m.table; if (!T) return ''; const L = m.lang || 'en', n = T.rows.length, show = m.tall ? T.rows : T.rows.slice(0, 8), num = new Set(T.num || []), c = x => x && typeof x === 'object' ? `<a href="${esc(okHref(x.href))}">${esc(x.t)}</a>` : esc(x), bare = s => s.replace(/[\u2066-\u2069]/g, '');
+  return `<div class="chtb"><table>${T.cols.some(Boolean) ? `<thead><tr>${T.cols.map((x, i) => `<th scope="col" class="${num.has(i) ? 'n' : ''}">${esc(x)}</th>`).join('')}</tr></thead>` : ''}<tbody>${show.map(r => `<tr>${r.map((x, i) => `<td class="${num.has(i) ? 'n' : ''}" dir="auto">${c(x)}</td>`).join('')}</tr>`).join('')}</tbody>${T.foot ? `<tfoot><tr>${T.foot.map((x, i) => `<td class="${num.has(i) ? 'n' : ''}">${esc(x)}</td>`).join('')}</tr></tfoot>` : ''}</table>${n > 8 ? `<button type="button" class="chip" data-chtall="${m.id}">${esc(m.tall ? cq('less', L) : bare(cq('more', L, { n })))}</button>` : ''}</div>`; }
+const chTableText = T => !T ? '' : '\n' + [T.cols, ...T.rows.slice(0, 20)].map(r => r.map(x => x && typeof x === 'object' ? x.t : x).join(' | ')).join('\n') + (T.rows.length > 20 ? `\n(+${T.rows.length - 20})` : '');
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-chtall]'); if (!b) return; const m = CHAT.msgs.find(x => x.id === b.dataset.chtall); if (!m) return; m.tall = !m.tall; const d = document.createElement('div'); d.innerHTML = chTableHTML(m); b.closest('.chtb').replaceWith(d.firstElementChild); });
+
+/* ---------- a question about the system the rules did not place: the AI machine picks what is asked, code answers ---------- */
+const CQ_SYS = /مشروع|مشاريع|موقع|تصريح|تصاريح|نموذج|سيستم|النظام|مسجل|موظف|مهندس|مدير|مسوول|معدات|شهادات|حادث|حوادث|اصابات|اجراء|تقرير|تقارير|اسبوع|ساعات|عمال|توقيع|كام|عدد|احصا|(^|\s)مين(\s|$)|project|site|permit|\bform|system|user|engineer|manager|officer|equipment|crane|certificate|incident|injur|action|report|week|hours|\bsign|how many|\bwho\b|count|gs\s?\d{3}|प्रोजेक्ट|परमिट|रिपोर्ट|कितने|कौन|پروجیکٹ|پرمٹ|رپورٹ|کتنے|کون/;
+async function chPlan(text) { const t = cqT(text); if (!chTalkOk() || !CQ_SYS.test(t)) return null; const c = new AbortController(), tm = setTimeout(() => c.abort(), 12000);
+  try { const r = await fetch(AI.row.url.replace(/\/$/, '') + '/v1/plan', { method: 'POST', signal: c.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + await aiToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text.slice(0, 500) }) });
+    if (!r.ok) return null; const j = (await r.json())?.plan; if (!j || !CQ_WHAT.includes(j.what)) return null; const E = chEnt(text), a = { what: j.what, project: E.projects[0] || null, company: CQ_CO.test(t) && !E.projects.length || undefined, period: cqPer(text) };
+    if (['people', 'who'].includes(a.what)) a.role = chRole(text) || undefined; if (a.what === 'person') { const q = chPeople(text).find(x => x.k === 'm'); if (!q) return null; a.name = q.name; a.contact = CQ_W.contact.test(t); } if (a.what === 'weekly') { a.item = cqWkItem(t); if (!a.item) return null; } if (a.what === 'form') { if (!E.records.length) return null; a.record = E.records[0]; }
+    if (['project', 'status', 'form', 'owner', 'month', 'part'].includes(j.by)) a.by = j.by; return { tool: 'ask', args: a, conf: 'llm' }; }
+  catch { return null; } finally { clearTimeout(tm); } }
+
+document.head.insertAdjacentHTML('beforeend', `<style id="cqcss">
+.chtb{margin-top:8px;overflow-x:auto;overflow-wrap:normal;word-break:normal}.chtb table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}.chtb th{font-weight:600;color:var(--mute);font-size:13px;line-height:1.25;text-align:start;vertical-align:bottom;padding:6px 6px;border-bottom:1px solid var(--line)}.chtb td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:normal;word-break:normal}
+.chtb th.n,.chtb td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.chtb td.n{unicode-bidi:plaintext}.chtb tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}.chtb a{font-weight:600}.chtb .chip{margin-top:8px;min-height:44px}#chat .chm.bot.hastb{max-width:100%;width:100%;box-sizing:border-box}
+</style>`);
+Object.assign(window.__chat, { askRoute: t => chAskRoute(t, chEnt(t), true), ask: (a, L) => CH_READ.ask(a, L), plan: chPlan });
+
 /* ===== Chat assistant — the words of src/x996_chat.js =====
    Answers are written by code in the language of the MESSAGE (English, Arabic, Hindi, Urdu — Urdu too, although the app's screens have no Urdu);
    the chat's own keys and hints follow the app's language (LANG: en / ar / hi) like every other screen.
@@ -12696,8 +12937,8 @@ const CHT = {
  "find_n": {"en":"{n} record(s):","ar":"{n} سجل:","hi":"{n} रिकॉर्ड:","ur":"{n} ریکارڈ:"},
  "find_line": {"en":"{no} — {title}, {loc}: {st}","ar":"{no} — {title}، {loc}: {st}","hi":"{no} — {title}, {loc}: {st}","ur":"{no} — {title}، {loc}: {st}"},
  "weekly_line": {"en":"{name} on {p}, week of {w}: {v} this week, {y} this year, {c} in total.","ar":"{name} في {p}، أسبوع {w}: {v} هذا الأسبوع، {y} هذا العام، {c} إجمالاً.","hi":"{p} पर {name}, {w} का हफ़्ता: इस हफ़्ते {v}, इस साल {y}, कुल {c}।","ur":"{p} پر {name}، {w} کا ہفتہ: اس ہفتے {v}، اس سال {y}، کل {c}۔"},
- "no_weekly_access": {"en":"You don't have access to the weekly reports of {ref}. HSE on the project or a person with the weekly permission can see them.","ar":"ليست لديك صلاحية على التقارير الأسبوعية لـ{ref}. يراها مسؤول السلامة في المشروع أو من لديه صلاحية التقارير الأسبوعية.","hi":"आपको {ref} की साप्ताहिक रिपोर्ट देखने की अनुमति नहीं है। प्रोजेक्ट का HSE या साप्ताहिक अनुमति वाला व्यक्ति देख सकता है।","ur":"آپ کو {ref} کی ہفتہ وار رپورٹ دیکھنے کی اجازت نہیں ہے۔ پروجیکٹ کا HSE یا ہفتہ وار اجازت والا شخص دیکھ سکتا ہے۔"},
- "no_project_access": {"en":"You don't have access to {ref}, so I can't show anything from it.","ar":"ليست لديك صلاحية على {ref}، لذلك لا أستطيع عرض شيء منه.","hi":"आपकी {ref} तक पहुँच नहीं है, इसलिए मैं उससे कुछ नहीं दिखा सकता।","ur":"آپ کی {ref} تک رسائی نہیں ہے، اس لیے میں اس سے کچھ نہیں دکھا سکتا۔"},
+ "no_weekly_access": {"en":"You don't have access to the weekly reports of {ref}. HSE on the project or a person with the weekly permission can see them.","ar":"ده خارج صلاحياتك — التقارير الأسبوعية لـ{ref} بيشوفها مسؤول السلامة في المشروع أو اللي معاه صلاحية التقارير الأسبوعية.","hi":"आपको {ref} की साप्ताहिक रिपोर्ट देखने की अनुमति नहीं है। प्रोजेक्ट का HSE या साप्ताहिक अनुमति वाला व्यक्ति देख सकता है।","ur":"آپ کو {ref} کی ہفتہ وار رپورٹ دیکھنے کی اجازت نہیں ہے۔ پروجیکٹ کا HSE یا ہفتہ وار اجازت والا شخص دیکھ سکتا ہے۔"},
+ "no_project_access": {"en":"You don't have access to {ref}, so I can't show anything from it.","ar":"ده خارج صلاحياتك — انت مش على {ref}. اطلب من رئيس القسم يضيفك.","hi":"आपकी {ref} तक पहुँच नहीं है, इसलिए मैं उससे कुछ नहीं दिखा सकता।","ur":"آپ کی {ref} تک رسائی نہیں ہے، اس لیے میں اس سے کچھ نہیں دکھا سکتا۔"},
  "not_in_system": {"en":"That is not in the system, so I don't know. I only answer from the HSE Hub records you can see.","ar":"هذا غير موجود في النظام، لذلك لا أعرف. أجيب فقط من سجلات المنصة المتاحة لك.","hi":"यह सिस्टम में नहीं है, इसलिए मुझे नहीं पता। मैं सिर्फ़ उन्हीं HSE Hub रिकॉर्ड से जवाब देता हूँ जो आप देख सकते हैं।","ur":"یہ سسٹم میں نہیں ہے، اس لیے مجھے نہیں معلوم۔ میں صرف انہی HSE Hub ریکارڈز سے جواب دیتا ہوں جو آپ دیکھ سکتے ہیں۔"},
  "need_date": {"en":"Which day? (e.g. \"Tuesday\" or \"14 Jul\")","ar":"أي يوم؟ (مثلاً \"الثلاثاء\" أو \"14 يوليو\")","hi":"कौन-सा दिन? (जैसे \"मंगलवार\" या \"14 जुलाई\")","ur":"کون سا دن؟ (جیسے \"منگل\" یا \"14 جولائی\")"},
  "help_form": {"en":"Form {no} — {title}. What it is: {what} When: {when} Raised by: {by}. Signed by: {steps}.","ar":"نموذج {no} — {title}. ما هو: {what} متى: {when} يُنشئه: {by}. يوقّعه: {steps}.","hi":"फ़ॉर्म {no} — {title}। यह क्या है: {what} कब: {when} कौन भरता है: {by}। कौन साइन करता है: {steps}।","ur":"فارم {no} — {title}۔ یہ کیا ہے: {what} کب: {when} کون بھرتا ہے: {by}۔ کون دستخط کرتا ہے: {steps}۔"},
@@ -12738,7 +12979,7 @@ const CHR = {
  "open_actions": {"en":"Close the corrective actions of {record} first: {open}.","ar":"أغلق الإجراءات التصحيحية لـ{record} أولاً: {open}.","hi":"पहले {record} के करेक्टिव एक्शन बंद करें: {open}।","ur":"پہلے {record} کے کریکٹو ایکشن بند کریں: {open}۔"},
  "read_only": {"en":"Your account is read-only: you can look, not change.","ar":"حسابك للقراءة فقط: يمكنك الاطلاع دون تعديل.","hi":"आपका अकाउंट सिर्फ़ देखने के लिए है: बदल नहीं सकते।","ur":"آپ کا اکاؤنٹ صرف دیکھنے کے لیے ہے: بدل نہیں سکتے۔"},
  "not_raiser": {"en":"Your position can't raise the {form}.","ar":"منصبك لا يسمح بإنشاء {form}.","hi":"आपका पद {form} नहीं बना सकता।","ur":"آپ کا عہدہ {form} نہیں بنا سکتا۔"},
- "no_project": {"en":"You are not on {project}.","ar":"أنت لست على مشروع {project}.","hi":"आप {project} पर नहीं हैं।","ur":"آپ {project} پر نہیں ہیں۔"},
+ "no_project": {"en":"You are not on {project}.","ar":"ده خارج صلاحياتك — انت مش على مشروع {project}.","hi":"आप {project} पर नहीं हैं।","ur":"آپ {project} پر نہیں ہیں۔"},
  "no_role_on_project": {"en":"You have no position on {project}.","ar":"ليس لديك منصب في {project}.","hi":"{project} पर आपका कोई पद नहीं है।","ur":"{project} پر آپ کا کوئی عہدہ نہیں ہے۔"},
  "owner_not_staff": {"en":"A corrective action can only be given to staff.","ar":"الإجراء التصحيحي يُسند للموظفين فقط.","hi":"करेक्टिव एक्शन सिर्फ़ स्टाफ़ को दिया जा सकता है।","ur":"کریکٹو ایکشن صرف اسٹاف کو دیا جا سکتا ہے۔"},
  "action_closed": {"en":"\"{action}\" is already closed.","ar":"\"{action}\" مغلق بالفعل.","hi":"\"{action}\" पहले से बंद है।","ur":"\"{action}\" پہلے سے بند ہے۔"},
@@ -12747,8 +12988,8 @@ const CHR = {
  "already_registered": {"en":"{no} is already registered.","ar":"{no} مسجّل بالفعل.","hi":"{no} पहले से दर्ज है।","ur":"{no} پہلے سے درج ہے۔"},
  "heads_only": {"en":"Only a department head can send announcements.","ar":"فقط رئيس القسم يمكنه إرسال التعاميم.","hi":"घोषणाएँ सिर्फ़ विभाग प्रमुख भेज सकते हैं।","ur":"اعلانات صرف شعبہ سربراہ بھیج سکتے ہیں۔"},
  "own_rights": {"en":"Nobody changes their own access.","ar":"لا أحد يغيّر صلاحياته بنفسه.","hi":"कोई अपनी पहुँच ख़ुद नहीं बदलता।","ur":"کوئی اپنی رسائی خود نہیں بدلتا۔"},
- "no_rights": {"en":"You don't have the right to do that.","ar":"ليست لديك صلاحية لذلك.","hi":"आपको यह करने का अधिकार नहीं है।","ur":"آپ کو یہ کرنے کا اختیار نہیں ہے۔"},
- "not_your_people": {"en":"You can't change {person}'s access: they also work on {other}, which you don't manage.","ar":"لا يمكنك تغيير صلاحيات {person}: يعمل أيضاً في {other} الذي لا تديره.","hi":"आप {person} की पहुँच नहीं बदल सकते: वे {other} पर भी काम करते हैं, जिसे आप नहीं संभालते।","ur":"آپ {person} کی رسائی نہیں بدل سکتے: وہ {other} پر بھی کام کرتے ہیں، جسے آپ نہیں سنبھالتے۔"},
+ "no_rights": {"en":"That is outside your permissions. You don't have the right to do that — ask the department head.","ar":"ده خارج صلاحياتك — كلّم رئيس القسم.","hi":"आपको यह करने का अधिकार नहीं है।","ur":"آپ کو یہ کرنے کا اختیار نہیں ہے۔"},
+ "not_your_people": {"en":"You can't change {person}'s access: they also work on {other}, which you don't manage.","ar":"ده خارج صلاحياتك — صلاحيات {person} مش عندك: يعمل أيضاً في {other} الذي لا تديره.","hi":"आप {person} की पहुँच नहीं बदल सकते: वे {other} पर भी काम करते हैं, जिसे आप नहीं संभालते।","ur":"آپ {person} کی رسائی نہیں بدل سکتے: وہ {other} پر بھی کام کرتے ہیں، جسے آپ نہیں سنبھالتے۔"},
  "not_your_project": {"en":"You don't manage that project.","ar":"أنت لا تدير هذا المشروع.","hi":"आप वह प्रोजेक्ट नहीं संभालते।","ur":"آپ وہ پروجیکٹ نہیں سنبھالتے۔"},
  "already_has": {"en":"{person} already holds that position.","ar":"{person} يشغل هذا المنصب بالفعل.","hi":"{person} के पास यह पद पहले से है।","ur":"{person} کے پاس یہ عہدہ پہلے سے ہے۔"},
  "does_not_have": {"en":"{person} doesn't hold that position.","ar":"{person} لا يشغل هذا المنصب.","hi":"{person} के पास यह पद नहीं है।","ur":"{person} کے پاس یہ عہدہ نہیں ہے۔"},
