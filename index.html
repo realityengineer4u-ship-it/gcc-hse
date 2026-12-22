@@ -870,6 +870,8 @@ details.parties>.flds{padding:4px 0 12px}
 [dir=rtl] :is(.paper .mxprog,#body>.roempty,.rtbox p.sub){unicode-bidi:plaintext}
 /* Arabic: English data keeps its punctuation (unicode-bidi: plaintext, above) but lines up on the right edge with the Arabic lines around it, not on the left */
 [dir=rtl] :is(.lede,.card b,.card .sub,.card .meta,.card .why,.ncard .nh b,.ncard .nbody,.ncard .sub,.fold .fsub,.hrow .ht,.remind p,.nt b,.nt span,.adtt .sub,.adhub .lede,.adsec .lede,.pst,.pedit .pf>.sub,.pedit .lbl,#signt>.sub,#cover>.sub,.olm,.posr .sub,.rtbox p.sub){text-align:right}
+.devby{margin:18px 0 6px;text-align:center;font-size:13px;line-height:1.5;color:var(--mute)}#nav .devby{display:none}.authp .devby{color:#d5d8da;font-size:14px;padding-bottom:calc(18px + var(--sab,0px))}
+@media (min-width:900px){#nav .devby{display:block;margin:auto 0 0;padding:16px 6px 0;font-size:12px;color:#a2a8ae}}
 </style></head><body>
 <div id="splash" aria-hidden="true"><span class="tape t1"></span><span class="tape t2"></span>
 <svg viewBox="0 0 300 262"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -904,6 +906,7 @@ if(skip||location.hash.indexOf('#verify-')===0||location.hash.indexOf('#asset-')
 <a href="#admin" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg><span>Settings</span><b class="nb" hidden></b></a>
 <a href="#report" class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 8v3.5M12 14v.2"/></svg><span>Report a problem</span></a>
 <a id="more" href="#more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span><b class="nb" hidden></b></a>
+<p class="devby">Developed by Eng. Siddek Mahmoud</p>
 </nav>
 <main id="v"><div class="boot"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="empty">Loading the permit board…</p><div class="skel"></div><div class="skel"></div></div></main>
 <div id="sheet" hidden><div class="shbg" data-close></div><div class="shp" role="dialog" aria-modal="true" aria-label="Menu"></div></div>
@@ -3174,6 +3177,8 @@ function viewAdmin(v) { if (!S.admin) return viewPAdmin(v);   // a project admin
 }
 
 /* ---------- login / sign-up ---------- */
+// the credit line (owner, 22 Dec 2026): sign-in page, end of More, end of Settings, foot of the side menu on a laptop
+const devByHTML = () => '<p class="devby">Developed by Eng. Siddek Mahmoud</p>';
 const authTopHTML = () => `<div class="authtop"><div class="row"><svg width="58" height="58" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="6" fill="#ffc61a"/><path d="M9 17.5l5 5 11-11" fill="none" stroke="#1c2126" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="row" style="gap:8px">${themeBtnHTML()}${langSegHTML()}</div></div>
      <h1>GCC HSE Hub</h1><p>Permits to work, inspections and the weekly HSE dashboard for GCC Contracting sites.</p>${SITE_SVG}</div>`;
 function viewLogin(v) {
@@ -3191,7 +3196,7 @@ function viewLogin(v) {
    ${ask ? `<div class="note" id="lg_ask"><p style="margin:0 0 8px">Ask your department head or System Lead to open a password reset for you</p><div class="bar"><button class="btn sm" type="button" id="lg_asknow">Ask now</button><a class="ghost sm" target="_blank" rel="noopener" id="lg_askwa" href="https://wa.me/?text=${encodeURIComponent(`GCC HSE Hub — I cannot sign in with my mobile ${showLogin(S.fgAsk)}. Please open a password reset for me: People → my card → "Allow a new password".`)}">Send it on WhatsApp</a></div></div>` : ''}
    <p id="err" class="err" role="alert"></p><p id="lg_ok" class="note good" style="margin:0" role="status" hidden></p>
    ${ask ? '' : `<button class="btn" type="submit">${fg ? 'Continue' : up ? 'Create account' : 'Sign in'}</button>`}
-   ${fg ? '<button class="link" type="button" id="lg_fg">Back to sign in</button>' : `${up ? '' : '<button class="link" type="button" id="lg_fg">Forgot password?</button>'}<button class="link" type="button" id="lg_sw">${up ? 'I already have an account' : 'New here? Create an account'}</button>`}</form></div>`;
+   ${fg ? '<button class="link" type="button" id="lg_fg">Back to sign in</button>' : `${up ? '' : '<button class="link" type="button" id="lg_fg">Forgot password?</button>'}<button class="link" type="button" id="lg_sw">${up ? 'I already have an account' : 'New here? Create an account'}</button>`}</form>${devByHTML()}</div>`;
   const val = id => ($('#' + id)?.value || '').trim();
   const keep = () => { if ($('#lg_email')) S.authEmail = val('lg_email'); if ($('#lg_mob')) S.authMob = val('lg_mob'); if ($('#lg_name')) S.authName = val('lg_name'); S.authMsg = ''; };
   const sw = $('#lg_sw'); if (sw) sw.onclick = () => { keep(); S.signup = !up; S.forgot = false; S.fgAsk = null; render(); };
@@ -3291,7 +3296,7 @@ function viewMore(v) {
     <div class="mlist">${moreGroupsHTML($$('#nav a.sec:not([hidden])'))}
     ${!standalone() && deferredInstall ? '<button class="mi" type="button" id="instbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Install app</span></button>' : ''}
     ${S.pushOn === false && !(isIOS() && !standalone()) ? '<button class="mi" type="button" id="pushbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg><span>Turn on alerts on this phone</span></button>' : ''}
-    <button class="mi danger" type="button" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/></svg><span>Sign out</span></button></div></div></div>`;
+    <button class="mi danger" type="button" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/></svg><span>Sign out</span></button></div>${devByHTML()}</div></div>`;
 }
 document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#back')) { if (hops > 0) history.back(); else location.hash = 'inbox'; return; }
@@ -3302,7 +3307,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '0175bf9cb69c';
+const BUILD = 'd66954048814';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -9435,13 +9440,14 @@ function admHubHTML(head) { const secs = head ? admHeadSecs() : admPaSecs();
   const ps = paProjects();
   return `<div class="band head adhub"><div><h1>${head ? 'Settings' : esc(paTitle())}</h1><p class="lede">${head ? 'Who can use the app, what they sign, and which sites they see. Pick what you want to do.'
       : `You run ${ps.map(c => `<bdi>${esc(c)} ${esc(projName(c))}</bdi>`).join(', ')} — what the department heads let you do there.`}</p></div>${head || paHas('people') ? `<button type="button" class="btn adcp" data-adcp>${AD_LINK_ICO}<span>Copy the sign-up link</span></button>` : ''}</div>
-   <div class="band adtiles">${secs.map(admTileHTML).join('')}</div>`; }
+   <div class="band adtiles">${secs.map(admTileHTML).join('')}</div>${devByHTML()}`; }
 // one tap on the Settings page = the link people sign up and sign in with is on the clipboard (owner, 22 Dec 2026)
 const AD_LINK_ICO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
 async function adCopyLink() { const url = location.origin + location.pathname; try { await navigator.clipboard.writeText(url); return true; } catch {}
   const t = document.createElement('textarea'); t.value = url; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, 999); let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); if (!ok) prompt('Copy the staff link:', url); return ok; }
 document.addEventListener('click', async e => { const b = e.target.closest?.('[data-adcp]'); if (!b || !(await adCopyLink())) return; const s = b.querySelector('span'); s.textContent = 'Link copied — paste it to your people'; b.classList.add('done'); toast('Sign-up link copied'); setTimeout(() => { if (s.isConnected) { s.textContent = 'Copy the sign-up link'; b.classList.remove('done'); } }, 3500); });
 document.head.insertAdjacentHTML('beforeend', '<style>.adcp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}.adcp svg{flex:none}.adcp.done{background:var(--ok);color:var(--paper)}@media (max-width:899px){.adcp{width:100%;margin-top:12px}}</style>');
+Object.assign(I18N.ar, { 'Developed by Eng. Siddek Mahmoud': 'تم التطوير من خلال م. صديق محمود' }); Object.assign(I18N.hi, { 'Developed by Eng. Siddek Mahmoud': 'विकसित: इंजी. Siddek Mahmoud' });
 Object.assign(I18N.ar, { 'Copy the sign-up link': 'انسخ لينك التسجيل', 'Link copied — paste it to your people': 'اللينك اتنسخ — ابعته للناس', 'Sign-up link copied': 'لينك التسجيل اتنسخ' });
 Object.assign(I18N.hi, { 'Copy the sign-up link': 'साइन-अप लिंक कॉपी करें', 'Link copied — paste it to your people': 'लिंक कॉपी हो गया — लोगों को भेजें', 'Sign-up link copied': 'साइन-अप लिंक कॉपी हो गया' });
 function admSecHeadHTML(head, k) { const s = (head ? admHeadSecs() : admPaSecs()).find(x => x.k === k) || { t: 'Settings', d: '' };
@@ -11584,7 +11590,13 @@ const CH_ABOUT = /\bwhat else can you\b|\bwhat (can|could|do) you (do|offer|help
 const CH_LAWQ = { ar: ['غرامة الشغل وقت الظهر كام', 'كام عامل محتاج ضابط سلامة', 'العمق اللي لازم سند للحفر في دبي', 'السقالة بتتفتش كل قد ايه', 'الابلاغ عن حادث خلال كام ساعة', 'شهادة الونش كل قد ايه', 'حدود الغاز في الاماكن المغلقة', 'مراقب الحريق يستنى قد ايه بعد اللحام', 'ساعات العمل والاوفر تايم', 'علاج اصابة العمل على مين', 'غرامات السلامة في دبي', 'معدات الوقاية على حساب مين'],
   en: ['midday work ban fine', 'how many workers need a safety officer', 'excavation depth that needs support in Dubai', 'scaffold inspection interval', 'how soon must an accident be reported', 'crane certificate interval', 'gas limits in a confined space', 'fire watch time after hot work', 'working hours and overtime', 'who pays for a work injury', 'safety fines in Dubai', 'who pays for PPE'] };
 const CH_LAWT = /قانون کیا|کا قانون|کے قوانین|का (नियम|कानून|क़ानून)|के नियम|اشتراطات|متطلبات (ال)?(سلامه|شغل|عمل|حفر|سقال|رفع|لحام)|شروط (ال)?(سلامه|شغل|عمل|حفر|سقال|رفع|لحام)|(امتي|امته|متي) .{0,40}(يحتاج|تحتاج|محتاج|لازم|يلزم|يجب|اجباري)|when (is|are|does|do|must|should) .{0,50}(need|requir|mandatory|have to|shor)|(safety )?requirements? (for|of) |कब .{0,40}(ज़रूरी|जरूरी|चाहिए)|کب .{0,40}(ضروری|چاہیے)|غرام(ه|ات)|بالقانون|في القانون|قانون (العمل|دبي|الامارات)|علي حساب مين|اوفر ?تايم|كل قد ايه|محتاج.{0,12}(ضابط|مسوول|مهندس)? ?سلامه|(كام|كم) .{0,14}(محتاج|لازم).{0,20}(سلامه|سيفتي)|تعويض|who pays|by law|legal(ly)?\b|\bfines?\b|overtime|need a safety officer|(inspection|certificate) interval|जुर्माना|मुआवज़ा|جرمانہ|معاوضہ/;
-const chLawAsk = t => { const x = cqT(t); if (!/قواني?[نت]|القانون|لوايح|تشريع|\blaws?\b|\bregulations?\b|कानून|قوانین/.test(x)) return false; const rest = x.split(/[^\p{L}\p{N}\p{M}]+/u).filter(w => w.length > 3 && !/^(قواني?[نت]\S*|القواني?[نت]\S*|القانون|قانون|لوايح|اللوايح|تشريعات?|اعطيني|عايز|اعرف|بعض|جميع|اهم|هات|عندك|السلامه|سلامه|السيفتي|سيفتي|الامارات|دبي|الخاصه|بتاعه|بتاعت|laws?|regulations?|safety|dubai|give|show|list|some|what|about|tell|know|कानून|قوانین)$/.test(w)); return !rest.length; };
+const CH_LAWRX = /قواني?[نت]|القانون|(^|\s)قانون|لوايح|تشريع|\blaws?\b|\bregulations?\b|(safety|hse|dubai|uae|government) rules?\b|कानून|क़ानून|قوانین/;
+const CH_LAWFILL = /^((ال)?قواني?[نت]\S*|(ال)?قانون|(ال)?لوايح|تشريعات?|اعطيني|اديني|قولي|عايز|عاوز|محتاج|اعرف|بعض|جميع|كل|اهم|هات|عندك|ايه|هي|ما|(ل|ب|و)?(ال)?(سلامه|سيفتي)|لل(سلامه|سيفتي)|(ال)?امارات|(ل|ب)?دبي|(ال)?(خاصه|عامه|متعلقه|مهنيه|صحه)|والصحه|بتاعه|بتاعت|laws?|rules?|regulations?|safety|health|dubai|give|show|list|some|what|about|tell|know|want|main|कानून|क़ानून|सेफ्टी|सुरक्षा|दुबई|क्या|قوانین|سیفٹی|حفاظتی|دبئی)$/;
+const chLawAsk = t => { const x = cqT(t); return CH_LAWRX.test(x) && !x.split(/[^\p{L}\p{N}\p{M}]+/u).some(w => w.length > 3 && !CH_LAWFILL.test(w)); };
+// "I want to enter what I did today": which form is for it? — the everyday ones this person may raise, as keys (owner's photo, 22 Dec 2026: it got a lecture on inspections)
+const CH_DAYRX = /\b(enter|log|record|submit|write|register|report|add|fill|put)\b.{0,40}\b(what (i|we) (did|have done|done)|(my|our|the|today s|today's|daily)( \w+)? (work|activit\w*|tasks?)|(work|activit\w*|tasks?) (of |for )?today)|\bdaily (work )?(report|log|diary)\b|(ادخل|اسجل|سجل|اكتب|ادون|احط|اضيف).{0,25}(شغل|اعمال|عملت|عملنا|انجز).{0,25}(النهارده|اليوم|يومي)|(ادخل|اسجل|اكتب|ادون).{0,15}(شغلي|يوميات)|(تقرير|سجل) (ال)?(يومي|النهارده|اليوم)(\s|$)|आज.{0,12}काम.{0,20}(दर्ज|लिख|भर|डाल)|آج.{0,12}کام.{0,20}(درج|لکھ|بھر|ڈال)/;
+const CH_DEVRX = /\bwho (made|built|developed|created|programmed|designed) (you|this (app|system|program|site)|the (app|system))\b|\bwho is (the|your) developer\b|(مين|من) (اللي |الذي )?(عملك|صنعك|طورك|برمجك|صممك)|(مين|من) (اللي |الذي )?(عمل|طور|برمج|صمم) (ال)?(سيستم|نظام|برنامج|تطبيق|ابلكيشن)|किसने (बनाया|विकसित)|کس نے بنایا/;
+const chDayForms = () => { const ok = chRaisable().map(f => f.id), w = ['F087', 'F001', 'F002', 'F009', 'F025', 'F008', 'F066', 'F020'].filter(x => ok.includes(x)); return w.map(x => FORM[x].title); };
 const CH_NAMEQ = /who are you|your name|اسمك|من انت|انت مين|आप कौन|आपका नाम|آپ کون|آپ کا نام/;
 // "what are the steps?" — of the form on the card, or named, or of the last one spoken of
 const CH_STEPS = /(^|\s)(ما هي |ماهي |ايه هي |ايه |شو )?(ال)?خطوات(?! السلام)|what are the steps|the next steps?\b|कदम क्या|اقدامات کیا/;
@@ -11610,6 +11622,8 @@ const CHX = {
   sp_any: { en: 'It goes to the people who sign, one after the other; you get a notification at each decision.', ar: 'بيروح للي بيوقّعوا واحد ورا التاني، وبيوصلك إشعار مع كل قرار.', hi: 'यह एक-एक करके साइन करने वालों के पास जाता है; हर फ़ैसले पर सूचना मिलती है।', ur: 'یہ باری باری دستخط کرنے والوں کے پاس جاتا ہے؛ ہر فیصلے پر اطلاع ملتی ہے۔' },
   sp_sign: { en: 'It is signed by: {r}.', ar: 'بيتوقّع بالترتيب من: {r}.', hi: 'इनके हस्ताक्षर होते हैं: {r}।', ur: 'ان کے دستخط ہوتے ہیں: {r}۔' }, sp_live: { en: 'Work starts only when the status is Active.', ar: 'الشغل يبدأ بس لما الحالة تبقى «ساري».', hi: 'काम तभी शुरू करें जब स्थिति Active हो।', ur: 'کام تب ہی شروع کریں جب حالت Active ہو۔' },
   sp_close: { en: 'When the work ends: Request close-out, signed by: {r}.', ar: 'لما الشغل يخلص: دوس «طلب الإغلاق»، وبيتوقّع من: {r}.', hi: 'काम खत्म होने पर: Request close-out, हस्ताक्षर: {r}।', ur: 'کام ختم ہونے پر: Request close-out، دستخط: {r}۔' },
+  dev: { en: 'GCC HSE Hub was developed by Eng. Siddek Mahmoud.', ar: 'GCC HSE Hub تم تطويره من خلال م. صديق محمود.', hi: 'GCC HSE Hub को इंजी. Siddek Mahmoud ने विकसित किया है।', ur: 'GCC HSE Hub انجینئر صدیق محمود نے تیار کیا ہے۔' },
+  day: { en: 'Good — tell me what kind of work it was and I will fill the form with you:', ar: 'تمام — الشغل كان إيه؟ اختار وأنا أملا الفورم معاك:', hi: 'ठीक है — काम किस तरह का था? चुनें, फ़ॉर्म मैं आपके साथ भरूँगा:', ur: 'ٹھیک ہے — کام کس قسم کا تھا؟ چنیں، فارم میں آپ کے ساتھ بھروں گا:' },
   off: { en: 'I didn\'t understand that one. The AI machine cannot be reached right now, so I can\'t chat freely. I still answer from your records — try "what is waiting for me?", "give me the statistics" or "I need a permit for welding".', ar: 'مفهمتش دي. جهاز الذكاء الاصطناعي مش متاح دلوقتي، فمش هقدر أدردش بحرية. بس لسه بجاوبك من سجلاتك — جرّب «إيه المطلوب مني؟» أو «اعطيني آخر الإحصائيات» أو «عايز تصريح لحام».', hi: 'AI मशीन अभी उपलब्ध नहीं है, इसलिए खुली बातचीत नहीं हो सकती। आपके रिकॉर्ड से जवाब देता रहूँगा — जैसे "मेरे लिए क्या बाकी है?" या "आँकड़े दो"।', ur: 'AI مشین ابھی دستیاب نہیں، اس لیے کھلی گفتگو نہیں ہو سکتی۔ آپ کے ریکارڈ سے جواب دیتا رہوں گا — جیسے "میرے لیے کیا باقی ہے؟"۔' },
   st_h: { en: 'Where things stand — {p}, {d}:', ar: 'الموقف دلوقتي — {p}، {d}:', hi: 'अभी की स्थिति — {p}, {d}:', ur: 'ابھی کی صورتحال — {p}، {d}:' }, st_all: { en: 'all your projects', ar: 'كل مشاريعك', hi: 'आपके सभी प्रोजेक्ट', ur: 'آپ کے تمام پروجیکٹس' },
   st_live: { en: 'Permits active now: {n} ({s} stopped, {x} past their time)', ar: 'تصاريح شغالة دلوقتي: {n} ({s} موقوف، {x} وقته خلص)', hi: 'चालू परमिट: {n} ({s} रुके, {x} का समय खत्म)', ur: 'چالو پرمٹ: {n} ({s} رکے، {x} کا وقت ختم)' },
@@ -11628,9 +11642,10 @@ function chRoute(text, lang) {
   const P = () => E.projects[0] || null, q = CH_Q.test(t), mineW = /\b(my|mine|me|mere|meri|mera)\b|بتاعتي|بتوعي|عليا|عليّ|मेरे|मेरी|मेरा|میرے|میری|میرا/.test(t);
   { const g = chHello(t); if (g && !E.records.length && !E.assets.length) return { tool: 'hello', args: { thanks: g === 'thanks' }, conf: 'kw' }; }
   if (!E.records.length && !E.assets.length && !E.projects.length && (Object.values(CH_LAWQ).some(a => a.includes(text.trim())) || CH_LAWT.test(cqT(t)))) return { tool: 'hello', args: { law: true }, conf: 'kw' };   // a rule, not a record: the library answers
+  if (!E.records.length && !E.assets.length && CH_LAWRX.test(cqT(t)) && !chLawAsk(t) && !chForm(text) && !/(^|\s)(مين|كام|كم|عدد)(\s|$)|\bwho\b|how many|कौन|کون/.test(cqT(t))) return { tool: 'hello', args: { law: true }, conf: 'kw' };
   if (!E.records.length && !E.assets.length && t.trim().split(/\s+/).length <= 12) {
     if (CH_STEPS.test(t)) return { tool: 'hello', args: { steps: chForm(text) || chLastForm(), project: P() }, conf: 'kw' };
-    if (chLawAsk(t) && chTalkOk()) return { tool: 'hello', args: { laws: true }, conf: 'kw' };
+    if (chLawAsk(t)) return { tool: 'hello', args: chTalkOk() ? { laws: true } : { law: true }, conf: 'kw' };
     if ((CH_ABOUT.test(t) || /(^|\s)(ما|ماذا|ايه|اي|شو)\s+(اللي |الذي )?(تستطيع|تقدر|يمكنك|بتقدر|ممكن تعمل)/.test(t)) && !chForm(text)) return { tool: 'hello', args: { about: true, who: CH_NAMEQ.test(t) }, conf: 'kw' };
     if (CH_STATS.test(t) && (!how || /\bhow (do|are) we\b/.test(t)) && !chHit(t, K.VERB_DRAFT) && !chForm(text) && !sc.incidents && !sc.weekly && !sc.actions && !sc.cert && !sc.my_waiting && !sc.inspections) return { tool: 'stats', args: { project: P(), company: CQ_CO.test(cqT(' ' + t + ' ')) || undefined }, conf: 'kw' }; }
   const many = CH_MANY.test(t);
@@ -12061,6 +12076,8 @@ async function chDecide(text0, o = {}) {
   const pd = o.pend !== false && CHAT.pend && Date.now() - CHAT.pend.at < 30 * 6e4 ? CHAT.pend : null; CHAT.pend = null;
   // "search the web for …" in so many words → straight there
   if (CH_WEBQ.test(chFold(text)) && o.talk !== false && mode !== 'rules') return chTalkOk() ? { kind: 'talk', text: '', links: [], fb: { kind: 'refuse', text: chX('off', lang) }, lang, tool: 'web', args: {}, via: 'talk' } : { kind: 'refuse', text: chX('off', lang), links: [], lang, tool: 'web', args: {}, via: 'rules' };
+  if (CH_DEVRX.test(cqT(text))) return { kind: 'answer', text: chX('dev', lang), links: [], lang, tool: 'hello', args: {}, via: 'rules' };
+  if (CH_DAYRX.test(cqT(text)) && !chForm(text) && !chEnt(text).records.length && !sfMsg()) { const opts = chDayForms(), pj = chEnt(text).projects[0]; if (opts.length) return { kind: 'ask', text: chX('day', lang), options: opts, pend: { tool: 'draft_form', args: pj ? { project: pj } : {}, what: 'form', opts }, links: [], lang, tool: 'draft_form', args: {}, via: 'rules' }; }
   const said = chForm(text); if (said) CHAT.formCtx = { fid: said, at: Date.now() };
   { const y = chYes(text, lang, pd, r); if (y) return y; }
   if (pd && !r?.own && !(r && r.conf === 'kw' && CH_ACTS.includes(r.tool) && r.tool !== pd.tool)) { const w = chNarrow(pd, text, lang); if (w) return w; }
@@ -12404,7 +12421,7 @@ html.chopen{overflow:hidden}
 .chlog{flex:1;overflow-y:auto;padding:14px max(3.2vw,var(--pad));display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .chm{max-width:88%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}.chm p{margin:0;white-space:normal}
 .chlog>*{flex:none}.chlog.tail::after{content:'';flex:none;height:var(--tail,0px)}
-.chm.me{overflow:visible;white-space:normal;text-overflow:clip;max-width:88%;font-weight:400;align-self:flex-end;background:var(--bar);color:#f4f2ec;border-end-end-radius:4px}
+.chm.me{overflow:visible;white-space:normal;text-overflow:clip;max-width:88%;font-weight:400;align-self:flex-end;background:light-dark(#1c2126,#ffc61a);color:light-dark(#f4f2ec,#15191d);border-end-end-radius:4px}
 .chm.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-end-start-radius:4px}
 .chm.bot.no{border-inline-start:4px solid var(--rv)}.chm.bot.ok{border-inline-start:4px solid var(--ok)}
 .chm.card{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--y);box-shadow:0 2px 10px rgb(0 0 0/.08);width:88%}
@@ -12793,7 +12810,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="sfcss">
 .sfc{min-height:42px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:15px;line-height:1.2;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-align:start}
 .sfc.sm{min-height:34px;padding:4px 10px;font-size:14px;border-style:dashed;color:var(--ink)}#chat .sfcs .sfc:not(.add){max-width:100%}.sfcs[dir=auto] .sfc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
 .sfleft{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;border-top:1px solid var(--line)}.sfleft .sfk{margin-inline-end:4px}
-.sfc small{color:var(--mute);font-size:12px}.sfc.on{background:var(--bar);border-color:var(--bar);color:#f4f2ec}.sfc.on small{color:#c9cdd1}.sfc.add{border-style:dashed;color:var(--mute)}
+.sfc small{color:var(--mute);font-size:12px}.sfc.on{background:light-dark(#1c2126,#ffc61a);border-color:light-dark(#1c2126,#ffc61a);color:light-dark(#f4f2ec,#15191d)}.sfc.on small{color:light-dark(#c9cdd1,#4a3a00)}.sfc.add{border-style:dashed;color:var(--mute)}
 .sfc[aria-pressed=true]::before{content:'✓';font-weight:700}
 .sfrow{display:flex;gap:8px;align-items:stretch}.sfrow.end{justify-content:flex-end}
 .sfin{flex:1;min-width:0;font-size:16px;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);box-sizing:border-box}
@@ -13739,7 +13756,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="chrcss">
 .chrs{margin:0!important;color:var(--mute);line-height:1.4}.chrs.ok{color:var(--ok);font-weight:600}.chrs.bad{color:var(--bad)}
 .chrn{display:flex;gap:8px;flex:1 1 100%;padding-bottom:4px}.chrn input{flex:1;min-width:0;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);box-sizing:border-box}.chrn button{min-height:44px;flex:none}
 .chrc{display:grid;gap:10px;margin-top:12px}.chrc.hot{border-inline-start:4px solid var(--bad)}.chrv>*{flex:none}.chrv{display:flex;flex-direction:column;gap:8px}.chrm{max-width:88%;padding:8px 12px;border-radius:12px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
-.chrm.chrme{align-self:flex-end;background:var(--bar);color:#f4f2ec}.chrm.chrbt{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}.chrm.chrwr{border:2px solid var(--bad)}.chrnote{margin:0;font-weight:600}.chrc summary,.chrold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}.chrr{width:100%;box-sizing:border-box}
+.chrm.chrme{align-self:flex-end;background:light-dark(#1c2126,#ffc61a);color:light-dark(#f4f2ec,#15191d)}.chrm.chrbt{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}.chrm.chrwr{border:2px solid var(--bad)}.chrnote{margin:0;font-weight:600}.chrc summary,.chrold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}.chrr{width:100%;box-sizing:border-box}
 </style>`);
 
 /* ===== Chat assistant — the words of src/x996_chat.js =====
