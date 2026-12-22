@@ -3154,7 +3154,7 @@ function viewAdmin(v) { if (!S.admin) return viewPAdmin(v);   // a project admin
     positions: () => positionsHTML() + posDatalistHTML(),
     prepared: () => invitesHTML(),
     headreqs: () => headReqsHTML(),
-    chats: () => chRepsHTML(),
+    chats: () => chRepsHTML(), errors: () => errsHTML(),
     company: () => admCompanyHTML() }[sec] || (() => ''))();
   S.bindPerson = root => {
   $$('[data-m] [data-act]', root).forEach(b => b.onclick = async () => { const card = b.closest('[data-m]'), id = card.dataset.m, was = S.members[id] || {}, act = b.dataset.act;
@@ -3307,7 +3307,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'd66954048814';
+const BUILD = '259cdbc08fbd';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -9388,6 +9388,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-pe
 /* ---------- the sections ---------- */
 const ADM_ICO = {
   requests: '<path d="M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6"/>', headreqs: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+  errors: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
   chats: '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 8l4 5M14 8l-4 5"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 20a6.5 6.5 0 0 0-3-5.5"/>', projects: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/>',
   signers: '<path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/>', routes: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/>',
@@ -9402,6 +9403,7 @@ function admHeadSecs() { const M = Object.values(S.members), pend = M.filter(m =
     { k: 'requests', hot: 1, t: 'Access requests', d: 'People asking to use the app', n: pend, w: pend ? ['bad', pend === 1 ? '1 waiting for you' : pend + ' waiting for you'] : null },
     { k: 'headreqs', hot: 1, t: 'Requests to the department head', d: 'New projects asked for, faults and suggestions', n: hr, w: hr ? ['bad', hr === 1 ? '1 waiting' : hr + ' waiting'] : null },
     { k: 'chats', hot: 1, t: 'Chat answers to correct', d: 'Answers people marked as wrong', n: S.chReps == null ? null : chrNew().length, w: chrNew().length ? ['bad', chrNew().length === 1 ? '1 waiting' : chrNew().length + ' waiting'] : null },
+    { k: 'errors', hot: 1, t: 'System faults', d: 'Faults the app reported by itself', n: S.errs == null ? null : erNew().length, w: erNew().length ? ['bad', erNew().length === 1 ? '1 waiting' : erNew().length + ' waiting'] : null },
     { k: 'people', t: 'People', d: 'What each person signs, their projects and line manager', n: M.filter(m => m.kind !== 'sub' && (m.admin || m.status === 'approved')).length, w: att ? ['warn', att === 1 ? '1 needs attention' : att + ' need attention'] : null },
     { k: 'projects', t: 'Projects & System Leads', d: 'The project list and who runs each project', n: S.cfg.projects.length, w: nl ? ['bad', nl === 1 ? '1 without a System Lead' : nl + ' without a System Lead'] : null },
     { k: 'signers', t: 'Who signs where', d: 'Who holds each signing position on each project', n: null, w: cb ? ['bad', covSay(cb)] : ['ok', 'Every step has someone to sign'] },
@@ -9423,7 +9425,7 @@ function admPaSecs() { const reqs = paReqs(), ids = paPeopleIds(), ps = paProjec
 // the projects a project admin runs, as words: "GS400 Marina Heights" / "GS400, GS401"
 const paTitle = () => { const ps = paProjects(); return ps.length === 1 ? 'My project: ' + ps[0] : 'My projects'; };
 // which section holds an anchor of a link: '#admin~req-<uid>' → requests …
-const ADM_ANC = { req: 'requests', person: 'people', proj: 'projects', hreq: 'headreqs', inv: 'prepared', pos: 'positions', chr: 'chats' };
+const ADM_ANC = { req: 'requests', person: 'people', proj: 'projects', hreq: 'headreqs', inv: 'prepared', pos: 'positions', chr: 'chats', err: 'errors' };
 // the section of this address ('' = the index). An old link '#admin~<anchor>' is sent on to its section (null = sent on, draw nothing)
 function admSec(head) { const secs = head ? admHeadSecs() : admPaSecs(), keys = secs.filter(s => !s.href).map(s => s.k), h = route(), a = ancOf(location.hash);
   let s = h.startsWith('admin-') ? h.slice(6) : ''; if (s && !keys.includes(s)) s = '';
@@ -9436,7 +9438,7 @@ function admTileHTML(s) { const ico = ADM_ICO[s.k] || '';
     <span class="adtt"><b>${esc(s.t)}</b><span class="sub">${esc(s.d)}</span>${s.w ? `<span class="adtw ${s.w[0]}">${esc(s.w[1])}</span>` : ''}</span>${s.n != null ? `<span class="adtn${s.hot && s.n ? ' bad' : ''}">${s.n}</span>` : ''}<span class="adtc" aria-hidden="true">›</span></a>`; }
 function admHubHTML(head) { const secs = head ? admHeadSecs() : admPaSecs();
   if (head && S.invites == null) loadInvites().then(() => { if (route() === 'admin') paint(); });
-  if (head && S.chReps == null) loadChReps();
+  if (head && S.chReps == null) loadChReps(); if (head && S.errs == null) loadErrs();
   const ps = paProjects();
   return `<div class="band head adhub"><div><h1>${head ? 'Settings' : esc(paTitle())}</h1><p class="lede">${head ? 'Who can use the app, what they sign, and which sites they see. Pick what you want to do.'
       : `You run ${ps.map(c => `<bdi>${esc(c)} ${esc(projName(c))}</bdi>`).join(', ')} — what the department heads let you do there.`}</p></div>${head || paHas('people') ? `<button type="button" class="btn adcp" data-adcp>${AD_LINK_ICO}<span>Copy the sign-up link</span></button>` : ''}</div>
@@ -13758,6 +13760,53 @@ document.head.insertAdjacentHTML('beforeend', `<style id="chrcss">
 .chrc{display:grid;gap:10px;margin-top:12px}.chrc.hot{border-inline-start:4px solid var(--bad)}.chrv>*{flex:none}.chrv{display:flex;flex-direction:column;gap:8px}.chrm{max-width:88%;padding:8px 12px;border-radius:12px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .chrm.chrme{align-self:flex-end;background:light-dark(#1c2126,#ffc61a);color:light-dark(#f4f2ec,#15191d)}.chrm.chrbt{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}.chrm.chrwr{border:2px solid var(--bad)}.chrnote{margin:0;font-weight:600}.chrc summary,.chrold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}.chrr{width:100%;box-sizing:border-box}
 </style>`);
+
+/* ===== Every fault of the app reports itself (owner, 22 Dec 2026) — 32: table app_errors, function app_error =====
+Three sources: a script error, a promise nobody caught, and any request to our own database or AI machine that comes back refused or broken. No connection is not a fault.
+One row per different fault; the same one is sent at most every 10 minutes from a device, with its count. It carries the fault and the screen, never what was typed.
+Offline or not signed in yet → it waits in localStorage. Heads read them under Settings → "System faults" (#admin-errors). */
+const ER_K = 'gcc-errs', ER_SEEN = {}, ER_SKIP = /ResizeObserver loop|^Script error\.?$|AbortError|aborted|NotAllowedError|failed to fetch|load failed|networkerror|network request failed|timed? ?out|chrome-extension|moz-extension|safari-web-extension/i;
+const erQ = () => { try { const q = JSON.parse(localStorage.getItem(ER_K) || '[]'); return Array.isArray(q) ? q : []; } catch { return []; } }, erSet = q => { try { q.length ? localStorage.setItem(ER_K, JSON.stringify(q.slice(-30))) : localStorage.removeItem(ER_K); } catch {} };
+// numbers, ids and quoted names differ from one time to the next: out of the signature, so that one fault stays one row
+const erSig = s => String(s || '').replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '#').replace(/["'“][^"'”]{1,80}["'”]/g, '"…"').replace(/\bGS\d{3}[-\w]*/g, 'GS#').replace(/\d+/g, '#').slice(0, 300);
+const erClean = s => String(s || '').replace(/[\w.+-]+@[\w.-]+\.\w+/g, '(email)').replace(/\+?\d[\d ]{8,}\d/g, '(number)');
+function erAdd(kind, msg, where, stack) { try { msg = erClean(msg).slice(0, 600); if (!msg || ER_SKIP.test(msg) || ER_SKIP.test(String(stack || ''))) return;
+  const page = route(), sig = [kind, erSig(msg), erSig(where), page.split(/[-~]/)[0]].join('|'), now = Date.now(), s = ER_SEEN[sig] || (ER_SEEN[sig] = { at: 0, n: 0 }); s.n++; if (now - s.at < 600000) return; const n = s.n; s.at = now; s.n = 0;
+  erSet([...erQ(), { kind, msg, where: String(where || '').slice(0, 300), stack: erClean(stack).slice(0, 2500), sig, n: Math.min(n, 999), page: page.slice(0, 120), ua: navigator.userAgent.slice(0, 200), lang: typeof LANG === 'string' ? LANG : '', build: typeof BUILD === 'string' ? BUILD : '' }]); setTimeout(erFlush, 800); } catch {} }
+let erBusy = 0;
+async function erFlush() { if (erBusy || !S.me || !S.sb || !navigator.onLine) return; let q = erQ(); if (!q.length) return; erBusy = 1; let sent = 0;
+  try { while (q.length) { const x = JSON.stringify(q[0]), { error } = await S.sb.rpc('app_error', { d: q[0] }); if (error && (chrNet(error) || /access|function/i.test(error.message || ''))) break;   // no net, not approved yet, or a database without 32: keep it
+    sent++; q = erQ(); if (q.length && JSON.stringify(q[0]) === x) q.shift(); erSet(q); } } catch {} finally { erBusy = 0; } if (sent && S.errs) loadErrs(); }
+addEventListener('error', e => { if (e.message) erAdd('script', e.message, (e.filename || '').split('/').pop().split('?')[0] + ':' + (e.lineno || 0) + ':' + (e.colno || 0), e.error?.stack); });
+addEventListener('unhandledrejection', e => { const r = e.reason; if (/^([0-9A-Z]{5}|PGRST\d+)$/.test(r?.code || '')) return;   // an answer of the database: already kept below, with its request
+  erAdd('promise', r?.message || (typeof r === 'string' ? r : ''), r?.code || '', r?.stack); });
+addEventListener('online', () => setTimeout(erFlush, 2500)); setInterval(erFlush, 60000); setTimeout(erFlush, 8000);
+// our own database, functions and AI machine: what came back refused (4xx) or broken (5xx). Left out: a wrong password, "already there" (offline copies), a session that is being renewed
+const erHost = u => { try { const h = new URL(u, location.href), c = window.GCC_CONFIG?.url; return (c && h.origin === new URL(c).origin) || /\.trycloudflare\.com$/.test(h.hostname) ? h : null; } catch { return null; } };
+if (typeof window.fetch === 'function') { const raw = window.fetch.bind(window); window.fetch = async (...a) => { const r = await raw(...a); try { if (r.status >= 400) erHttp(a, r.clone()).catch(() => {}); } catch {} return r; }; }
+async function erHttp(a, r) { const u = erHost(typeof a[0] === 'string' ? a[0] : a[0]?.url || String(a[0])); if (!u || /\/rpc\/app_error/.test(u.pathname) || r.status === 401) return; if (/^\/auth\/v1\/(token|user|logout|signup|recover)/.test(u.pathname) && r.status < 500) return;
+  const ai = /trycloudflare/.test(u.hostname); if (ai && [502, 503, 504, 530].includes(r.status)) return;   // the laptop is off: the app has its own word for it
+  let t = ''; try { t = (await r.text()).slice(0, 2000); } catch {} let j = null; try { j = JSON.parse(t); } catch {} const code = String(j?.code || j?.statusCode || ''); if (['23505', 'PGRST301', 'PGRST303'].includes(code)) return;
+  const m = String(a[1]?.method || a[0]?.method || 'GET').toUpperCase(), msg = j?.message || j?.error_description || (typeof j?.error === 'string' ? j.error : '') || (typeof j?.detail === 'string' ? j.detail : '') || 'HTTP ' + r.status;
+  erAdd(ai ? 'ai' : code === 'P0001' || code === '42501' ? 'refused' : 'server', msg, m + ' ' + u.pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '#').replace(/^(\/storage\/v1\/object\/(?:\w+\/)?(?:evidence|certs|notices)\/).*/, '$1…') + ' → ' + r.status + (code ? ' ' + code : ''), ''); }
+
+/* ---------- Settings → System faults ---------- */
+S.errs = null; const ER_KIND = { script: 'Page error', promise: 'Page error', refused: 'Refused by the database', server: 'Server error', ai: 'AI service error' };
+async function loadErrs() { if (!S.admin || !S.sb) return; try { const { data, error } = await S.sb.from('app_errors').select('*'); if (error) throw error; S.errs = (data || []).map(r => ({ id: r.id, ...r.data })).sort((a, b) => (b.last || 0) - (a.last || 0)); } catch { S.errs = S.errs || []; } if (['admin', 'admin-errors'].includes(route())) paint(); }
+const erNew = () => (S.errs || []).filter(r => r.status === 'new');
+function erRowHTML(r) { const open = r.status === 'new', u = (r.users || []).length; return `<div class="card erc${open ? ' hot' : ''}" data-at="err-${esc(r.id)}" data-erc="${esc(r.id)}"><span class="fno"><span>${ER_KIND[r.kind] || 'Page error'}</span> · <span data-notr="1">${fmtDT(r.last)}</span>${open ? r.again ? ' · <span>Came back after the fix</span>' : '' : ` · <span>${r.status === 'fixed' ? 'Fixed' : 'Not a fault'}</span>`}</span>
+    <p class="erm" data-notr="1" dir="auto">${esc(r.msg)}</p><p class="sub"><span>${r.n === 1 ? 'Once' : r.n + ' times'}</span> · <span>${u === 1 ? '1 person' : u + ' people'}</span> · <bdi data-notr="1">#${esc(r.page || '')}</bdi></p>${r.note ? `<p class="sub" data-notr="1" dir="auto">↩ ${esc(r.note)}</p>` : ''}
+    <details><summary>Details for the developer</summary><pre data-notr="1" dir="ltr">${esc([r.where, (r.users || []).map(nm).join(', '), r.ua, 'build ' + (r.builds || []).join(' '), r.stack].filter(Boolean).join('\n'))}</pre></details>
+    <div class="bar">${open ? '<button type="button" class="btn sm" data-erd="fixed">Fixed</button><button type="button" class="ghost sm" data-erd="ignored">Not a fault</button>' : '<button type="button" class="ghost sm" data-erd="new">Open again</button>'}</div></div>`; }
+function errsHTML() { if (S.errs == null) { loadErrs(); return '<div class="band"><p class="empty">Loading…</p></div>'; } const n = erNew(), d = S.errs.filter(r => r.status !== 'new').slice(0, 60);
+  return `<div class="band" id="errs"><p class="sub">Anything that goes wrong on anyone’s phone or laptop reports itself here. Once solved it is deleted after 24 hours.</p>${n.length ? n.map(erRowHTML).join('') : '<p class="empty">No open faults.</p>'}${d.length ? `<details class="chrold"><summary>Handled (${d.length})</summary>${d.map(erRowHTML).join('')}</details>` : ''}</div>`; }
+document.addEventListener('click', async e => { const b = e.target.closest?.('[data-erd]'); if (!b) return; b.disabled = true; const { error } = await S.sb.rpc('app_error_done', { eid: b.closest('[data-erc]').dataset.erc, status: b.dataset.erd }); if (error) { b.disabled = false; toast(error.message, 1); return; } toast('Saved'); loadErrs(); });
+Object.assign(I18N.ar, { 'System faults': 'أخطاء السيستم', 'Faults the app reported by itself': 'أخطاء السيستم سجّلها لوحده', 'Faults the app reported by itself.': 'أخطاء السيستم سجّلها لوحده.', 'Page error': 'خطأ في الصفحة', 'Refused by the database': 'قاعدة البيانات رفضته', 'Server error': 'خطأ من السيرفر', 'AI service error': 'خطأ من خدمة الذكاء', 'Came back after the fix': 'رجع بعد التصليح', 'Fixed': 'اتصلّح', 'Not a fault': 'مش خطأ', 'Once': 'مرة واحدة', '1 person': 'شخص واحد', 'Details for the developer': 'تفاصيل للمطوّر', 'No open faults.': 'مفيش أخطاء مفتوحة.',
+  'Anything that goes wrong on anyone’s phone or laptop reports itself here. Once solved it is deleted after 24 hours.': 'أي حاجة تعطل على موبايل أو لابتوب أي حد بتتسجل هنا لوحدها لحد ما تتحل، وبعد الحل بتتمسح خلال 24 ساعة.' });
+Object.assign(I18N.hi, { 'System faults': 'सिस्टम की खराबियाँ', 'Faults the app reported by itself': 'खराबियाँ जो ऐप ने खुद बताईं', 'Faults the app reported by itself.': 'खराबियाँ जो ऐप ने खुद बताईं।', 'Page error': 'पेज की त्रुटि', 'Refused by the database': 'डेटाबेस ने मना किया', 'Server error': 'सर्वर की त्रुटि', 'AI service error': 'AI सेवा की त्रुटि', 'Came back after the fix': 'सुधार के बाद फिर आई', 'Fixed': 'ठीक हो गया', 'Not a fault': 'खराबी नहीं', 'Once': 'एक बार', '1 person': '1 व्यक्ति', 'Details for the developer': 'डेवलपर के लिए विवरण', 'No open faults.': 'कोई खुली खराबी नहीं।',
+  'Anything that goes wrong on anyone’s phone or laptop reports itself here. Once solved it is deleted after 24 hours.': 'किसी के भी फ़ोन या लैपटॉप पर जो भी गड़बड़ हो, यहाँ अपने आप दर्ज होती है; ठीक होने के 24 घंटे बाद हट जाती है।' });
+RX.ar.push([/^(\d+) times$/, m => m[1] + ' مرة'], [/^(\d+) people$/, m => m[1] + ' أشخاص']); RX.hi.push([/^(\d+) times$/, m => m[1] + ' बार'], [/^(\d+) people$/, m => m[1] + ' लोग']);
+document.head.insertAdjacentHTML('beforeend', `<style>.erc{display:grid;gap:8px;margin-top:12px}.erc.hot{border-inline-start:4px solid var(--bad)}.erc p{margin:0}.erm{font-weight:600;overflow-wrap:anywhere}.erc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.erc pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:260px;overflow:auto;margin:0}</style>`);
 
 /* ===== Chat assistant — the words of src/x996_chat.js =====
    Answers are written by code in the language of the MESSAGE (English, Arabic, Hindi, Urdu — Urdu too, although the app's screens have no Urdu);
