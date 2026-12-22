@@ -3151,6 +3151,7 @@ function viewAdmin(v) { if (!S.admin) return viewPAdmin(v);   // a project admin
     positions: () => positionsHTML() + posDatalistHTML(),
     prepared: () => invitesHTML(),
     headreqs: () => headReqsHTML(),
+    chats: () => chRepsHTML(),
     company: () => admCompanyHTML() }[sec] || (() => ''))();
   S.bindPerson = root => {
   $$('[data-m] [data-act]', root).forEach(b => b.onclick = async () => { const card = b.closest('[data-m]'), id = card.dataset.m, was = S.members[id] || {}, act = b.dataset.act;
@@ -3301,7 +3302,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = 'ef4aaa00a696';
+const BUILD = '0175bf9cb69c';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -9382,6 +9383,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-pe
 /* ---------- the sections ---------- */
 const ADM_ICO = {
   requests: '<path d="M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6"/>', headreqs: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+  chats: '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 8l4 5M14 8l-4 5"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 20a6.5 6.5 0 0 0-3-5.5"/>', projects: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/>',
   signers: '<path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/>', routes: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/>',
   positions: '<path d="M4 7h16v12H4z"/><path d="M9 7V4h6v3"/>', prepared: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>', company: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
@@ -9394,6 +9396,7 @@ function admHeadSecs() { const M = Object.values(S.members), pend = M.filter(m =
   return [
     { k: 'requests', hot: 1, t: 'Access requests', d: 'People asking to use the app', n: pend, w: pend ? ['bad', pend === 1 ? '1 waiting for you' : pend + ' waiting for you'] : null },
     { k: 'headreqs', hot: 1, t: 'Requests to the department head', d: 'New projects asked for, faults and suggestions', n: hr, w: hr ? ['bad', hr === 1 ? '1 waiting' : hr + ' waiting'] : null },
+    { k: 'chats', hot: 1, t: 'Chat answers to correct', d: 'Answers people marked as wrong', n: S.chReps == null ? null : chrNew().length, w: chrNew().length ? ['bad', chrNew().length === 1 ? '1 waiting' : chrNew().length + ' waiting'] : null },
     { k: 'people', t: 'People', d: 'What each person signs, their projects and line manager', n: M.filter(m => m.kind !== 'sub' && (m.admin || m.status === 'approved')).length, w: att ? ['warn', att === 1 ? '1 needs attention' : att + ' need attention'] : null },
     { k: 'projects', t: 'Projects & System Leads', d: 'The project list and who runs each project', n: S.cfg.projects.length, w: nl ? ['bad', nl === 1 ? '1 without a System Lead' : nl + ' without a System Lead'] : null },
     { k: 'signers', t: 'Who signs where', d: 'Who holds each signing position on each project', n: null, w: cb ? ['bad', covSay(cb)] : ['ok', 'Every step has someone to sign'] },
@@ -9415,7 +9418,7 @@ function admPaSecs() { const reqs = paReqs(), ids = paPeopleIds(), ps = paProjec
 // the projects a project admin runs, as words: "GS400 Marina Heights" / "GS400, GS401"
 const paTitle = () => { const ps = paProjects(); return ps.length === 1 ? 'My project: ' + ps[0] : 'My projects'; };
 // which section holds an anchor of a link: '#admin~req-<uid>' → requests …
-const ADM_ANC = { req: 'requests', person: 'people', proj: 'projects', hreq: 'headreqs', inv: 'prepared', pos: 'positions' };
+const ADM_ANC = { req: 'requests', person: 'people', proj: 'projects', hreq: 'headreqs', inv: 'prepared', pos: 'positions', chr: 'chats' };
 // the section of this address ('' = the index). An old link '#admin~<anchor>' is sent on to its section (null = sent on, draw nothing)
 function admSec(head) { const secs = head ? admHeadSecs() : admPaSecs(), keys = secs.filter(s => !s.href).map(s => s.k), h = route(), a = ancOf(location.hash);
   let s = h.startsWith('admin-') ? h.slice(6) : ''; if (s && !keys.includes(s)) s = '';
@@ -9428,10 +9431,19 @@ function admTileHTML(s) { const ico = ADM_ICO[s.k] || '';
     <span class="adtt"><b>${esc(s.t)}</b><span class="sub">${esc(s.d)}</span>${s.w ? `<span class="adtw ${s.w[0]}">${esc(s.w[1])}</span>` : ''}</span>${s.n != null ? `<span class="adtn${s.hot && s.n ? ' bad' : ''}">${s.n}</span>` : ''}<span class="adtc" aria-hidden="true">›</span></a>`; }
 function admHubHTML(head) { const secs = head ? admHeadSecs() : admPaSecs();
   if (head && S.invites == null) loadInvites().then(() => { if (route() === 'admin') paint(); });
+  if (head && S.chReps == null) loadChReps();
   const ps = paProjects();
   return `<div class="band head adhub"><div><h1>${head ? 'Settings' : esc(paTitle())}</h1><p class="lede">${head ? 'Who can use the app, what they sign, and which sites they see. Pick what you want to do.'
-      : `You run ${ps.map(c => `<bdi>${esc(c)} ${esc(projName(c))}</bdi>`).join(', ')} — what the department heads let you do there.`}</p></div></div>
+      : `You run ${ps.map(c => `<bdi>${esc(c)} ${esc(projName(c))}</bdi>`).join(', ')} — what the department heads let you do there.`}</p></div>${head || paHas('people') ? `<button type="button" class="btn adcp" data-adcp>${AD_LINK_ICO}<span>Copy the sign-up link</span></button>` : ''}</div>
    <div class="band adtiles">${secs.map(admTileHTML).join('')}</div>`; }
+// one tap on the Settings page = the link people sign up and sign in with is on the clipboard (owner, 22 Dec 2026)
+const AD_LINK_ICO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
+async function adCopyLink() { const url = location.origin + location.pathname; try { await navigator.clipboard.writeText(url); return true; } catch {}
+  const t = document.createElement('textarea'); t.value = url; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, 999); let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); if (!ok) prompt('Copy the staff link:', url); return ok; }
+document.addEventListener('click', async e => { const b = e.target.closest?.('[data-adcp]'); if (!b || !(await adCopyLink())) return; const s = b.querySelector('span'); s.textContent = 'Link copied — paste it to your people'; b.classList.add('done'); toast('Sign-up link copied'); setTimeout(() => { if (s.isConnected) { s.textContent = 'Copy the sign-up link'; b.classList.remove('done'); } }, 3500); });
+document.head.insertAdjacentHTML('beforeend', '<style>.adcp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}.adcp svg{flex:none}.adcp.done{background:var(--ok);color:var(--paper)}@media (max-width:899px){.adcp{width:100%;margin-top:12px}}</style>');
+Object.assign(I18N.ar, { 'Copy the sign-up link': 'انسخ لينك التسجيل', 'Link copied — paste it to your people': 'اللينك اتنسخ — ابعته للناس', 'Sign-up link copied': 'لينك التسجيل اتنسخ' });
+Object.assign(I18N.hi, { 'Copy the sign-up link': 'साइन-अप लिंक कॉपी करें', 'Link copied — paste it to your people': 'लिंक कॉपी हो गया — लोगों को भेजें', 'Sign-up link copied': 'साइन-अप लिंक कॉपी हो गया' });
 function admSecHeadHTML(head, k) { const s = (head ? admHeadSecs() : admPaSecs()).find(x => x.k === k) || { t: 'Settings', d: '' };
   return `<div class="band head adsec"><div><a class="ghost sm adback" href="#admin" aria-label="Back to ${esc(head ? 'Settings' : paTitle())}">‹ ${esc(head ? 'Settings' : paTitle())}</a><h1>${esc(s.t)}</h1>${s.d ? `<p class="lede">${esc(s.d)}.</p>` : ''}</div></div>`; }
 // the staff link and the head's WhatsApp number (S3, S5): two keys instead of a raw address
@@ -9439,7 +9451,7 @@ function admCompanyHTML() { const url = location.origin + location.pathname;
   return `<div class="band" id="adlink"><h2>Link for staff</h2><p class="sub">Staff open this link on their phone, then sign in or ask for access.</p><p><code dir="ltr">${esc(url)}</code></p>
      <div class="bar"><button type="button" class="btn sm" id="adcopy">Copy staff link</button><a class="ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('GCC HSE Hub — open this link and sign in: ' + url)}">Send on WhatsApp</a></div></div>
    <div class="band"><h2>Your WhatsApp for requests</h2><p class="sub">New sign-ups get a button to remind you on this number.</p><div class="filters"><input id="hm" type="tel" dir="ltr" value="${esc(S.cfg.headMobile || '')}" placeholder="+9715…" style="max-width:260px" aria-label="Your WhatsApp number"><button class="btn" id="hms">Save</button></div></div>`; }
-function bindAdmCompany(v) { const c = $('#adcopy', v); if (c) c.onclick = async () => { const url = location.origin + location.pathname; try { await navigator.clipboard.writeText(url); toast('Staff link copied'); } catch (e) { prompt('Copy the staff link:', url); } };
+function bindAdmCompany(v) { const c = $('#adcopy', v); if (c) c.onclick = async () => { if (await adCopyLink()) toast('Staff link copied'); };
   const s = $('#hms', v); if (s) s.onclick = async () => { await saveCfg('headMobile', () => $('#hm').value.trim()); toast('Saved'); }; }
 // a project admin's page (x961 viewPAdmin draws it through here): the index, or one section
 function viewPAdminHub(v) { const sec = admSec(false); if (sec === null) return true; S.admHere = location.hash;
@@ -11997,6 +12009,12 @@ function chFacts() { const L = [], td = chToday(), pr = chMyProjects(), nm1 = r 
     const rz = chRaisable(), rp = rz.filter(isPermit); L.push(rz.length ? `Permits the user may raise (${rp.length}): ${rp.map(f => f.title).join('; ') || 'none'}. Other forms the user may raise: ${rz.length - rp.length}. To open one the user writes "new <form name>" — e.g. "new ${(rp[0] || rz[0]).title}".` : 'The user cannot raise forms (read-only account).');
   } catch (e) { console.warn('chat facts', e); }
   return L.join('\n').slice(0, 5800); }
+// an answer from the web (gcc-hse-ai web.py) starts with this mark: written by strangers, so no command keys are made of it, and its own pages become links
+const CH_WEB = '🌐 ', chIsWeb = t => String(t || '').startsWith(CH_WEB);
+// names the AI machine takes out of a web search: they never leave the company
+const chHide = () => { const o = new Set(); Object.values(S.members || {}).forEach(x => { if (x.name) { o.add(x.name); x.name.split(/\s+/).forEach(w => w.length > 3 && o.add(w)); } if (x.company) o.add(x.company); }); (S.cfg?.projects || []).forEach(p => { o.add(p.code); if (p.name) o.add(p.name); }); chAssets().forEach(a => { if (a.kind === 'person' && a.name) o.add(a.name); }); return [...o].slice(0, 600); };
+const CH_WEBQ = /\b(search|look|find|google)\b.{0,25}\b(web|internet|online|net)\b|\bgoogle (it|this|for)\b|(ابحث|دور|بحث|شوف|هات|جيب|تبحث|تدور|سيرش).{0,20}(نت|انترنت|جوجل|ويب)|(من|علي|في) (ال)?(انترنت|جوجل)|इंटरनेट|गूगल|انٹرنیٹ|انٹرنيٹ|گوگل/i;
+const chWebMd = s => esc(s).replace(/ — (https:\/\/[^\s<]+)/g, (m, u) => { let h = ''; try { h = new URL(u.replace(/&amp;/g, '&')).hostname.replace(/^www\./, ''); } catch { return ''; } return ` — <a href="${u}" target="_blank" rel="noopener noreferrer nofollow"><bdi>${h}</bdi></a>`; }).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/^(🌐 [^\n]+)/, '<b class="chwebh">$1</b>').replace(/\n/g, '<br>');
 function chTurns() { const out = [];
   for (const m of CHAT.msgs) { if (m.kind === 'wait' || !(m.text || '').trim()) continue; let t = m.text + chTableText(m.table);
     if (m.kind === 'card') t += (m.lines || []).length ? '\n' + m.lines.join('\n') : '';
@@ -12008,26 +12026,26 @@ const chCmdOk = c => { if (/&lt;|<number>|&gt;/.test(c)) return false; if (/[A-Z
 const chSrc = h => h.replace(/ — (https:\/\/([\w.-]+)\/?[^\s<]*)/g, (m, u, host) => /(^|\.)(gov\.ae|u\.ae|trakhees\.ae|ilo\.org|iso\.org|hse\.gov\.uk|osha\.gov)$/.test(host) ? ` — <a href="${u}" target="_blank" rel="noopener noreferrer"><bdi>${host.replace(/^www\./, '')}</bdi></a>` : ' — ' + host);
 const chOneCmd = t => { const x = String(t).trim(); return x.length < 70 && !/["“«\n]/.test(x) && x.split(/\s+/).length <= 8 && /^(new|approve|return|open|show|fill|raise|stop|close|assign|status)\b/i.test(x) && chCmdOk(x.replace(/[.!]$/, '')); };   // the whole reply is one command
 const chCmdL = (c, L) => { if (!L || L === 'en') return esc(c); const m = c.match(/^new\s+(.+)$/i), f = m && FORMS.find(x => x.title.toLowerCase() === m[1].trim().toLowerCase()); return f ? esc(chX('k_new', L, { t: chGl(f.title, L) }).replace(/[\u2066-\u2069]/g, '')) : esc(c); };
-const chMd = (s, L) => chOneCmd(s) ? `<button type="button" class="chip chex chcmd" data-chex="${esc(String(s).trim().replace(/[.!]$/, ''))}">${chCmdL(String(s).trim().replace(/[.!]$/, ''), L)}</button>` : chSrc(esc(s)).replace(/(?:&quot;|“|"|«)([^"“”«»<>\n]{4,120}?)(?:&quot;|”|"|»)/g, (m, c) => chCmdOk(c) ? `<button type="button" class="chip chex chcmd" data-chex="${c}">${chCmdL(c.replace(/&amp;/g, '&'), L)}</button>` : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
+const chMd = (s, L) => chIsWeb(s) ? chWebMd(s) : chOneCmd(s) ? `<button type="button" class="chip chex chcmd" data-chex="${esc(String(s).trim().replace(/[.!]$/, ''))}">${chCmdL(String(s).trim().replace(/[.!]$/, ''), L)}</button>` : chSrc(esc(s)).replace(/(?:&quot;|“|"|«)([^"“”«»<>\n]{4,120}?)(?:&quot;|”|"|»)/g, (m, c) => chCmdOk(c) ? `<button type="button" class="chip chex chcmd" data-chex="${c}">${chCmdL(c.replace(/&amp;/g, '&'), L)}</button>` : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\s*[*-]\s+/g, '$1• ').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/\n/g, '<br>');
 // the conversation model cannot do anything: "the form is open", "sent", "تم فتح النموذج" is never shown — the truth and the key that really does it are
 const CH_CLAIM = /(^|[\s،.!])(تم|تمت|لقد تم)\s+(فتح|انشاء|ارسال|رفع|اعتماد|اغلاق|تسجيل|تعديل|اضافه|حذف|الغاء|تجهيز|ملء)|(^|[\s،.!])(فتحت|عملت|بعت|سجلت|ضفت|قفلت)\s*(لك|لك)?\s|(هفتح|هعمل|هبعت|سافتح|جاري فتح)|\b(i('| ha)ve|has been|have been|is now|i'll|i will)\s+(just )?(opened|open|created|create|sent|send|approved|closed|submitted|submit|raised|raise|added|add|registered)\b|कर दिया|भेज दिया|کر دیا|بھیج دیا/i;
-function chHonest(t, L) { if (t.length > 320 || !CH_CLAIM.test(cqT(t))) return t; const c = chCmds(t), f = CHAT.formCtx && Date.now() - CHAT.formCtx.at < 30 * 6e4 ? FORM[CHAT.formCtx.fid]?.title : null; return chX('honest', L) + (c.length ? ' ' + c.map(x => `"${x}"`).join(' ') : f ? ` "new ${f}"` : ''); }
+function chHonest(t, L) { if (chIsWeb(t) || t.length > 320 || !CH_CLAIM.test(cqT(t))) return t; const c = chCmds(t), f = CHAT.formCtx && Date.now() - CHAT.formCtx.at < 30 * 6e4 ? FORM[CHAT.formCtx.fid]?.title : null; return chX('honest', L) + (c.length ? ' ' + c.map(x => `"${x}"`).join(' ') : f ? ` "new ${f}"` : ''); }
 async function chTalk(m, fb) { m.viz = chScene([...CHAT.msgs].reverse().find(x => x.who === 'me')?.text); let got = '', last = 0; const c = new AbortController(), tm = setTimeout(() => c.abort(), 90000);
   const paint = force => { const now = performance.now(); if (!force && now - last < 60) return; last = now; m.text = got; const el = $(`#chat [data-chmid="${m.id}"] p`);
     if (el) { el.innerHTML = chBidiH(chMd(got, m.lang), m.lang); const lg = $('#chlog'); if (lg && lg.scrollHeight - lg.scrollTop - lg.clientHeight < 160) lg.scrollTop = lg.scrollHeight; } else chDraw(); };
   try { const r = await fetch(AI.row.url.replace(/\/$/, '') + '/v1/talk', { method: 'POST', signal: c.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + await aiToken(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ turns: chTurns().concat([]), facts: chFacts(), lang: m.lang }) });
+      body: JSON.stringify({ turns: chTurns().concat([]), facts: chFacts(), hide: chHide(), lang: m.lang }) });
     if (!r.ok || !r.body) { if (r.status >= 500 || r.status === 404) CHAT.talkOff = Date.now() + 60000; throw new Error('talk ' + r.status); }
     const rd = r.body.getReader(), dec = new TextDecoder();
     for (;;) { const { done, value } = await rd.read(); if (done) break; got += dec.decode(value, { stream: true }); if (got.trim()) { m.kind = 'talk'; paint(); } }
     got += dec.decode(); if (!got.trim()) throw new Error('empty');
-    m.text = chHonest(got.trim(), m.lang); m.kind = 'talk'; }
+    m.text = chHonest(got.trim(), m.lang); m.kind = 'talk'; if (chIsWeb(m.text)) m.viz = null; }
   catch (e) { if (!got.trim()) { CHAT.talkOff = CHAT.talkOff || Date.now() + 30000; Object.assign(m, { kind: fb.kind, text: fb.text, links: fb.links || [], viz: fb.viz || null }); } else m.text = got.trim(); }
   finally { clearTimeout(tm); chDraw(); } }
 const chClean = s => String(s ?? '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
 // "yes" to a command the assistant offered = that command; "no / leave it" to an open question drops it
 const CH_YES = /^(yes|yeah|yep|ok|okay|sure|do it|go ahead|please do|ايوه|ايوة|اه|نعم|تمام|ماشي|اكيد|اعمله|اعملها|افتحه|हाँ|हां|جی|ہاں)[\s.!،,]*$/i, CH_NO = /^(no|nope|cancel|never ?mind|leave it|forget it|لا|لأ|خلاص|سيبك|سيبها|الغي|بلاش|مش عايز|नहीं|रहने दो|نہیں|رہنے دو)[\s.!،,]*$/i;
-const chCmds = t => { const q = [...String(t).matchAll(/["“«]([^"”»\n]{4,120})["”»]/g)].map(m => m[1].trim()), one = String(t).trim(); return [...new Set([...q, ...(!q.length && chOneCmd(one) ? [one.replace(/[.!]$/, '')] : [])])].filter(chCmdOk); };
+const chCmds = t => { if (chIsWeb(t)) return []; const q = [...String(t).matchAll(/["“«]([^"”»\n]{4,120})["”»]/g)].map(m => m[1].trim()), one = String(t).trim(); return [...new Set([...q, ...(!q.length && chOneCmd(one) ? [one.replace(/[.!]$/, '')] : [])])].filter(chCmdOk); };
 function chYes(text, lang, pd, r) { const t = chFold(text).trim();
   if (pd && CH_NO.test(t)) return { kind: 'answer', text: chX('drop', lang), links: [], lang, tool: 'hello', args: {}, via: 'rules' };
   if (!CH_YES.test(t) || pd) return null; const m = [...CHAT.msgs].reverse().find(x => x.who === 'bot' && x.kind !== 'wait'); if (!m || m.kind !== 'talk') return null; const c = chCmds(m.text); return c.length === 1 ? chDecide(c[0], { pend: false, lang }) : null; }
@@ -12041,6 +12059,8 @@ async function chDecide(text0, o = {}) {
   const t0 = performance.now(), text = chClean(text0), lang = o.lang || chLangC(text), mode = o.mode || CHAT.mode;
   let r = chRoute(text, lang), via = 'rules', llm = null, llmMs = null;
   const pd = o.pend !== false && CHAT.pend && Date.now() - CHAT.pend.at < 30 * 6e4 ? CHAT.pend : null; CHAT.pend = null;
+  // "search the web for …" in so many words → straight there
+  if (CH_WEBQ.test(chFold(text)) && o.talk !== false && mode !== 'rules') return chTalkOk() ? { kind: 'talk', text: '', links: [], fb: { kind: 'refuse', text: chX('off', lang) }, lang, tool: 'web', args: {}, via: 'talk' } : { kind: 'refuse', text: chX('off', lang), links: [], lang, tool: 'web', args: {}, via: 'rules' };
   const said = chForm(text); if (said) CHAT.formCtx = { fid: said, at: Date.now() };
   { const y = chYes(text, lang, pd, r); if (y) return y; }
   if (pd && !r?.own && !(r && r.conf === 'kw' && CH_ACTS.includes(r.tool) && r.tool !== pd.tool)) { const w = chNarrow(pd, text, lang); if (w) return w; }
@@ -12273,12 +12293,12 @@ const chOn = () => !!(S.me && S.ready && typeof approved === 'function' && appro
 const chMemKey = () => 'gcc-chat-' + (S.me || ''), CH_KEEP = 3 * 864e5;
 let chMemT = 0;
 function chMemSave() { clearTimeout(chMemT); chMemT = setTimeout(() => { try { if (!S.me) return;
-  const keep = CHAT.msgs.filter(m => m.kind !== 'wait' && (m.text || '').trim()).slice(-60).map(m => ({ who: m.who, kind: m.kind === 'card' ? 'answer' : m.kind, text: m.text, lines: m.lines, links: m.links, lang: m.lang, keys: m.keys, sf: m.sf, table: m.table, chips: m.chips, viz: m.viz }));
+  const keep = CHAT.msgs.filter(m => m.kind !== 'wait' && (m.text || '').trim()).slice(-60).map(m => ({ who: m.who, kind: m.kind === 'card' ? 'answer' : m.kind, text: m.text, lines: m.lines, links: m.links, lang: m.lang, keys: m.keys, sf: m.sf, table: m.table, chips: m.chips, viz: m.viz, tool: m.tool, via: m.via, rep: m.rep?.st === 'busy' ? null : m.rep }));
   localStorage.setItem(chMemKey(), JSON.stringify({ at: Date.now(), msgs: keep })); } catch {} }, 400); }
 function chMemLoad() { if (CHAT.loaded === S.me) return; CHAT.loaded = S.me; try { const j = JSON.parse(localStorage.getItem(chMemKey()) || 'null');
   if (j && Date.now() - j.at < CH_KEEP && Array.isArray(j.msgs) && !CHAT.msgs.length) { CHAT.msgs = j.msgs.map(m => ({ ...m, old: 1, id: 'm' + (++CHAT.seq) })); CHAT.sfMid = [...CHAT.msgs].reverse().find(m => m.kind === 'sf' && !m.sf?.end)?.id || null; } else if (j && Date.now() - j.at >= CH_KEEP) localStorage.removeItem(chMemKey()); } catch {} }
 function chSay(m) { m.id = 'm' + (++CHAT.seq); CHAT.msgs.push(m); if (CHAT.msgs.length > 80) CHAT.msgs.splice(0, CHAT.msgs.length - 80); chDraw(); return m; }
-function chatOpen(text) { if (!chOn()) return; chMemLoad(); CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; setTimeout(() => $('#chin')?.focus(), 60); chAiBack(); }
+function chatOpen(text) { if (!chOn()) return; chMemLoad(); CHAT.open = true; chMount(); document.documentElement.classList.add('chopen'); chDraw(); const i = $('#chin'); if (text != null && i) i.value = text; chFit(); if (chFine()) setTimeout(() => $('#chin')?.focus(), 60); chAiBack(); }
 function chClose() { CHAT.open = false; $('#chat')?.setAttribute('hidden', ''); document.documentElement.classList.remove('chopen'); $('#chatbtn')?.focus?.({ preventScroll: true }); }
 function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); return; }
   const el = document.createElement('section'); el.id = 'chat'; el.dataset.notr = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cw('HSE assistant'));
@@ -12286,6 +12306,7 @@ function chMount() { if ($('#chat')) { $('#chat').removeAttribute('hidden'); ret
     <button type="button" class="ib chx" id="chclr" aria-label="${esc(cw('Clear the conversation'))}" title="${esc(cw('Clear the conversation'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
     <button type="button" class="ib chx" id="chcl" aria-label="${esc(cw('Close'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="chlog" id="chlog" role="log" aria-live="polite"></div>
+    <div class="chrbar" id="chrbar" hidden></div>
     <form class="chf" id="chform" autocomplete="off"><textarea id="chin" rows="1" maxlength="500" placeholder="${esc(cw('Ask, or tell me what to do…'))}" aria-label="${esc(cw('Message'))}" dir="auto" enterkeyhint="send"></textarea>
     <button class="btn chsend" type="submit" aria-label="${esc(cw('Send'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>`;
   document.body.appendChild(el);
@@ -12299,11 +12320,12 @@ async function chSend(text, pre, o = {}) {
   if (Math.max(CHAT.llmOff || 0, CHAT.talkOff || 0) > Date.now() && navigator.onLine && !pre && !chSfLive() && !chRoute(text, chLang(text, chPrefLang()))) await Promise.race([chAiBack(), new Promise(ok => setTimeout(ok, 2500))]);   // it may be back at a new address
   const wait = chSay({ who: 'bot', kind: 'wait', text: '', lang: LANG });
   if (!pre) { const L0 = o.lang || chLangC(text); if (o.lang) pre = async () => chDecide(text, { lang: o.lang });
+    else if (!chSfLive() && chrSaid(text)) pre = async () => chrSaid(text);
     else if (chSfLive() && !/[?؟]\s*$/.test(text)) pre = async () => chSfText(text, L0);
     else if (CHF_START.test(chFold(text))) pre = async () => chFillTrigger(text, L0) || chDecide(text); }
   let out; try { out = pre ? await pre() : await chDecide(text); if (out?.kind === 'card' && out.card?.tool === 'draft_form') out = chSfFromCard(out.card, out.lang || chLang(text, chPrefLang()), text); } catch (e) { out = { kind: 'refuse', text: chT('didnt_get', chLang(text)), lang: chLang(text) }; }
   CHAT.busy = false; CHAT.msgs = CHAT.msgs.filter(m => m !== wait); if (out.kind === 'none') { chDraw(); if (out.after) out.after(); return; } CHAT.last = out; CHAT.pend = out.kind === 'ask' && out.pend ? { ...out.pend, at: Date.now() } : out.keep ? { ...out.keep, at: Date.now() } : null;
-  chLangLoad(out.lang); const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via, sf: out.sf, table: out.table, chips: out.chips, viz: out.viz };
+  chLangLoad(out.lang); const m = { who: 'bot', kind: out.kind, text: out.text, lines: out.lines, links: out.links || [], options: out.options, pend: out.pend, lang: out.lang, via: out.via, sf: out.sf, table: out.table, chips: out.chips, viz: out.viz, tool: out.tool };
   if (out.kind === 'card') { m.card = out.card; CHAT.cards.set(out.card.id, out.card); }
   if (out.kind === 'talk') { m.kind = 'wait'; chSay(m); CHAT.busy = true; await chTalk(m, out.fb); CHAT.busy = false; CHAT.last = { ...out, kind: m.kind, text: m.text }; return; }
   chSay(m); if (out.keep && out.kind === 'answer') { const k = out.keep, w = k.what === 'projects' ? 'project' : k.what; chSay({ who: 'bot', kind: 'ask', text: chX('still', m.lang) + ' ' + ((CHQ[w] || CHQ.act)[m.lang] || (CHQ[w] || CHQ.act).en), options: k.opts?.length ? k.opts : w === 'project' ? chMyProjects() : null, pend: k, links: [], lang: m.lang }); }
@@ -12346,10 +12368,23 @@ function chExamples() { const L = LANG, ro = readOnly(), x = ro ? ['ex_waiting',
     <div class="chexs">${x.map(k => `<button type="button" class="chip chex" data-chex="${esc(cw(CH_EX[k]))}">${esc(cw(CH_EX[k]))}</button>`).join('')}</div><p class="sub chlangs">${esc(cw('English · العربية · हिंदी · اردو'))}</p></div>`; }
 function chStatus() { const st = $('#chst');
   if (st) { const llm = typeof aiOn === 'function' && aiOn() && aiUp() && !((CHAT.llmOff || 0) > Date.now()); st.textContent = !navigator.onLine ? cw('Offline — answers from this phone') : llm ? cw('Online') : cw('Quick answers — the AI helper is off'); st.className = 'sub ' + (llm ? 'on' : ''); } }
-function chDraw() { chMemSave(); const log = $('#chlog'); if (!log) return; chStatus();
-  log.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(m => chBidiH(chMsgHTML(m), m.lang)).join('') : chExamples();
-  log.scrollTop = log.scrollHeight; const lm = CHAT.msgs[CHAT.msgs.length - 1], le = log.lastElementChild;   // an answer with a picture is read from its top
-  if (lm?.viz && !lm.old && lm.who === 'bot' && le && le.offsetHeight > log.clientHeight - 24) log.scrollTop += le.getBoundingClientRect().top - log.getBoundingClientRect().top - 10; }
+/* Where the conversation stands on the screen: a new message is shown (from its top when it is taller than the window); any other redraw — a card confirmed, back online, a word
+   list loaded — leaves everything where it was, the caret in the box included. The live form card is pinned: its question stays at the top of the window (sfPin, x996f). */
+function chDraw() { chMemSave(); const log = $('#chlog'); if (!log) return; chStatus(); chrBar();
+  const lm = CHAT.msgs[CHAT.msgs.length - 1], key = CHAT.msgs.length ? lm.id + '|' + lm.kind : '', fresh = CHAT.drawn !== key, y = log.scrollTop, end = log.scrollHeight - y - log.clientHeight < 40, act = document.activeElement, box = act?.classList?.contains('sfin') ? [act.closest('[data-sf]')?.dataset.sf, act.dataset.sfk, act.type === 'text' || act.tagName === 'TEXTAREA' ? act.selectionStart : null] : null;
+  CHAT.drawn = key; log.classList.remove('tail'); log.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(chBub).join('') : chExamples();
+  if (lm?.kind === 'sf' && !lm.sf?.end) sfPin(lm);
+  else if (fresh || end) { log.scrollTop = log.scrollHeight; const le = log.lastElementChild; if (lm && !lm.old && lm.who === 'bot' && le && le.offsetHeight > log.clientHeight - 24) log.scrollTop += le.getBoundingClientRect().top - log.getBoundingClientRect().top - 10; }
+  else log.scrollTop = y;
+  if (box?.[0]) { const i = $(`#chat [data-sf="${box[0]}"] .sfin[data-sfk="${box[1]}"]`); if (i) { i.focus({ preventScroll: true }); if (box[2] != null) try { i.setSelectionRange(box[2], box[2]); } catch {} } } }
+// a mouse / trackpad device: the caret may be put in a box for the person. On a finger device that opens and closes the keyboard and the whole page moves
+const chFine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+// the on-screen keyboard: the window of the chat ends above it, so the browser has no reason to push the page up and down
+const chKbd = () => { const vv = window.visualViewport; return !!vv && vv.scale < 1.05 && innerHeight - vv.height > 120; };
+let chFitT = 0;
+function chFit() { cancelAnimationFrame(chFitT); chFitT = requestAnimationFrame(() => { const el = $('#chat'), vv = window.visualViewport; if (!el || !CHAT.open || !vv) return; const k = chKbd(), sig = k ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : ''; if (el.dataset.kb === sig || (!sig && !el.dataset.kb)) return; el.dataset.kb = sig;
+  el.style.bottom = k ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px' : ''; el.style.top = k && vv.offsetTop > 60 ? Math.round(vv.offsetTop) + 'px' : ''; const m = CHAT.msgs[CHAT.msgs.length - 1], lg = $('#chlog'); if (m?.kind === 'sf' && !m.sf?.end) sfPin(m); else if (lg) lg.scrollTop = lg.scrollHeight; }); }
+window.visualViewport?.addEventListener('resize', chFit); window.visualViewport?.addEventListener('scroll', chFit);
 function chDecorate() { if (!chOn()) { $('#chatbtn')?.remove(); if (CHAT.open) chClose(); return; }
   const bell = $('#bell'); if (bell && !$('#chatbtn')) { bell.insertAdjacentHTML('beforebegin', `<button id="chatbtn" class="bell chb" type="button" aria-label="${esc(cw('HSE assistant'))}" title="${esc(cw('HSE assistant'))}" data-notr="1">${CH_ICON}</button>`); $('#chatbtn').onclick = () => CHAT.open ? chClose() : chatOpen(); } }
 let chDecT = 0;
@@ -12368,7 +12403,8 @@ html.chopen{overflow:hidden}
 .chx{color:var(--mute)}.chx:active{background:var(--dnb)}
 .chlog{flex:1;overflow-y:auto;padding:14px max(3.2vw,var(--pad));display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .chm{max-width:88%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}.chm p{margin:0;white-space:normal}
-.chm.me{align-self:flex-end;background:var(--bar);color:#f4f2ec;border-end-end-radius:4px}
+.chlog>*{flex:none}.chlog.tail::after{content:'';flex:none;height:var(--tail,0px)}
+.chm.me{overflow:visible;white-space:normal;text-overflow:clip;max-width:88%;font-weight:400;align-self:flex-end;background:var(--bar);color:#f4f2ec;border-end-end-radius:4px}
 .chm.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-end-start-radius:4px}
 .chm.bot.no{border-inline-start:4px solid var(--rv)}.chm.bot.ok{border-inline-start:4px solid var(--ok)}
 .chm.card{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--y);box-shadow:0 2px 10px rgb(0 0 0/.08);width:88%}
@@ -12576,7 +12612,7 @@ function chFillTrigger(text, L) { if (!CHF_START.test(chFold(text))) return null
   const c = chBuild('draft_form', { form: fid, project: prev?.sf.proj || chEnt(text).projects[0] || null });
   if (c.error) return { ...chCardOut(c, L, { tool: 'draft_form', args: { form: fid, project: null } }), lang: L };
   return chSfFromCard({ ...c, data: prev ? prev.sf.data : null }, L, text); }
-function sfToEnd(m) { const i = CHAT.msgs.indexOf(m); if (i >= 0) { CHAT.msgs.splice(i, 1); CHAT.msgs.push(m); } CHAT.sfMid = m.id; chDraw(); sfScroll(m); }
+function sfToEnd(m) { const i = CHAT.msgs.indexOf(m); if (i >= 0) { CHAT.msgs.splice(i, 1); CHAT.msgs.push(m); } CHAT.sfMid = m.id; chDraw(); }
 // something written while a card is open: an answer to its question, several values at once, or another request (then the normal chat)
 async function chSfText(text, L) { const m = sfMsg(), F = m.sf, Lm = m.lang || L, words = text.trim().split(/\s+/).length, tf = chFold(text).trim();
   if (CHF_STOP.test(tf)) return { kind: 'none', after: () => { sfToEnd(m); sfOpen(m); } };
@@ -12660,16 +12696,18 @@ function chSfHTML(m) { const F = m.sf, f = FORM[F?.fid]; if (!f) return `<div cl
   const later = [...new Set(P.later)].slice(0, 3).map(x => sfLbl(x, L)); later.push(sfw('photos', L), sfw('signers', L));
   const done = !st && pr.n === pr.N;
   return `<div class="chm bot sf" data-sf="${m.id}" dir="${dir}">${head}
+    ${st ? sfAsk(m, st) : `<div class="sfq all"><p class="sfqt">✓ ${esc(sfw('allin', L))}</p>${opt.length ? `<p class="sfh2">${esc(sfw('more', L))}</p><div class="sfcs" dir="ltr">${opt.map(s => `<button type="button" class="sfc add" data-sfe="${s.id}">+ ${esc(sfKeyLbl(F, s.keys[0], L))}</button>`).join('')}</div>` : ''}</div>`}
     ${F.busy ? `<p class="sfnote busy" role="status"><span class="aispin"></span>${esc(sfw('reading', L))}</p>` : F.note ? `<p class="sfnote" role="status">${esc(F.note)}</p>` : ''}
     ${rows ? `<ul class="sfl">${rows}</ul>` : ''}${left}
-    ${st ? sfAsk(m, st) : `<div class="sfq all"><p class="sfqt">✓ ${esc(sfw('allin', L))}</p>${opt.length ? `<p class="sfh2">${esc(sfw('more', L))}</p><div class="sfcs" dir="ltr">${opt.map(s => `<button type="button" class="sfc add" data-sfe="${s.id}">+ ${esc(sfKeyLbl(F, s.keys[0], L))}</button>`).join('')}</div>` : ''}</div>`}
     <div class="sfft"><button type="button" class="btn sfopen${done ? ' ready' : ''}" data-sfopen>${esc(sfw(done ? 'open_ok' : 'open', L))}</button><button type="button" class="ghost sfdrop" data-sfdrop>${esc(sfw('drop', L))}</button>
     <p class="sub sfrest">${esc(sfw('rest', L, { v: later.join(chSep(L)) }))}</p>${st && !F.note && !F.busy && pr.n < 2 ? `<p class="sub sfhint">${esc(sfw('hint', L))}</p>` : ''}</div></div>`; }
-function sfScroll(m) { const el = $(`#chat [data-sf="${m.id}"]`), lg = $('#chlog'); if (!el || !lg) return; const last = CHAT.msgs[CHAT.msgs.length - 1] === m;
-  if (el.offsetHeight <= lg.clientHeight - 8) { if (last) lg.scrollTop = lg.scrollHeight; else el.scrollIntoView({ block: 'nearest' }); } else { const q = $('.sfq', el) || el; lg.scrollTop += q.getBoundingClientRect().top - lg.getBoundingClientRect().top - Math.max(0, lg.clientHeight - q.offsetHeight - 70); } }
-function sfPaint(m, focus, keep) { const el = $(`#chat [data-sf="${m.id}"]`), lg = $('#chlog'), y = lg?.scrollTop; chMemSave(); if (!el) { chDraw(); return; }
-  const tmp = document.createElement('div'); tmp.innerHTML = chBidiH(chSfHTML(m), m.lang); el.replaceWith(tmp.firstElementChild); if (keep && lg) lg.scrollTop = y; else sfScroll(m);
-  if (focus) { const i = $(`#chat [data-sf="${m.id}"] .sfin`); if (i && i.type !== 'date') i.focus({ preventScroll: true }); } }
+// the card is pinned: its head — and the question right under it — stand at the top of the window at every step, whatever was filled (owner, 22 Dec: "it keeps jumping")
+function sfPin(m) { const el = $(`#chat [data-sf="${m.id}"]`), lg = $('#chlog'); if (!el || !lg) return; lg.classList.remove('tail'); const rel = el.getBoundingClientRect().top - lg.getBoundingClientRect().top + lg.scrollTop, room = lg.clientHeight + rel - 10 - lg.scrollHeight;
+  if (room > 0) { lg.style.setProperty('--tail', Math.max(0, room - 10) + 'px'); lg.classList.add('tail'); } lg.scrollTop = rel - 10; }
+function sfPaint(m, focus, keep) { const el = $(`#chat [data-sf="${m.id}"]`), lg = $('#chlog'), y = lg?.scrollTop, act = document.activeElement, typing = act?.classList?.contains('sfin') || chKbd(); chMemSave(); if (!el) { chDraw(); return; }
+  const last = CHAT.msgs[CHAT.msgs.length - 1] === m, at = el.getBoundingClientRect().top, tmp = document.createElement('div'); tmp.innerHTML = chBub(m); const nx = tmp.firstElementChild; el.replaceWith(nx);
+  if (keep) lg.scrollTop = y; else if (m.sf.end) { lg.classList.remove('tail'); if (last) lg.scrollTop = lg.scrollHeight; } else if (last) sfPin(m); else lg.scrollTop += nx.getBoundingClientRect().top - (at < lg.getBoundingClientRect().top ? lg.getBoundingClientRect().top + 10 : at);
+  if (focus && !m.sf.end && (chFine() || typing)) { const i = $(`#chat [data-sf="${m.id}"] .sfin`); if (i && !['date', 'time'].includes(i.type)) i.focus({ preventScroll: true }); } }
 function sfOpen(m) { const F = m.sf, L = m.lang || 'en', f = FORM[F.fid]; const c = chBuild('draft_form', { form: F.fid, project: F.proj });
   if (c.error) { m.sf.bad = chCardOut(c, L, { tool: 'draft_form', args: {} }).text; sfPaint(m); return; }
   const d = chFillNorm(f, F.data), n = Object.entries(F.data).filter(([k, v]) => sfV(v) && !CHF_PARTY.has(k)).length, left = (typeof missingAt === 'function' ? missingAt(f, d) : []).map(x => x.label || x.msg).filter(Boolean).slice(0, 5);
@@ -12741,7 +12779,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="sfcss">
 .sfring{position:relative;width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center}.sfring svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .sfring circle{fill:none;stroke-width:4}.sfring .tr{stroke:var(--line)}.sfring .pg{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset .35s ease}.sfring b{font:700 12px/1 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .sfnote{margin:0 14px 8px!important;padding:8px 12px;border-radius:10px;background:var(--okb);color:var(--ink);font-size:14px;line-height:1.4}.sfnote.busy{background:var(--dnb);display:flex;align-items:center;gap:8px}
-.sfl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sfq+.sfnote{margin-top:10px!important}.sfl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .sfl li+li{border-top:1px solid var(--line)}
 .sfr{all:unset;box-sizing:border-box;width:100%;min-height:42px;padding:7px 14px;display:grid;grid-template-columns:10px minmax(90px,40%) minmax(0,1fr) 16px;align-items:center;gap:10px;cursor:pointer;font-size:15px;line-height:1.35}
 @media (hover:hover){.sfr:hover{background:var(--bg)}.sfc:hover{border-color:var(--mute)}}.sfr:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
@@ -13627,6 +13665,82 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cvcss">
 @media (forced-colors:active){.cv{forced-color-adjust:none}}
 </style>`);
 setTimeout(() => Object.assign(window.__chat, { viz: chViz, scene: chScene, vizHTML: chVizHTML, SCENES: Object.keys(CV_SCENE) }), 0);
+
+/* ===== "Wrong answer": ONE key on the frame of the chat, above the message box (owner, 22 Dec 2026: "one button on the frame, not one with every message") =====
+It is about the last answer. One tap keeps the conversation and sends it to be corrected (31: table chat_reports, function chat_report). A conversation otherwise never leaves this device.
+Offline → it waits in localStorage and goes by itself. After it is sent the person may add what the right answer is. Saying "wrong answer" in the chat offers the same key.
+Department heads read them under Settings → "Chat answers to correct" (#admin-chats): the question, the answer, the conversation; "Corrected" / "The answer was right" tells the sender. */
+const CHR_W = { key: { en: 'Wrong answer? Send it', ar: 'الرد فيه مشكلة؟ ابعته للتصحيح', hi: 'जवाब गलत है? भेजें', ur: 'جواب غلط ہے؟ بھیجیں' },
+  busy: { en: 'Sending…', ar: 'ببعته…', hi: 'भेजा जा रहा है…', ur: 'بھیجا جا رہا ہے…' },
+  sent: { en: 'Conversation saved and sent to be corrected', ar: 'المحادثة اتحفظت واتبعتت للتصحيح', hi: 'बातचीत सहेजकर सुधार के लिए भेज दी गई', ur: 'گفتگو محفوظ کر کے درستی کے لیے بھیج دی گئی' },
+  wait: { en: 'Saved — it goes by itself when you are online', ar: 'اتحفظت — هتتبعت لوحدها أول ما النت يرجع', hi: 'सहेजा गया — ऑनलाइन होते ही अपने आप जाएगा', ur: 'محفوظ — آن لائن ہوتے ہی خود چلا جائے گا' },
+  bad: { en: 'Not sent: {e}', ar: 'ماتبعتش: {e}', hi: 'नहीं भेजा गया: {e}', ur: 'نہیں بھیجا گیا: {e}' },
+  ph: { en: 'What is the right answer? (optional)', ar: 'إيه الرد الصح؟ (اختياري)', hi: 'सही जवाब क्या है? (वैकल्पिक)', ur: 'صحیح جواب کیا ہے؟ (اختیاری)' },
+  add: { en: 'Add', ar: 'ضيف', hi: 'जोड़ें', ur: 'شامل کریں' }, noted: { en: 'Your note was added', ar: 'ملاحظتك اتضافت', hi: 'आपका नोट जोड़ दिया गया', ur: 'آپ کا نوٹ شامل ہو گیا' },
+  sorry: { en: 'Sorry about that. Tap “Wrong answer? Send it” below and this conversation goes to be corrected — or ask me again in other words.', ar: 'معلش على كده. دوس «الرد فيه مشكلة؟» تحت والمحادثة هتتبعت للتصحيح — أو اسألني تاني بكلمات مختلفة.', hi: 'माफ़ कीजिए। नीचे का बटन दबाएँ और यह बातचीत सुधार के लिए चली जाएगी — या दूसरे शब्दों में फिर पूछें।', ur: 'معذرت۔ نیچے کا بٹن دبائیں، یہ گفتگو درستی کے لیے چلی جائے گی — یا دوسرے الفاظ میں دوبارہ پوچھیں۔' } };
+const chrw = (k, L, p = {}) => (CHR_W[k][L] || CHR_W[k].en).replace(/\{(\w+)\}/g, (m, x) => p[x] ?? '');
+const CHR_FLAG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/></svg>';
+// the answer the key is about: the last one given (a word of sorry about it is not an answer)
+const chrLast = () => [...CHAT.msgs].reverse().find(m => m.who === 'bot' && m.kind !== 'wait' && m.tool !== 'report');
+const chrL = t => (CHLANGS_OK.includes(t?.lang) ? t.lang : typeof LANG === 'string' ? LANG : 'en'), CHLANGS_OK = ['en', 'ar', 'hi', 'ur'];
+function chrBar() { const el = $('#chrbar'); if (!el) return; const t = chrLast(), r = t?.rep, L = chrL([...CHAT.msgs].reverse().find(m => m.who === 'bot' && m.kind !== 'wait')), sig = !t ? '' : [t.id, L, r?.st || '', r?.e || '', r?.noted || ''].join('|'); if (el.dataset.sig === sig) return; el.dataset.sig = sig; el.hidden = !t; if (!t) { el.innerHTML = ''; return; }
+  el.dir = L === 'ar' || L === 'ur' ? 'rtl' : 'ltr'; const key = `<button type="button" class="chrb" data-chrs="${t.id}">${CHR_FLAG}<span>${esc(chrw('key', L))}</span></button>`;
+  el.innerHTML = !r ? key : r.st === 'busy' ? `<span class="chrs"><span class="aispin"></span>${esc(chrw('busy', L))}</span>` : r.st === 'bad' ? `<p class="chrs bad" role="alert">${esc(chrw('bad', L, { e: r.e || '' }))}</p>${key}`
+    : `<p class="chrs ok" role="status">✓ ${esc(chrw(r.noted ? 'noted' : r.st === 'wait' ? 'wait' : 'sent', L))}</p>${r.st === 'sent' && r.id && !r.noted ? `<div class="chrn"><input type="text" class="chrin" dir="auto" maxlength="600" placeholder="${esc(chrw('ph', L))}" aria-label="${esc(chrw('ph', L))}"><button type="button" class="ghost" data-chrn="${t.id}">${esc(chrw('add', L))}</button></div>` : ''}`; }
+const chBub = m => chBidiH(chMsgHTML(m), m.lang), chrPaint = () => { chMemSave(); chrBar(); };
+function chrPack(t) { const i = CHAT.msgs.indexOf(t), cut = (s, n) => String(s || '').slice(0, n), L = CHAT.msgs.slice(0, i + 1).filter(m => m.kind !== 'wait' && m.tool !== 'report').slice(-24);
+  const one = m => ({ who: m.who, kind: m.kind, text: cut(m.sf && !m.text ? (FORM[m.sf.fid]?.title || m.sf.fid) : m.text, 1500), ...(m.tool ? { tool: m.tool } : {}), ...(m.via ? { via: m.via } : {}), ...(m.lines?.length ? { lines: m.lines.slice(0, 12).map(x => cut(x, 200)) } : {}),
+    ...(m.sf ? { form: { id: m.sf.fid, proj: m.sf.proj || '', asks: m.sf.end ? '' : (sfCur(m.sf)?.id || ''), has: Object.keys(m.sf.data || {}).slice(0, 40), end: m.sf.end || '' } } : {}), ...(m.options?.length ? { options: m.options.slice(0, 12).map(x => cut(x, 80)) } : {}), ...(m.table?.rows ? { rows: m.table.rows.length } : {}), ...(m === t ? { bad: 1 } : {}) });
+  let msgs = L.map(one); while (msgs.length > 2 && JSON.stringify(msgs).length > 50000) msgs.shift();
+  const q = [...L].reverse().find(m => m.who === 'me'); return { msgs, q: cut(q?.text, 500), a: cut(t.text || msgs[msgs.length - 1].text, 2000), lang: t.lang || '', page: route(), build: typeof BUILD === 'string' ? BUILD : '', ai: typeof chTalkOk === 'function' && chTalkOk() }; }
+const chrQK = () => 'gcc-chrep-' + (S.me || ''), chrQ = () => { try { return JSON.parse(localStorage.getItem(chrQK()) || '[]'); } catch { return []; } }, chrQSet = q => { try { q.length ? localStorage.setItem(chrQK(), JSON.stringify(q.slice(-10))) : localStorage.removeItem(chrQK()); } catch {} };
+const chrNet = e => !navigator.onLine || /failed to fetch|network|load failed|timeout/i.test(e?.message || '');
+async function chrPut(p) { const { data, error } = await S.sb.rpc('chat_report', { d: p }); if (error) throw error; try { S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {} return data; }
+async function chrSend(id) { const t = CHAT.msgs.find(m => m.id === id); if (!t || ['busy', 'sent', 'wait'].includes(t.rep?.st)) return; const p = chrPack(t); t.rep = { st: 'busy' }; chrPaint(t);
+  try { if (!navigator.onLine) throw new Error('network'); t.rep = { st: 'sent', id: await chrPut(p) }; }
+  catch (e) { if (chrNet(e)) { chrQSet([...chrQ(), p]); t.rep = { st: 'wait' }; } else t.rep = { st: 'bad', e: e?.message || '' }; }
+  chrPaint(t); if (S.chReps) loadChReps(); }
+let chrBusy = 0;
+async function chrFlush() { if (chrBusy || !S.me || !S.sb || !navigator.onLine) return; const q = chrQ(); if (!q.length) return; chrBusy = 1; try { while (q.length) { try { await chrPut(q[0]); } catch (e) { if (chrNet(e)) break; } q.shift(); chrQSet(q); } } finally { chrBusy = 0; } }
+addEventListener('online', () => setTimeout(chrFlush, 1500)); setInterval(chrFlush, 60000);
+document.addEventListener('click', async e => { const s = e.target.closest?.('[data-chrs]'); if (s) { e.stopPropagation(); e.preventDefault(); chrSend(s.dataset.chrs); return; }
+  const n = e.target.closest?.('[data-chrn]'); if (n) { e.stopPropagation(); const t = CHAT.msgs.find(m => m.id === n.dataset.chrn), v = n.closest('.chrn').querySelector('.chrin').value.trim(); if (!t?.rep?.id || !v) return; n.disabled = true;
+    const { error } = await S.sb.rpc('chat_report_note', { rid: t.rep.id, note: v }); if (error) { n.disabled = false; toast(error.message, 1); return; } t.rep.note = v; t.rep.noted = 1; chrPaint(t); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('chrin')) { e.preventDefault(); e.stopPropagation(); e.target.closest('.chrn').querySelector('[data-chrn]').click(); } }, true);
+// "wrong answer" / "الرد غلط" said in the chat: a word of sorry and the key for the answer just given
+const CHR_SAID = /^(no[, ]*)?((this|that|your|the)( answer| reply)?('s| is)? )?(wrong|incorrect|not (right|correct))( answer| reply)?[.! ]*$|\bwrong answer\b|\b(answer|reply|you are|you're) (is )?(wrong|not (right|correct))\b|not what i (asked|meant)|same answer|(ال)?(رد|اجابه|جواب)( ده| دي| دا)? (غلط|خطا|مش صح|مش مظبوط)|(رد|اجابه) (غلط|خطا)|^(غلط|خطا|مش صح|انت غلط|كلامك غلط)[.! ]*$|مش ده اللي (سالت|قصد)|نفس (الرد|الاجابه)|(जवाब|उत्तर) गलत|यह गलत है|जواب غلط|جواب غلط|یہ غلط ہے/i;
+function chrSaid(text) { const t = chFold(text).trim(); if (t.split(/\s+/).length > 9 || !CHR_SAID.test(t)) return null; if (!chrLast()) return null; const b = $('#chrbar'); if (b) { b.classList.remove('chflash'); void b.offsetWidth; b.classList.add('chflash'); }
+  const L = chLangC(text); return { kind: 'answer', text: chrw('sorry', L), links: [], lang: L, tool: 'report', args: {}, via: 'rules' }; }
+
+/* ---------- Settings → Chat answers to correct ---------- */
+S.chReps = null;
+async function loadChReps() { if (!S.admin || !S.sb) return; try { const { data, error } = await S.sb.from('chat_reports').select('*'); if (error) throw error; S.chReps = (data || []).map(r => ({ id: r.id, ...r.data })).sort((a, b) => (b.at || 0) - (a.at || 0)); } catch { S.chReps = S.chReps || []; } if (['admin', 'admin-chats'].includes(route())) paint(); }
+const chrNew = () => (S.chReps || []).filter(r => r.status === 'new');
+function chrRowHTML(r) { const bub = m => `<div class="chrm ${m.who === 'me' ? 'chrme' : 'chrbt'}${m.bad ? ' chrwr' : ''}" dir="auto">${esc(m.text || '')}${(m.lines || []).map(l => `<br><small>${esc(l)}</small>`).join('')}${m.form ? `<br><small>${esc(m.form.id + ' ' + (m.form.proj || '') + (m.form.asks ? ' · ' + m.form.asks : ''))}</small>` : ''}</div>`;
+  const open = r.status === 'new'; return `<div class="card chrc${open ? ' hot' : ''}" data-at="chr-${esc(r.id)}" data-chrc="${esc(r.id)}"><span class="fno"><span data-notr="1">${esc(nm(r.by))} · ${fmtDT(r.at)}</span>${open ? '' : ` · <span>${r.status === 'fixed' ? 'Corrected' : 'The answer was right'}</span>`}</span>
+    <div data-notr="1" class="chrv"><div class="chrm chrme" dir="auto">${esc(r.q || '—')}</div><div class="chrm chrbt chrwr" dir="auto">${esc(String(r.a || '').slice(0, 700))}</div>${r.note ? `<p class="chrnote" dir="auto">✎ ${esc(r.note)}</p>` : ''}${r.reply ? `<p class="sub" dir="auto">↩ ${esc(r.reply)}</p>` : ''}</div>
+    <details><summary>The whole conversation</summary><div data-notr="1" class="chrv">${(r.msgs || []).map(bub).join('')}</div></details>
+    ${open ? `<textarea rows="2" dir="auto" maxlength="600" class="chrr" placeholder="Reply to the person (optional)" aria-label="Reply to the person (optional)"></textarea><div class="bar"><button type="button" class="btn sm" data-chrd="fixed">Corrected — tell them</button><button type="button" class="ghost sm" data-chrd="ok">The answer was right</button></div>` : `<div class="bar"><button type="button" class="ghost sm" data-chrd="new">Open again</button></div>`}</div>`; }
+function chRepsHTML() { if (S.chReps == null) { loadChReps(); return '<div class="band"><p class="empty">Loading…</p></div>'; } const n = chrNew(), d = S.chReps.filter(r => r.status !== 'new').slice(0, 60);
+  return `<div class="band" id="chreps"><p class="sub">Someone taps “Wrong answer? Send it” in the chat: the conversation up to that answer comes here.</p>${n.length ? n.map(chrRowHTML).join('') : '<p class="empty">No answers waiting to be corrected.</p>'}
+    ${d.length ? `<details class="chrold"><summary>Handled (${d.length})</summary>${d.map(chrRowHTML).join('')}</details>` : ''}</div>`; }
+document.addEventListener('click', async e => { const b = e.target.closest?.('[data-chrd]'); if (!b) return; const c = b.closest('[data-chrc]'), st = b.dataset.chrd; b.disabled = true;
+  const { error } = await S.sb.rpc('chat_report_done', { rid: c.dataset.chrc, status: st, reply: c.querySelector('.chrr')?.value.trim() || '' }); if (error) { b.disabled = false; toast(error.message, 1); return; }
+  S.dirty = false; try { S.sb.functions.invoke('push', { body: { action: 'flush' } }).catch(() => {}); } catch {} toast(st === 'new' ? 'Open again' : 'Saved — the person is told'); loadChReps(); });
+Object.assign(I18N.ar, { 'Chat answers to correct': 'ردود الشات المطلوب تصحيحها', 'Answers people marked as wrong': 'ردود المستخدمين علّموا عليها إنها غلط', 'Answers people marked as wrong.': 'ردود المستخدمين علّموا عليها إنها غلط.', 'The whole conversation': 'المحادثة كاملة', 'Reply to the person (optional)': 'رد على الشخص (اختياري)', 'Corrected — tell them': 'اتصلّح — بلّغه', 'The answer was right': 'الرد كان صحيح',
+  'Corrected': 'اتصلّح', 'Open again': 'افتحه تاني', 'No answers waiting to be corrected.': 'مفيش ردود مستنية تصحيح.', 'Saved — the person is told': 'اتحفظ — والشخص اتبلّغ', 'Chat answer to correct': 'رد في الشات محتاج تصحيح', 'The answer you reported was corrected': 'الرد اللي بلّغت عنه اتصلّح', 'The answer you reported was checked': 'الرد اللي بلّغت عنه اتراجع', 'Ask the assistant again.': 'اسأل المساعد تاني.', 'The answer was right.': 'الرد كان صحيح.',
+  'Someone taps “Wrong answer? Send it” in the chat: the conversation up to that answer comes here.': 'لما حد يدوس «الرد فيه مشكلة؟» في الشات، المحادثة لحد الرد ده بتوصل هنا.' });
+Object.assign(I18N.hi, { 'Chat answers to correct': 'सुधारने के लिए चैट के जवाब', 'Answers people marked as wrong': 'जिन जवाबों को लोगों ने गलत बताया', 'Answers people marked as wrong.': 'जिन जवाबों को लोगों ने गलत बताया।', 'The whole conversation': 'पूरी बातचीत', 'Reply to the person (optional)': 'व्यक्ति को जवाब (वैकल्पिक)', 'Corrected — tell them': 'सुधार दिया — उन्हें बताएँ', 'The answer was right': 'जवाब सही था',
+  'Corrected': 'सुधार दिया', 'Open again': 'फिर खोलें', 'No answers waiting to be corrected.': 'सुधार के लिए कोई जवाब नहीं।', 'Saved — the person is told': 'सहेजा गया — व्यक्ति को बता दिया', 'Chat answer to correct': 'चैट का एक जवाब सुधारना है', 'The answer you reported was corrected': 'आपका बताया जवाब सुधार दिया गया', 'The answer you reported was checked': 'आपका बताया जवाब जाँचा गया', 'Ask the assistant again.': 'सहायक से फिर पूछें।', 'The answer was right.': 'जवाब सही था।',
+  'Someone taps “Wrong answer? Send it” in the chat: the conversation up to that answer comes here.': 'जब कोई चैट में “जवाब गलत है? भेजें” दबाता है, तो उस जवाब तक की बातचीत यहाँ आती है।' });
+document.head.insertAdjacentHTML('beforeend', `<style id="chrcss">
+.chrbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:4px max(3.2vw,var(--pad));border-top:1px solid var(--line);background:var(--paper);font-size:14px;min-height:44px}.chrbar[hidden]{display:none}.chrbar+.chf{border-top:0;padding-top:4px}
+.chrb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mute);cursor:pointer;font-size:14px;font-weight:600;line-height:1.3}.chrb svg{flex:none;color:var(--bad)}.chrb:focus-visible{outline:3px solid var(--y);outline-offset:2px;border-radius:6px}@media (hover:hover){.chrb:hover{color:var(--bad)}}
+.chrs{margin:0!important;color:var(--mute);line-height:1.4}.chrs.ok{color:var(--ok);font-weight:600}.chrs.bad{color:var(--bad)}
+.chrn{display:flex;gap:8px;flex:1 1 100%;padding-bottom:4px}.chrn input{flex:1;min-width:0;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);box-sizing:border-box}.chrn button{min-height:44px;flex:none}
+.chrc{display:grid;gap:10px;margin-top:12px}.chrc.hot{border-inline-start:4px solid var(--bad)}.chrv>*{flex:none}.chrv{display:flex;flex-direction:column;gap:8px}.chrm{max-width:88%;padding:8px 12px;border-radius:12px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.chrm.chrme{align-self:flex-end;background:var(--bar);color:#f4f2ec}.chrm.chrbt{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}.chrm.chrwr{border:2px solid var(--bad)}.chrnote{margin:0;font-weight:600}.chrc summary,.chrold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}.chrr{width:100%;box-sizing:border-box}
+</style>`);
 
 /* ===== Chat assistant — the words of src/x996_chat.js =====
    Answers are written by code in the language of the MESSAGE (English, Arabic, Hindi, Urdu — Urdu too, although the app's screens have no Urdu);
