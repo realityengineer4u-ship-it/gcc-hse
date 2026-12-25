@@ -3307,7 +3307,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if (t.closest('#sheet [data-close], #sheet a, #sheet #instbtn, #sheet #pushbtn')) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); const p = $('#ntp'); if (p) p.hidden = true; } });
 if (window.visualViewport) { const vv = visualViewport, kb = () => document.body.classList.toggle('kb', innerHeight - vv.height > 160); vv.addEventListener('resize', kb); }
-const BUILD = '15c8e10f2dfc';
+const BUILD = '3d73de0a2cfa';
 function checkUpdate() { if (BUILD.startsWith('__') || !navigator.onLine) return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j?.build || j.build === BUILD) return;
     const busy = S.dirty || S.editing || $('#route') || ($('#note')?.value || '').trim() || $('#sigok')?.checked || ($('#v input:focus, #v textarea:focus, #v select:focus'));
@@ -3854,7 +3854,8 @@ function checkPush(again = true) { if (pushChecking) return pushChecking; pushCh
     else if (Notification.permission === 'denied') on = false;
     else if (Notification.permission !== 'granted') {
       // an iPhone app opened from a notification can read "default" for a moment although it is allowed: look again once before asking
-      if (again && S.pushOn) { pushChecking = null; await new Promise(r => setTimeout(r, 1500)); return checkPush(false); }
+      // free the lock only after the wait: before it, the outer assignment puts this same promise back and checkPush(false) returned it to itself ("Chaining cycle detected", fault of 25 Dec 2026)
+      if (again && S.pushOn) { await new Promise(r => setTimeout(r, 1500)); pushChecking = null; return checkPush(false); }
       on = false;
     } else {
       const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
